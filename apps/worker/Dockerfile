@@ -9,7 +9,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir --require-hashes --only-binary :all: --no-deps -r requirements.txt
 COPY app ./app
 
-RUN useradd --create-home worker
+RUN useradd --create-home worker && mkdir -p /data && chown worker /data
 USER worker
 
 EXPOSE 8000

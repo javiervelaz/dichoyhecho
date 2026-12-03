@@ -14,6 +14,11 @@ class Settings(BaseSettings):
     tts_monthly_cap_usd: float
     stt_monthly_cap_usd: float
 
+    youtube_api_key: str = ""
+    # Canales oficiales a vigilar: handles (@...) o ids (UC...), separados por coma
+    yt_channels: str = "@diputados.argentina,UC1h8_HKc5wScqeRw1HV6a6w"
+    data_dir: str = "/data"
+
     anthropic_api_key: str = ""
     model_fast: str = "claude-haiku-5-5"
     model_analysis: str = "claude-sonnet-5-5"

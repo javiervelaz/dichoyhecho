@@ -21,4 +21,15 @@ services:
       timeout: 10s
       retries: 3
 
+  runner:
+    build: ../apps/worker
+    env_file: ../.env
+    restart: unless-stopped
+    command: ["python", "-m", "app.runner"]
+    volumes:
+      - worker-data:/data
+
   # render (Remotion) y publisher se suman en el sprint 5
+
+volumes:
+  worker-data:
