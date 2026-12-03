@@ -22,6 +22,27 @@ Dominio: `dichoyhecho.ar`. Plan técnico completo: documento "Plan técnico: can
 8. **Sin texto hardcodeado** en componentes Remotion: todo por props o `i18n.json`.
 9. **Guiones de videos largos escritos por humanos.** Los Shorts usan plantillas sobre datos.
 10. **Repo público: cero secretos.** Credenciales solo en `.env` del VPS (ver `.env.example`).
+11. **La confianza de la IA no es verificación.** `ai_confidence` solo ordena la cola de revisión.
+    Una afirmación o enlace es `verificado` únicamente con `verified_by` y `verified_at` (CHECK en la base).
+12. **Clasificar cada enunciado** (`statement_kind`): cita textual, paráfrasis, dato, inferencia u opinión.
+    Inferencias y opiniones nunca se presentan como hechos.
+13. **Separación editorial / comercial.** Clientes, demos, preventas y contratos viven en Counter
+    (counter.com), nunca en esta base. Ningún cliente modifica registros ni condiciona coberturas.
+14. **Voz clonada transparente.** Toda descripción y la página "Acerca de" dicen que la narración usa
+    una versión clonada de la voz del creador. Nunca se recrean declaraciones de terceros.
+15. **Ninguna dependencia crítica de equipos personales.** La notebook con GPU no está en el camino de
+    producción; el respaldo de transcripción es una API con tope de gasto.
+
+## Alcance del MVP (desde el análisis del 3/12/2026)
+
+- Cobertura inicial: **solo Cámara de Diputados** de la Nación. Senado, provincias y organismos se suman
+  cuando el flujo ingesta → verificación → publicación sea estable.
+- Cadencia inicial: **1 Short diario**, 1 largo semanal, 1 newsletter semanal. Se aumenta solo con
+  costo por pieza y horas humanas medidos (`stories.human_minutes`, `stories.cost_usd`).
+- Líneas editoriales (`editorial_line`) y peso inicial: dijo_voto 30 %, dato_detras 25 %,
+  que_se_decidio 20 %, datos_no_cuentan 15 %, seguimiento 10 %.
+- Cada pieza responde una pregunta concreta (`stories.question`) y enlaza su evidencia (`story_evidence`).
+- Regla de avance: no se pasa de etapa por calendario, sino por criterios de calidad, operación y demanda.
 
 ## Stack
 
