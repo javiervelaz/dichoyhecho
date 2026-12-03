@@ -58,5 +58,10 @@ Dominio: `dichoyhecho.ar`. Plan técnico completo: documento "Plan técnico: can
 ## Convenciones
 
 - Python: ruff + pytest. Node: TypeScript estricto + vitest.
+- Dependencias Python: se declaran en `pyproject.toml` y se fijan con hashes en `requirements.txt` /
+  `requirements-dev.txt`. Tras cambiar dependencias, regenerar con
+  `uv pip compile pyproject.toml [--extra dev] --python-version 3.12 --python-platform x86_64-manylinux_2_28 --generate-hashes`.
+  Se instalan siempre con `--require-hashes --only-binary :all:`.
+- GitHub Actions: cada `uses:` fijado a un SHA de commit, con la versión en comentario; `permissions` mínimos.
 - Commits pequeños, un sprint por rama (`sprint-N-tema`), PR a `main`.
 - Cuota de YouTube: vigilar canales con `playlistItems.list` (1 unidad), nunca `search.list` (100).

@@ -1,0 +1,65 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Preparar SSH
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # Huella del servidor fijada (no se confía en lo que responda la red)
+          test -n "$VPS_KNOWN_HOSTS" || { echo "Falta el secret VPS_KNOWN_HOSTS"; exit 1; }
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Desplegar en el VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$VPS_USER@$VPS_HOST" 'bash -s' <<'REMOTE'
+          set -euo pipefail
+          cd /opt/dichoyhecho
+          git fetch --depth=1 origin main
+          git reset --hard origin/main          # .env no está versionado: no se toca
+          test -f .env || { echo "Falta /opt/dichoyhecho/.env"; exit 1; }
+
+          docker compose -f infra/docker-compose.yml run --rm migrate
+          docker compose -f infra/docker-compose.yml up -d --build worker
+
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8000/health; then
+              echo; echo "Deploy OK ($(git rev-parse --short HEAD))"; exit 0
+            fi
+            sleep 3
+          done
+          echo "El worker no respondió /health"
+          docker compose -f infra/docker-compose.yml logs --tail=80 worker
+          exit 1
+          REMOTE
+
+      - name: Limpiar clave
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
