@@ -21,7 +21,7 @@ jobs:
         with:
           python-version: "3.12"
       # Dependencias fijadas con hashes; solo wheels (no ejecuta scripts de instalación)
-      - run: pip install --require-hashes --only-binary :all: --no-deps -r requirements-dev.txt
+      - run: "pip install --require-hashes --only-binary :all: --no-deps -r requirements-dev.txt"
       - run: ruff check app tests
       - run: python -m pytest -q
         env:
