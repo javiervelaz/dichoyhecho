@@ -11,10 +11,10 @@ from pathlib import Path
 import asyncpg
 
 from .config import load_settings
-from .http import PoliteClient
+from .http import PermanentFetchError, PoliteClient
 from .ingest.votes import ingest_ckan_history, probe_official
 from .ingest.youtube import poll_channel
-from .queue import claim, complete, fail
+from .queue import MAX_ATTEMPTS, claim, complete, fail
 
 log = logging.getLogger("runner")
 settings = load_settings()
@@ -56,6 +56,10 @@ async def run_once(pool: asyncpg.Pool, http: PoliteClient) -> bool:
             result = await handler(conn, http, json.loads(job["payload"]))
             await complete(conn, job["id"])
             log.info("job %s %s ok: %s", job["id"], job["type"], result)
+        except PermanentFetchError as exc:
+            # el sitio rechaza el pedido: se marca failed sin reintentar
+            await fail(conn, job["id"], MAX_ATTEMPTS, f"PermanentFetchError: {exc}")
+            log.error("job %s %s rechazado por el sitio: %s", job["id"], job["type"], exc)
         except Exception as exc:
             await fail(conn, job["id"], job["attempts"], f"{type(exc).__name__}: {exc}")
             log.exception("job %s %s falló", job["id"], job["type"])
@@ -64,8 +68,10 @@ async def run_once(pool: asyncpg.Pool, http: PoliteClient) -> bool:
 
 async def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)  # no registrar URLs completas
     pool = await asyncpg.create_pool(settings.database_url, min_size=1, max_size=3)
-    http = PoliteClient()
+    http = PoliteClient(legacy_tls_hosts=tuple(
+        h.strip() for h in settings.legacy_tls_hosts.split(",") if h.strip()))
     try:
         while True:
             if not await run_once(pool, http):

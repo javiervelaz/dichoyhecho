@@ -44,7 +44,8 @@ def parse_uploads(items: list[dict[str, Any]]) -> list[dict[str, str]]:
 async def uploads_playlist(http: PoliteClient, api_key: str, ref: str) -> str:
     resp = await http.get(
         f"{API}/channels",
-        params={"part": "contentDetails", "key": api_key, **channel_params(ref)},
+        params={"part": "contentDetails", **channel_params(ref)},
+        headers={"X-Goog-Api-Key": api_key},  # la clave va en un header, nunca en la URL
         check_robots=False,
     )
     items = resp.json().get("items", [])
@@ -60,11 +61,11 @@ async def poll_channel(
     playlist = await uploads_playlist(http, api_key, ref)
     added, token = 0, None
     for _ in range(pages):
-        params = {"part": "contentDetails,snippet", "playlistId": playlist,
-                  "maxResults": "50", "key": api_key}
+        params = {"part": "contentDetails,snippet", "playlistId": playlist, "maxResults": "50"}
         if token:
             params["pageToken"] = token
-        data = (await http.get(f"{API}/playlistItems", params=params, check_robots=False)).json()
+        data = (await http.get(f"{API}/playlistItems", params=params,
+                               headers={"X-Goog-Api-Key": api_key}, check_robots=False)).json()
         for row in parse_uploads(data.get("items", [])):
             status = await conn.execute(
                 """INSERT INTO sources (kind, external_id, url, title, channel, published_at,
