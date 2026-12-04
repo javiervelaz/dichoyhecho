@@ -1,0 +1,79 @@
+"""Procesa la cola `jobs`. n8n encola (POST /jobs/{tipo}); este proceso ejecuta.
+
+Uso: python -m app.runner
+"""
+
+import asyncio
+import json
+import logging
+from pathlib import Path
+
+import asyncpg
+
+from .config import load_settings
+from .http import PoliteClient
+from .ingest.votes import ingest_ckan_history, probe_official
+from .ingest.youtube import poll_channel
+from .queue import claim, complete, fail
+
+log = logging.getLogger("runner")
+settings = load_settings()
+
+
+async def handle_poll_youtube(conn, http, payload):
+    if not settings.youtube_api_key:
+        raise RuntimeError("Falta YOUTUBE_API_KEY en .env")
+    refs = payload.get("channels") or settings.yt_channels.split(",")
+    return {ref: await poll_channel(conn, http, settings.youtube_api_key, ref,
+                                    pages=int(payload.get("pages", 1)))
+            for ref in refs if ref.strip()}
+
+
+async def handle_ingest_ckan_history(conn, http, payload):
+    return await ingest_ckan_history(conn, http)
+
+
+async def handle_probe_votaciones(conn, http, payload):
+    return await probe_official(http, Path(settings.data_dir) / "probe_votaciones")
+
+
+HANDLERS = {
+    "poll_youtube": handle_poll_youtube,
+    "ingest_ckan_history": handle_ingest_ckan_history,
+    "probe_votaciones": handle_probe_votaciones,
+}
+
+
+async def run_once(pool: asyncpg.Pool, http: PoliteClient) -> bool:
+    async with pool.acquire() as conn:
+        job = await claim(conn)
+        if not job:
+            return False
+        handler = HANDLERS.get(job["type"])
+        try:
+            if handler is None:
+                raise LookupError(f"Tipo de job sin handler: {job['type']}")
+            result = await handler(conn, http, json.loads(job["payload"]))
+            await complete(conn, job["id"])
+            log.info("job %s %s ok: %s", job["id"], job["type"], result)
+        except Exception as exc:
+            await fail(conn, job["id"], job["attempts"], f"{type(exc).__name__}: {exc}")
+            log.exception("job %s %s falló", job["id"], job["type"])
+    return True
+
+
+async def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    pool = await asyncpg.create_pool(settings.database_url, min_size=1, max_size=3)
+    http = PoliteClient()
+    try:
+        while True:
+            if not await run_once(pool, http):
+                await asyncio.sleep(10)
+    finally:
+        await http.aclose()
+        await pool.close()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
