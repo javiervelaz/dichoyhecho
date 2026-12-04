@@ -4,7 +4,16 @@ import httpx
 import pytest
 
 from app.http import PoliteClient, RobotsDisallowed
-from app.ingest.votes import ckan_header, ckan_row, normalize_vote, slugify
+from app.ingest.votes import (
+    AR_TZ,
+    ckan_header,
+    ckan_row,
+    classify_csv,
+    normalize_vote,
+    parse_fecha,
+    read_csv,
+    slugify,
+)
 from app.ingest.youtube import channel_params, parse_uploads
 
 # --- votos -----------------------------------------------------------------
@@ -30,7 +39,7 @@ def test_ckan_mapping():
     h = ckan_header({"acta_id": "1234", "fecha": "2018-06-14T00:00:00",
                      "titulo": " Interrupción voluntaria del embarazo ", "resultado": "AFIRMATIVO"},
                     "https://datos.hcdn.gob.ar/recurso.csv")
-    assert h.acta_id == 1234 and h.voted_at == datetime(2018, 6, 14)
+    assert h.acta_id == 1234 and h.voted_at == datetime(2018, 6, 14, tzinfo=AR_TZ)
     assert h.title == "Interrupción voluntaria del embarazo" and h.result == "afirmativo"
     r = ckan_row({"acta_id": 1234, "persona_id": " 567 ", "diputado_nombre": "PÉREZ, Ana",
                   "bloque": "Bloque X", "distrito_nombre": "Córdoba", "voto": "NEGATIVO"})
@@ -117,3 +126,28 @@ def test_legacy_tls_context_still_verifies():
     from app.http import legacy_tls_context
     ctx = legacy_tls_context()
     assert ctx.verify_mode == ssl.CERT_REQUIRED and ctx.check_hostname
+
+
+@pytest.mark.parametrize("raw,expected", [
+    ("2018-06-14T00:00:00", datetime(2018, 6, 14, tzinfo=AR_TZ)),
+    ("14/06/2018 03:45", datetime(2018, 6, 14, 3, 45, tzinfo=AR_TZ)),
+    ("14/06/2018", datetime(2018, 6, 14, tzinfo=AR_TZ)),
+    ("", None),
+])
+def test_parse_fecha(raw, expected):
+    assert parse_fecha(raw) == expected
+
+
+def test_read_and_classify_csv(tmp_path):
+    cab = tmp_path / "cabecera.csv"
+    cab.write_text("\ufeffActa_ID;Fecha;Titulo;Resultado\n1;14/06/2018;Ley X;AFIRMATIVO\n",
+                   encoding="utf-8")
+    det = tmp_path / "detalle.csv"
+    det.write_text("acta_id,persona_id,diputado_nombre,bloque,distrito_nombre,voto\n"
+                   '1,5,"PÉREZ, Ana",Bloque A,Córdoba,SI\n', encoding="utf-8")
+    cols, rows = read_csv(cab)
+    assert classify_csv(cols) == "cabecera" and rows[0]["acta_id"] == "1"
+    cols, rows = read_csv(det)
+    assert classify_csv(cols) == "detalle"
+    assert ckan_row(rows[0]).full_name == "PÉREZ, Ana"
+    assert classify_csv({"foo"}) is None

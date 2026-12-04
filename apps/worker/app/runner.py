@@ -12,7 +12,7 @@ import asyncpg
 
 from .config import load_settings
 from .http import PermanentFetchError, PoliteClient
-from .ingest.votes import ingest_ckan_history, probe_official
+from .ingest.votes import ingest_ckan_history, ingest_csv_history, probe_official
 from .ingest.youtube import poll_channel
 from .queue import MAX_ATTEMPTS, claim, complete, fail
 
@@ -33,6 +33,10 @@ async def handle_ingest_ckan_history(conn, http, payload):
     return await ingest_ckan_history(conn, http)
 
 
+async def handle_ingest_csv_history(conn, http, payload):
+    return await ingest_csv_history(conn, Path(settings.data_dir) / "import")
+
+
 async def handle_probe_votaciones(conn, http, payload):
     return await probe_official(http, Path(settings.data_dir) / "probe_votaciones")
 
@@ -40,6 +44,7 @@ async def handle_probe_votaciones(conn, http, payload):
 HANDLERS = {
     "poll_youtube": handle_poll_youtube,
     "ingest_ckan_history": handle_ingest_ckan_history,
+    "ingest_csv_history": handle_ingest_csv_history,
     "probe_votaciones": handle_probe_votaciones,
 }
 

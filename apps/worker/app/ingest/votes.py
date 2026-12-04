@@ -10,10 +10,12 @@ Todas las fuentes se normalizan a `VoteHeader` + `VoteRow` y se escriben con `up
 así cambiar de fuente no toca la base ni el resto del pipeline.
 """
 
+import csv
+import hashlib
 import re
 import unicodedata
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import asyncpg
@@ -110,11 +112,33 @@ CKAN = "https://datos.hcdn.gob.ar/api/3/action"
 CKAN_PACKAGE = "votaciones_nominales"
 
 
+AR_TZ = timezone(timedelta(hours=-3))  # Argentina no usa horario de verano desde 2009
+DATE_FORMATS = ("%d/%m/%Y %H:%M:%S", "%d/%m/%Y %H:%M", "%d/%m/%Y", "%Y-%m-%d %H:%M:%S")
+
+
+def parse_fecha(raw: str | None) -> datetime | None:
+    raw = (raw or "").strip()
+    if not raw:
+        return None
+    parsed = None
+    try:
+        parsed = datetime.fromisoformat(raw)
+    except ValueError:
+        for fmt in DATE_FORMATS:
+            try:
+                parsed = datetime.strptime(raw, fmt).replace(tzinfo=AR_TZ)
+                break
+            except ValueError:
+                continue
+    if parsed is None:
+        raise ValueError(f"Fecha con formato desconocido: {raw!r}")
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=AR_TZ)
+
+
 def ckan_header(rec: dict, resource_url: str) -> VoteHeader:
-    fecha = rec.get("fecha")
     return VoteHeader(
         acta_id=int(rec["acta_id"]),
-        voted_at=datetime.fromisoformat(fecha) if fecha else None,
+        voted_at=parse_fecha(rec.get("fecha")),
         title=(rec.get("titulo") or "").strip(),
         result=(rec.get("resultado") or "").strip().lower(),
         source_url=resource_url,
@@ -177,6 +201,75 @@ async def ingest_ckan_history(conn: asyncpg.Connection, http: PoliteClient) -> d
                 await upsert_row(conn, votes[r.acta_id], r)
                 rows += 1
     return {"actas": len(votes), "votos": rows, "sin_cabecera": skipped}
+
+
+# --- Histórico desde CSV bajado a mano ------------------------------------------------------
+# El portal responde 403 a clientes automáticos (no a navegadores). No se esquiva ese filtro:
+# los CSV públicos (CC BY) se bajan una vez a mano y se dejan en DATA_DIR/import/.
+
+HISTORY_URL = "https://datos.hcdn.gob.ar/dataset/votaciones_nominales"
+HEADER_COLS = {"acta_id", "fecha", "titulo", "resultado"}
+DETAIL_COLS = {"acta_id", "persona_id", "diputado_nombre", "bloque", "distrito_nombre", "voto"}
+
+
+def read_csv(path: Path) -> tuple[set[str], list[dict]]:
+    text = path.read_text(encoding="utf-8-sig", errors="replace")
+    dialect = csv.Sniffer().sniff(text[:4096], delimiters=",;\t")
+    reader = csv.DictReader(text.splitlines(), dialect=dialect)
+    rows = [{(k or "").strip().lower(): (v or "") for k, v in r.items()} for r in reader]
+    cols = {(c or "").strip().lower() for c in (reader.fieldnames or [])}
+    return cols, rows
+
+
+def classify_csv(cols: set[str]) -> str | None:
+    if DETAIL_COLS <= cols:
+        return "detalle"
+    if HEADER_COLS <= cols:
+        return "cabecera"
+    return None
+
+
+async def ingest_csv_history(conn: asyncpg.Connection, import_dir: Path) -> dict[str, object]:
+    """Carga cabeceras y detalles desde los CSV de `import_dir`. Idempotente (upserts)."""
+    files = sorted(import_dir.glob("*.csv"))
+    if not files:
+        raise FileNotFoundError(f"No hay CSV en {import_dir}")
+    headers, details, unknown = [], [], {}
+    for f in files:
+        cols, rows = read_csv(f)
+        kind = classify_csv(cols)
+        sha = hashlib.sha256(f.read_bytes()).hexdigest()[:12]
+        if kind == "cabecera":
+            headers.append((f, sha, rows))
+        elif kind == "detalle":
+            details.append((f, sha, rows))
+        else:
+            unknown[f.name] = sorted(cols)
+    if unknown:
+        raise LookupError(f"CSV con columnas no reconocidas: {unknown}")
+    if not headers or not details:
+        raise LookupError("Faltan CSV de cabecera o de detalle")
+
+    votes: dict[int, int] = {}
+    for f, sha, rows in headers:
+        async with conn.transaction():
+            for rec in rows:
+                h = ckan_header(rec, f"{HISTORY_URL}#{f.name}@{sha}")
+                votes[h.acta_id] = await upsert_header(conn, h)
+
+    rows_ok = skipped = 0
+    for _f, _sha, rows in details:
+        for i in range(0, len(rows), 1000):
+            async with conn.transaction():
+                for rec in rows[i:i + 1000]:
+                    r = ckan_row(rec)
+                    if r.acta_id not in votes:
+                        skipped += 1
+                        continue
+                    await upsert_row(conn, votes[r.acta_id], r)
+                    rows_ok += 1
+    return {"archivos": [f.name for f in files], "actas": len(votes),
+            "votos": rows_ok, "sin_cabecera": skipped}
 
 
 # --- Sitio oficial: sondeo previo -----------------------------------------------------------
