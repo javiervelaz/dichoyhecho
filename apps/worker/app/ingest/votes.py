@@ -106,6 +106,37 @@ async def upsert_row(conn: asyncpg.Connection, vote_id: int, r: VoteRow) -> None
     )
 
 
+async def upsert_rows_bulk(conn: asyncpg.Connection, vote_ids: dict[int, int],
+                          rows: list[VoteRow]) -> int:
+    """Igual que `upsert_row`, pero un lote entero en dos consultas (personas y votos)."""
+    rows = [r for r in rows if r.acta_id in vote_ids]
+    if not rows:
+        return 0
+    people = {r.person_ext_id: r.full_name for r in rows}  # sin duplicados en el ON CONFLICT
+    ids = dict(await conn.fetch(
+        """INSERT INTO persons (full_name, slug, hcdn_id)
+           SELECT n, s, e FROM unnest($1::text[], $2::text[], $3::text[]) AS t(n, s, e)
+           ON CONFLICT (hcdn_id) DO UPDATE SET full_name = EXCLUDED.full_name
+           RETURNING hcdn_id, id""",
+        list(people.values()),
+        [f"{slugify(n)}-{e}" for e, n in people.items()],
+        list(people.keys()),
+    ))
+    recs = {(vote_ids[r.acta_id], ids[r.person_ext_id]): r for r in rows}
+    await conn.execute(
+        """INSERT INTO vote_records (vote_id, person_id, value, bloc, district)
+           SELECT v, p, val::vote_value, b, d
+           FROM unnest($1::bigint[], $2::bigint[], $3::text[], $4::text[], $5::text[])
+             AS t(v, p, val, b, d)
+           ON CONFLICT (vote_id, person_id) DO UPDATE
+             SET value = EXCLUDED.value, bloc = EXCLUDED.bloc, district = EXCLUDED.district""",
+        [k[0] for k in recs], [k[1] for k in recs],
+        [r.value for r in recs.values()], [r.bloc for r in recs.values()],
+        [r.district for r in recs.values()],
+    )
+    return len(recs)
+
+
 # --- Histórico: portal de datos abiertos (CKAN) ------------------------------------------------
 
 CKAN = "https://datos.hcdn.gob.ar/api/3/action"
@@ -259,15 +290,11 @@ async def ingest_csv_history(conn: asyncpg.Connection, import_dir: Path) -> dict
 
     rows_ok = skipped = 0
     for _f, _sha, rows in details:
-        for i in range(0, len(rows), 1000):
+        parsed = [ckan_row(rec) for rec in rows]
+        skipped += sum(1 for r in parsed if r.acta_id not in votes)
+        for i in range(0, len(parsed), 2000):
             async with conn.transaction():
-                for rec in rows[i:i + 1000]:
-                    r = ckan_row(rec)
-                    if r.acta_id not in votes:
-                        skipped += 1
-                        continue
-                    await upsert_row(conn, votes[r.acta_id], r)
-                    rows_ok += 1
+                rows_ok += await upsert_rows_bulk(conn, votes, parsed[i:i + 2000])
     return {"archivos": [f.name for f in files], "actas": len(votes),
             "votos": rows_ok, "sin_cabecera": skipped}
 
