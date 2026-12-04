@@ -9,8 +9,10 @@ from app.ingest.votes import (
     ckan_header,
     ckan_row,
     classify_csv,
+    is_vacant,
     normalize_vote,
     parse_fecha,
+    person_slug,
     read_csv,
     slugify,
 )
@@ -151,3 +153,21 @@ def test_read_and_classify_csv(tmp_path):
     assert classify_csv(cols) == "detalle"
     assert ckan_row(rows[0]).full_name == "PÉREZ, Ana"
     assert classify_csv({"foo"}) is None
+
+
+def test_row_without_persona_id_uses_name():
+    r = ckan_row({"acta_id": "3864", "persona_id": " ", "diputado_nombre": "ABDALA DE MATARAZZO Norma Amanda",
+                  "bloque": "X", "distrito_nombre": "Santiago del Estero", "voto": "AFIRMATIVO"})
+    assert r.person_ext_id is None
+    assert person_slug(r.full_name, r.person_ext_id) == "abdala-de-matarazzo-norma-amanda"
+    assert person_slug("PÉREZ Ana", "567") == "perez-ana-567"
+
+
+def test_row_without_name_fails():
+    with pytest.raises(ValueError):
+        ckan_row({"acta_id": "1", "persona_id": "", "diputado_nombre": " ", "voto": "SI"})
+
+
+def test_vacant_seat():
+    assert is_vacant({"diputado_nombre": ". NO INCORPORADO Legislador 2"})
+    assert not is_vacant({"diputado_nombre": "ZUVIC Mariana"})

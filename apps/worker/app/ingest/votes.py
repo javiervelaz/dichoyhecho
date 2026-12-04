@@ -59,7 +59,7 @@ class VoteHeader:
 @dataclass(frozen=True)
 class VoteRow:
     acta_id: int
-    person_ext_id: str       # persona_id de la Cámara
+    person_ext_id: str | None  # persona_id de la Cámara (los CSV 2017–2020 lo traen vacío)
     full_name: str
     bloc: str
     district: str
@@ -85,13 +85,25 @@ async def upsert_header(conn: asyncpg.Connection, h: VoteHeader) -> int:
     )
 
 
-async def upsert_person(conn: asyncpg.Connection, ext_id: str, full_name: str) -> int:
+def person_slug(full_name: str, ext_id: str | None) -> str:
+    """Con id de la Cámara, el slug lo incluye; sin id, la persona se identifica por nombre."""
+    return f"{slugify(full_name)}-{ext_id}" if ext_id else slugify(full_name)
+
+
+async def upsert_person(conn: asyncpg.Connection, ext_id: str | None, full_name: str) -> int:
+    if ext_id:
+        return await conn.fetchval(
+            """INSERT INTO persons (full_name, slug, hcdn_id)
+               VALUES ($1, $2, $3)
+               ON CONFLICT (hcdn_id) DO UPDATE SET full_name = EXCLUDED.full_name
+               RETURNING id""",
+            full_name, person_slug(full_name, ext_id), ext_id,
+        )
     return await conn.fetchval(
-        """INSERT INTO persons (full_name, slug, hcdn_id)
-           VALUES ($1, $2, $3)
-           ON CONFLICT (hcdn_id) DO UPDATE SET full_name = EXCLUDED.full_name
+        """INSERT INTO persons (full_name, slug) VALUES ($1, $2)
+           ON CONFLICT (slug) DO UPDATE SET full_name = EXCLUDED.full_name
            RETURNING id""",
-        full_name, f"{slugify(full_name)}-{ext_id}", ext_id,
+        full_name, person_slug(full_name, None),
     )
 
 
@@ -112,17 +124,29 @@ async def upsert_rows_bulk(conn: asyncpg.Connection, vote_ids: dict[int, int],
     rows = [r for r in rows if r.acta_id in vote_ids]
     if not rows:
         return 0
-    people = {r.person_ext_id: r.full_name for r in rows}  # sin duplicados en el ON CONFLICT
-    ids = dict(await conn.fetch(
-        """INSERT INTO persons (full_name, slug, hcdn_id)
-           SELECT n, s, e FROM unnest($1::text[], $2::text[], $3::text[]) AS t(n, s, e)
-           ON CONFLICT (hcdn_id) DO UPDATE SET full_name = EXCLUDED.full_name
-           RETURNING hcdn_id, id""",
-        list(people.values()),
-        [f"{slugify(n)}-{e}" for e, n in people.items()],
-        list(people.keys()),
-    ))
-    recs = {(vote_ids[r.acta_id], ids[r.person_ext_id]): r for r in rows}
+    # clave de persona = slug; sin duplicados para que el ON CONFLICT no choque consigo mismo
+    with_id = {person_slug(r.full_name, r.person_ext_id): r for r in rows if r.person_ext_id}
+    by_name = {person_slug(r.full_name, None): r for r in rows if not r.person_ext_id}
+    ids: dict[str, int] = {}
+    if with_id:
+        ids.update(await conn.fetch(
+            """INSERT INTO persons (full_name, slug, hcdn_id)
+               SELECT n, s, e FROM unnest($1::text[], $2::text[], $3::text[]) AS t(n, s, e)
+               ON CONFLICT (hcdn_id) DO UPDATE SET full_name = EXCLUDED.full_name
+               RETURNING slug, id""",
+            [r.full_name for r in with_id.values()], list(with_id),
+            [r.person_ext_id for r in with_id.values()],
+        ))
+    if by_name:
+        ids.update(await conn.fetch(
+            """INSERT INTO persons (full_name, slug)
+               SELECT n, s FROM unnest($1::text[], $2::text[]) AS t(n, s)
+               ON CONFLICT (slug) DO UPDATE SET full_name = EXCLUDED.full_name
+               RETURNING slug, id""",
+            [r.full_name for r in by_name.values()], list(by_name),
+        ))
+    recs = {(vote_ids[r.acta_id], ids[person_slug(r.full_name, r.person_ext_id)]): r
+            for r in rows}
     await conn.execute(
         """INSERT INTO vote_records (vote_id, person_id, value, bloc, district)
            SELECT v, p, val::vote_value, b, d
@@ -177,11 +201,21 @@ def ckan_header(rec: dict, resource_url: str) -> VoteHeader:
     )
 
 
+VACANT_MARK = "NO INCORPORADO"  # banca vacante, p. ej. ". NO INCORPORADO Legislador 2"
+
+
+def is_vacant(rec: dict) -> bool:
+    return VACANT_MARK in (rec.get("diputado_nombre") or "").upper()
+
+
 def ckan_row(rec: dict) -> VoteRow:
+    full_name = (rec.get("diputado_nombre") or "").strip()
+    if not full_name:
+        raise ValueError(f"Fila sin nombre de diputado (acta {rec.get('acta_id')})")
     return VoteRow(
         acta_id=int(rec["acta_id"]),
-        person_ext_id=str(rec["persona_id"]).strip(),
-        full_name=(rec.get("diputado_nombre") or "").strip(),
+        person_ext_id=str(rec.get("persona_id") or "").strip() or None,
+        full_name=full_name,
         bloc=(rec.get("bloque") or "").strip(),
         district=(rec.get("distrito_nombre") or "").strip(),
         value=normalize_vote(rec["voto"]),
@@ -225,6 +259,8 @@ async def ingest_ckan_history(conn: asyncpg.Connection, http: PoliteClient) -> d
     async for batch in _ckan_records(http, detail_res[0]["id"]):
         async with conn.transaction():
             for rec in batch:
+                if is_vacant(rec):
+                    continue
                 r = ckan_row(rec)
                 if r.acta_id not in votes:
                     skipped += 1
@@ -288,15 +324,16 @@ async def ingest_csv_history(conn: asyncpg.Connection, import_dir: Path) -> dict
                 h = ckan_header(rec, f"{HISTORY_URL}#{f.name}@{sha}")
                 votes[h.acta_id] = await upsert_header(conn, h)
 
-    rows_ok = skipped = 0
+    rows_ok = skipped = vacant = 0
     for _f, _sha, rows in details:
-        parsed = [ckan_row(rec) for rec in rows]
+        vacant += sum(1 for rec in rows if is_vacant(rec))
+        parsed = [ckan_row(rec) for rec in rows if not is_vacant(rec)]
         skipped += sum(1 for r in parsed if r.acta_id not in votes)
         for i in range(0, len(parsed), 2000):
             async with conn.transaction():
                 rows_ok += await upsert_rows_bulk(conn, votes, parsed[i:i + 2000])
     return {"archivos": [f.name for f in files], "actas": len(votes),
-            "votos": rows_ok, "sin_cabecera": skipped}
+            "votos": rows_ok, "sin_cabecera": skipped, "bancas_vacantes": vacant}
 
 
 # --- Sitio oficial: sondeo previo -----------------------------------------------------------
