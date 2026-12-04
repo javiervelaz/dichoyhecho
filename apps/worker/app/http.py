@@ -4,6 +4,7 @@ Regla del proyecto: si robots.txt de un sitio prohíbe una ruta, no se descarga.
 """
 
 import asyncio
+import ssl
 import time
 from urllib.parse import urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
@@ -17,12 +18,32 @@ class RobotsDisallowed(Exception):
     """El sitio no permite el acceso automatizado a esa URL."""
 
 
+class PermanentFetchError(Exception):
+    """El sitio rechaza el pedido (4xx distinto de 429): reintentar no sirve."""
+
+
+def legacy_tls_context() -> ssl.SSLContext:
+    """TLS verificado, pero aceptando cifrados más viejos (algunos sitios .gob.ar los usan).
+
+    Solo baja el nivel de seguridad de OpenSSL de 2 a 1; el certificado se sigue verificando.
+    """
+    ctx = ssl.create_default_context()
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+    ctx.set_ciphers("DEFAULT:@SECLEVEL=1")
+    return ctx
+
+
 class PoliteClient:
     def __init__(self, min_interval_s: float = 2.0, timeout_s: float = 30.0,
-                 transport: httpx.AsyncBaseTransport | None = None):
+                 transport: httpx.AsyncBaseTransport | None = None,
+                 legacy_tls_hosts: tuple[str, ...] = ()):
+        mounts = None
+        if transport is None and legacy_tls_hosts:
+            ctx = legacy_tls_context()
+            mounts = {f"https://{h}": httpx.AsyncHTTPTransport(verify=ctx) for h in legacy_tls_hosts}
         self._client = httpx.AsyncClient(
             headers={"User-Agent": USER_AGENT}, timeout=timeout_s, follow_redirects=True,
-            transport=transport,
+            transport=transport, mounts=mounts,
         )
         self._robots: dict[str, RobotFileParser] = {}
         self._last_hit: dict[str, float] = {}
@@ -60,5 +81,7 @@ class PoliteClient:
             await asyncio.sleep(wait)
         self._last_hit[host] = time.monotonic()
         resp = await self._client.get(url, **kwargs)
+        if 400 <= resp.status_code < 500 and resp.status_code != 429:
+            raise PermanentFetchError(f"{resp.status_code} {resp.reason_phrase} en {urlsplit(url).netloc}")
         resp.raise_for_status()
         return resp

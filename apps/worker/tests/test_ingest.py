@@ -80,3 +80,40 @@ async def test_missing_robots_allows_and_forbidden_robots_blocks():
     http = PoliteClient(min_interval_s=0, transport=_transport("", status=403))
     assert not await http.allowed("https://b.gob.ar/x")
     await http.aclose()
+
+
+# --- errores permanentes y claves fuera de la URL ------------------------------------------------
+
+async def test_4xx_is_permanent_but_429_is_not():
+    from app.http import PermanentFetchError
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(int(request.url.path.strip("/")))
+    http = PoliteClient(min_interval_s=0, transport=httpx.MockTransport(handler))
+    with pytest.raises(PermanentFetchError):
+        await http.get("https://x.gob.ar/403", check_robots=False)
+    with pytest.raises(httpx.HTTPStatusError):
+        await http.get("https://x.gob.ar/429", check_robots=False)
+    await http.aclose()
+
+
+async def test_youtube_key_goes_in_header_not_url():
+    from app.ingest.youtube import uploads_playlist
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["url"], seen["key"] = str(request.url), request.headers.get("X-Goog-Api-Key")
+        return httpx.Response(200, json={"items": [
+            {"contentDetails": {"relatedPlaylists": {"uploads": "UUabc"}}}]})
+    http = PoliteClient(min_interval_s=0, transport=httpx.MockTransport(handler))
+    assert await uploads_playlist(http, "SECRETO", "@canal") == "UUabc"
+    assert seen["key"] == "SECRETO" and "SECRETO" not in seen["url"]
+    await http.aclose()
+
+
+def test_legacy_tls_context_still_verifies():
+    import ssl
+
+    from app.http import legacy_tls_context
+    ctx = legacy_tls_context()
+    assert ctx.verify_mode == ssl.CERT_REQUIRED and ctx.check_hostname

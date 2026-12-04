@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     # Canales oficiales a vigilar: handles (@...) o ids (UC...), separados por coma
     yt_channels: str = "@diputados.argentina,UC1h8_HKc5wScqeRw1HV6a6w"
     data_dir: str = "/data"
+    # Sitios con TLS antiguo: se acepta SECLEVEL=1 sin dejar de verificar el certificado
+    legacy_tls_hosts: str = "votaciones.diputados.gob.ar,datos.hcdn.gob.ar"
 
     anthropic_api_key: str = ""
     model_fast: str = "claude-haiku-5-5"
