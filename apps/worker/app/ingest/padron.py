@@ -32,7 +32,7 @@ class Listed:
 
     @property
     def full_name(self) -> str:  # mismo formato que los CSV de votaciones: "APELLIDO Nombre"
-        return f"{self.surname.upper()} {self.given}"
+        return f"{self.surname.upper()} {self.given}"  # .upper() también en "Del Plá" → "DEL PLÁ"
 
     @property
     def slug(self) -> str:
@@ -59,7 +59,8 @@ def parse_roster(text: str) -> list[Listed]:
 
 
 def _initials(given: str) -> str:
-    return "".join(w[0].upper() for w in re.findall(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+", given))
+    """Iniciales sin tildes: "Álvaro" → "A"."""
+    return "".join(w[0] for w in slugify(given).split("-") if w).upper()
 
 
 def _same_person(a: Listed, b: Listed) -> bool:
@@ -89,7 +90,7 @@ def match_speaker(speaker_name: str, speaker_label: str, role: str | None,
     key = slugify(INITIALS_RE.sub("", speaker_name))
     cands = [p for p in roster if slugify(p.surname) == key]
     if initials:
-        want = re.sub(r"[^A-ZÁÉÍÓÚÜÑ]", "", initials.group(1).upper())
+        want = re.sub(r"[^A-Z]", "", slugify(initials.group(1)).upper())
         cands = [p for p in cands if _initials(p.given).startswith(want)]
     cands = _dedupe(cands)
     if len(cands) == 1:
