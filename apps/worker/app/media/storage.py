@@ -1,10 +1,18 @@
 """Cloudflare R2 (API compatible con S3). Credenciales solo desde .env del VPS."""
 
 import asyncio
+import re
 from pathlib import Path
 
 import boto3
 from botocore.config import Config
+
+
+def account_from(value: str) -> str:
+    """Acepta el ID de cuenta o la URL del endpoint S3 que muestra Cloudflare."""
+    value = value.strip()
+    m = re.search(r"([0-9a-f]{32})", value)
+    return m.group(1) if m else value
 
 
 class R2:
@@ -15,7 +23,7 @@ class R2:
         self.bucket = bucket
         self._s3 = boto3.client(
             "s3",
-            endpoint_url=f"https://{account_id}.r2.cloudflarestorage.com",
+            endpoint_url=f"https://{account_from(account_id)}.r2.cloudflarestorage.com",
             aws_access_key_id=access_key_id,
             aws_secret_access_key=secret_access_key,
             region_name="auto",
