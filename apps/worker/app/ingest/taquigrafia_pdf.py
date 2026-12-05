@@ -233,3 +233,9 @@ def read_pdf(pdf: Path) -> tuple[Header, list[Speech], str]:
         return parse_header(text, pdf.name), parse_diario(text), "diario"
     text = pdf_to_text(pdf, layout=True)
     return parse_header(text, pdf.name), parse_speeches(text), "provisoria"
+
+
+def roster_text(pdf: Path) -> str:
+    """Primeras páginas del Diario con -layout: ahí está la nómina a tres columnas."""
+    args = ["pdftotext", "-layout", "-f", "1", "-l", "4", "-enc", "UTF-8", str(pdf), "-"]
+    return subprocess.run(args, check=True, capture_output=True, text=True).stdout

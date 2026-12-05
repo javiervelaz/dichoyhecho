@@ -59,6 +59,11 @@ async def handle_ingest_taquigrafia(conn, http, payload):
     return await taquigrafia.ingest_pdfs(conn, r2, Path(settings.data_dir) / "import" / "taquigrafia")
 
 
+async def handle_link_speakers(conn, http, payload):
+    from .ingest.padron import link_speakers
+    return await link_speakers(conn, payload.get("period", "p144"))
+
+
 async def handle_probe_votaciones(conn, http, payload):
     return await probe_official(http, Path(settings.data_dir) / "probe_votaciones")
 
@@ -71,6 +76,7 @@ HANDLERS = {
     "fetch_audio": handle_fetch_audio,
     "probe_taquigrafia": handle_probe_taquigrafia,
     "ingest_taquigrafia": handle_ingest_taquigrafia,
+    "link_speakers": handle_link_speakers,
 }
 
 

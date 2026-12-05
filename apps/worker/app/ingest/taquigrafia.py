@@ -79,7 +79,8 @@ async def ingest_pdfs(conn, r2, import_dir: Path) -> dict[str, object]:
     """Lee DATA_DIR/import/taquigrafia/*.pdf → sources + speeches. Idempotente por documento."""
     import asyncio
 
-    from .taquigrafia_pdf import DOC_URL, read_pdf, sha256_file
+    from .padron import link_speakers, parse_roster, save_roster
+    from .taquigrafia_pdf import DOC_URL, read_pdf, roster_text, sha256_file
 
     files = sorted(import_dir.glob("*.pdf"))
     if not files:
@@ -125,6 +126,9 @@ async def ingest_pdfs(conn, r2, import_dir: Path) -> dict[str, object]:
                 )
                 await conn.execute("UPDATE sources SET status = 'transcribed' WHERE id = $1",
                                    source_id)
+                if fmt == "diario":
+                    roster = parse_roster(await asyncio.to_thread(roster_text, f))
+                    await save_roster(conn, source_id, roster)
             report["documentos"].append({"archivo": f.name, "id": head.external_id,
                                          "formato": fmt, "fecha": head.date,
                                          "intervenciones": len(speeches)})
@@ -133,4 +137,6 @@ async def ingest_pdfs(conn, r2, import_dir: Path) -> dict[str, object]:
                                         "error": f"{type(exc).__name__}: {exc}"[:300]})
     if report["con_error"] and not report["documentos"]:
         raise RuntimeError(f"Ningún documento se cargó: {report['con_error'][0]['error']}")
+    periods = sorted({d["id"].split("-")[0] for d in report["documentos"]})
+    report["vinculos"] = [await link_speakers(conn, p) for p in periods]
     return report
