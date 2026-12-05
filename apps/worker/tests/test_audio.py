@@ -13,6 +13,7 @@ def test_audio_key():
 @pytest.mark.parametrize("msg,blocked", [
     ("ERROR: [youtube] abc: Sign in to confirm you're not a bot", True),
     ("ERROR: unable to download video data: HTTP Error 429: Too Many Requests", True),
+    ("ERROR: unable to download video data: HTTP Error 403: Forbidden", True),
     ("ERROR: [youtube] abc: Video unavailable", False),
 ])
 def test_block_detection(msg, blocked):
