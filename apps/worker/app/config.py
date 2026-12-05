@@ -21,6 +21,12 @@ class Settings(BaseSettings):
     # Sitios con TLS antiguo: se acepta SECLEVEL=1 sin dejar de verificar el certificado
     legacy_tls_hosts: str = "votaciones.diputados.gob.ar,datos.hcdn.gob.ar"
 
+    # Cloudflare R2 (sin default para las credenciales: el job falla si faltan)
+    r2_account_id: str = ""
+    r2_access_key_id: str = ""
+    r2_secret_access_key: str = ""
+    r2_bucket: str = "dichoyhecho-media"
+
     anthropic_api_key: str = ""
     model_fast: str = "claude-haiku-5-5"
     model_analysis: str = "claude-sonnet-5-5"

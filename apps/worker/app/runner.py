@@ -14,6 +14,8 @@ from .config import load_settings
 from .http import PermanentFetchError, PoliteClient
 from .ingest.votes import ingest_ckan_history, ingest_csv_history, probe_official
 from .ingest.youtube import poll_channel
+from .media.audio import SourceBlocked, fetch_audio
+from .media.storage import R2
 from .queue import MAX_ATTEMPTS, claim, complete, fail
 
 log = logging.getLogger("runner")
@@ -37,6 +39,14 @@ async def handle_ingest_csv_history(conn, http, payload):
     return await ingest_csv_history(conn, Path(settings.data_dir) / "import")
 
 
+async def handle_fetch_audio(conn, http, payload):
+    r2 = R2(settings.r2_account_id, settings.r2_access_key_id, settings.r2_secret_access_key,
+            settings.r2_bucket)
+    sid = payload.get("source_id")
+    return await fetch_audio(conn, r2, Path(settings.data_dir), limit=int(payload.get("limit", 1)),
+                             source_id=int(sid) if sid else None)
+
+
 async def handle_probe_votaciones(conn, http, payload):
     return await probe_official(http, Path(settings.data_dir) / "probe_votaciones")
 
@@ -46,6 +56,7 @@ HANDLERS = {
     "ingest_ckan_history": handle_ingest_ckan_history,
     "ingest_csv_history": handle_ingest_csv_history,
     "probe_votaciones": handle_probe_votaciones,
+    "fetch_audio": handle_fetch_audio,
 }
 
 
@@ -61,9 +72,9 @@ async def run_once(pool: asyncpg.Pool, http: PoliteClient) -> bool:
             result = await handler(conn, http, json.loads(job["payload"]))
             await complete(conn, job["id"])
             log.info("job %s %s ok: %s", job["id"], job["type"], result)
-        except PermanentFetchError as exc:
+        except (PermanentFetchError, SourceBlocked) as exc:
             # el sitio rechaza el pedido: se marca failed sin reintentar
-            await fail(conn, job["id"], MAX_ATTEMPTS, f"PermanentFetchError: {exc}")
+            await fail(conn, job["id"], MAX_ATTEMPTS, f"{type(exc).__name__}: {exc}"[:2000])
             log.error("job %s %s rechazado por el sitio: %s", job["id"], job["type"], exc)
         except Exception as exc:
             await fail(conn, job["id"], job["attempts"], f"{type(exc).__name__}: {exc}")
