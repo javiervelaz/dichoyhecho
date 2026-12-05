@@ -180,9 +180,20 @@ def test_unidentified_row():
     assert not is_unidentified({"diputado_nombre": "ZUVIC Mariana", "persona_id": ""})
 
 
-def test_taquigrafia_find_pdfs():
-    from app.ingest.taquigrafia import find_pdfs, period_url
-    html = ('<a href="diario_2024020113.pdf">1</a><a href="DIARIO_2024020214.PDF">2</a>'
-            '<a href="otro.pdf">x</a><a href="diario_2024020113.pdf">dup</a>')
-    assert find_pdfs(html) == ["DIARIO_2024020214.PDF", "diario_2024020113.pdf"]
-    assert period_url(144).endswith("/diarios/periodo-144/")
+def test_taquigrafia_parse_index():
+    from app.ingest.taquigrafia import parse_index
+    html = (
+        '<a onclick="abrirPDF(\'/sesiones/documentos/version-taquigrafica-p144-r11.pdf\', this)">'
+        '11° Reunión - 8° Sesión Ordinaria Especial - (26/11/2026)</a>'
+        '<a onclick="abrirPDF(\'/_ext/www3.hcdn.gob.ar/dependencias/dtaquigrafos/diarios/'
+        'periodo-143/diario_202510158.pdf\', this)"><span>8° Reunión - Expresiones en Minoría'
+        ' - (15/10/2025)</span></a>'
+        '<a onclick="abrirPDF(\'https://www3.hcdn.gob.ar/visor/pdf/v2.5/web/viewer.html?file='
+        'https://www3.hcdn.gob.ar/x/periodo-144/diario_1.pdf\', this)">6° Reunión - X - (26/08/2026)</a>'
+    )
+    a, b, c = parse_index(html)
+    assert a.url == "https://www.hcdn.gob.ar/sesiones/documentos/version-taquigrafica-p144-r11.pdf"
+    assert (a.period, a.reunion, a.date) == (144, 11, "2026-11-26")
+    assert a.title == "8° Sesión Ordinaria Especial"
+    assert (b.period, b.title) == (143, "Expresiones en Minoría")
+    assert c.url == "https://www3.hcdn.gob.ar/x/periodo-144/diario_1.pdf" and c.period == 144
