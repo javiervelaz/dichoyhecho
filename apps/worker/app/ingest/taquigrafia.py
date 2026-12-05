@@ -71,3 +71,64 @@ async def probe(http: PoliteClient, out_dir: Path, periods: list[int]) -> dict[s
     except Exception as exc:  # noqa: BLE001 — el sondeo informa, no rompe
         report["error"] = f"{type(exc).__name__}: {exc}"[:300]
     return report
+
+
+# --- Carga desde PDF bajados a mano (el sitio rechaza clientes automáticos) -----------------
+
+async def ingest_pdfs(conn, r2, import_dir: Path) -> dict[str, object]:
+    """Lee DATA_DIR/import/taquigrafia/*.pdf → sources + speeches. Idempotente por documento."""
+    import asyncio
+
+    from .taquigrafia_pdf import DOC_URL, read_pdf, sha256_file
+
+    files = sorted(import_dir.glob("*.pdf"))
+    if not files:
+        raise FileNotFoundError(f"No hay PDF en {import_dir}")
+    seen: dict[str, str] = {}
+    ids_seen: set[str] = set()
+    report: dict[str, object] = {"documentos": [], "duplicados": [], "con_error": []}
+    for f in files:
+        sha = await asyncio.to_thread(sha256_file, f)
+        if sha in seen:
+            report["duplicados"].append({"archivo": f.name, "igual_a": seen[sha]})
+            continue
+        seen[sha] = f.name
+        try:
+            head, speeches, fmt = await asyncio.to_thread(read_pdf, f)
+            if head.external_id in ids_seen:
+                raise ValueError(f"otro archivo ya trae {head.external_id}: revisar la descarga")
+            ids_seen.add(head.external_id)
+            if not speeches:
+                raise ValueError("no se encontraron intervenciones")
+            key = f"taquigrafia/{f.name}"
+            await r2.upload(f, key, "application/pdf")
+            async with conn.transaction():
+                source_id = await conn.fetchval(
+                    """INSERT INTO sources (kind, external_id, url, title, published_at,
+                                           usage_rights, accessed_at, content_sha256, archive_r2_key)
+                       VALUES ('version_taquigrafica', $1, $2, $3, $4::text::date,
+                               'publico_oficial', now(), $5, $6)
+                       ON CONFLICT (kind, external_id) DO UPDATE
+                         SET title = EXCLUDED.title, published_at = EXCLUDED.published_at,
+                             content_sha256 = EXCLUDED.content_sha256,
+                             archive_r2_key = EXCLUDED.archive_r2_key, accessed_at = now()
+                       RETURNING id""",
+                    head.external_id, DOC_URL + f.name, head.title, head.date, sha, key,
+                )
+                await conn.execute("DELETE FROM speeches WHERE source_id = $1", source_id)
+                await conn.copy_records_to_table(
+                    "speeches",
+                    columns=["source_id", "seq", "section", "speaker_label", "speaker_role",
+                             "page", "text"],
+                    records=[(source_id, s.seq, s.section, s.speaker_label, s.speaker_role,
+                              s.page, s.text) for s in speeches],
+                )
+                await conn.execute("UPDATE sources SET status = 'transcribed' WHERE id = $1",
+                                   source_id)
+            report["documentos"].append({"archivo": f.name, "id": head.external_id,
+                                         "formato": fmt, "fecha": head.date,
+                                         "intervenciones": len(speeches)})
+        except Exception as exc:  # noqa: BLE001 — un PDF roto no frena al resto
+            report["con_error"].append({"archivo": f.name,
+                                        "error": f"{type(exc).__name__}: {exc}"[:300]})
+    return report
