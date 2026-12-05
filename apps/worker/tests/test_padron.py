@@ -24,6 +24,9 @@ def test_match_speaker():
     roster = parse_roster(ROSTER_TXT)
     assert match_speaker("Benegas Lynch", "Sr. Benegas Lynch", None, roster)[1].given == "Bertie"
     assert match_speaker("Martínez (G. P.)", "Sr. Martínez (G. P.)", None, roster)[0] == "propuesto"
+    roster2 = roster + [Listed("MARTÍNEZ", "Álvaro", "presente")]
+    st, p, _ = match_speaker("Martínez (A.)", "Sr. Martínez (A.)", None, roster2)
+    assert st == "propuesto" and p.given == "Álvaro"  # inicial sin tilde contra nombre con tilde
     st, p, note = match_speaker("García", "Sr. García", None, roster)
     assert st == "pendiente" and p is None and "ambiguo" in note
     st, p, _ = match_speaker("Borgatta", "Sra. Borgatta", None, roster)
