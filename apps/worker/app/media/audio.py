@@ -19,7 +19,9 @@ from .storage import R2
 
 # 16 kHz mono es lo que usa whisper; opus a 24 kbps ≈ 11 MB por hora de sesión
 FFMPEG_ARGS = ["-vn", "-ac", "1", "-ar", "16000", "-c:a", "libopus", "-b:a", "24k"]
-BLOCK_MARKERS = ("sign in to confirm", "not a bot", "login required", "http error 429")
+# 403 en la descarga de datos = YouTube exige prueba de que no es un bot (PO token) a IPs de datacenter
+BLOCK_MARKERS = ("sign in to confirm", "not a bot", "login required", "http error 429",
+                 "http error 403")
 
 
 class SourceBlocked(Exception):
