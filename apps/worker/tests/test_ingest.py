@@ -178,3 +178,11 @@ def test_unidentified_row():
     assert is_unidentified({"acta_id": "3907", "diputado_nombre": "", "persona_id": " ",
                             "bloque": "Justicialista por Tucumán", "voto": "AUSENTE"})
     assert not is_unidentified({"diputado_nombre": "ZUVIC Mariana", "persona_id": ""})
+
+
+def test_taquigrafia_find_pdfs():
+    from app.ingest.taquigrafia import find_pdfs, period_url
+    html = ('<a href="diario_2024020113.pdf">1</a><a href="DIARIO_2024020214.PDF">2</a>'
+            '<a href="otro.pdf">x</a><a href="diario_2024020113.pdf">dup</a>')
+    assert find_pdfs(html) == ["DIARIO_2024020214.PDF", "diario_2024020113.pdf"]
+    assert period_url(144).endswith("/diarios/periodo-144/")

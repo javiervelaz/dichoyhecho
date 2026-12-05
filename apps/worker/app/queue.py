@@ -33,8 +33,11 @@ async def claim(conn: asyncpg.Connection, job_type: str | None = None) -> asyncp
     return await conn.fetchrow(CLAIM_SQL, job_type)
 
 
-async def complete(conn: asyncpg.Connection, job_id: int) -> None:
-    await conn.execute("UPDATE jobs SET status = 'done', locked_at = NULL WHERE id = $1", job_id)
+async def complete(conn: asyncpg.Connection, job_id: int, result: Any = None) -> None:
+    await conn.execute(
+        "UPDATE jobs SET status = 'done', locked_at = NULL, result = $2::jsonb WHERE id = $1",
+        job_id, json.dumps(result, default=str, ensure_ascii=False),
+    )
 
 
 async def fail(conn: asyncpg.Connection, job_id: int, attempts: int, error: str) -> None:
