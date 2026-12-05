@@ -53,6 +53,12 @@ async def handle_probe_taquigrafia(conn, http, payload):
     return await taquigrafia.probe(http, Path(settings.data_dir) / "probe_taquigrafia", periods)
 
 
+async def handle_ingest_taquigrafia(conn, http, payload):
+    r2 = R2(settings.r2_account_id, settings.r2_access_key_id, settings.r2_secret_access_key,
+            settings.r2_bucket)
+    return await taquigrafia.ingest_pdfs(conn, r2, Path(settings.data_dir) / "import" / "taquigrafia")
+
+
 async def handle_probe_votaciones(conn, http, payload):
     return await probe_official(http, Path(settings.data_dir) / "probe_votaciones")
 
@@ -64,6 +70,7 @@ HANDLERS = {
     "probe_votaciones": handle_probe_votaciones,
     "fetch_audio": handle_fetch_audio,
     "probe_taquigrafia": handle_probe_taquigrafia,
+    "ingest_taquigrafia": handle_ingest_taquigrafia,
 }
 
 
