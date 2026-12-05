@@ -9,6 +9,7 @@ from app.ingest.votes import (
     ckan_header,
     ckan_row,
     classify_csv,
+    is_unidentified,
     is_vacant,
     normalize_vote,
     parse_fecha,
@@ -171,3 +172,9 @@ def test_row_without_name_fails():
 def test_vacant_seat():
     assert is_vacant({"diputado_nombre": ". NO INCORPORADO Legislador 2"})
     assert not is_vacant({"diputado_nombre": "ZUVIC Mariana"})
+
+
+def test_unidentified_row():
+    assert is_unidentified({"acta_id": "3907", "diputado_nombre": "", "persona_id": " ",
+                            "bloque": "Justicialista por Tucumán", "voto": "AUSENTE"})
+    assert not is_unidentified({"diputado_nombre": "ZUVIC Mariana", "persona_id": ""})

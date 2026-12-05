@@ -208,6 +208,11 @@ def is_vacant(rec: dict) -> bool:
     return VACANT_MARK in (rec.get("diputado_nombre") or "").upper()
 
 
+def is_unidentified(rec: dict) -> bool:
+    """Fila con voto pero sin nombre ni persona_id: no se puede atribuir, se saltea."""
+    return not (rec.get("diputado_nombre") or "").strip() and not (rec.get("persona_id") or "").strip()
+
+
 def ckan_row(rec: dict) -> VoteRow:
     full_name = (rec.get("diputado_nombre") or "").strip()
     if not full_name:
@@ -324,16 +329,23 @@ async def ingest_csv_history(conn: asyncpg.Connection, import_dir: Path) -> dict
                 h = ckan_header(rec, f"{HISTORY_URL}#{f.name}@{sha}")
                 votes[h.acta_id] = await upsert_header(conn, h)
 
-    rows_ok = skipped = vacant = 0
+    rows_ok = skipped = vacant = unidentified = 0
+    unidentified_actas: set[int] = set()
     for _f, _sha, rows in details:
         vacant += sum(1 for rec in rows if is_vacant(rec))
-        parsed = [ckan_row(rec) for rec in rows if not is_vacant(rec)]
+        unknown_rows = [rec for rec in rows if is_unidentified(rec)]
+        unidentified += len(unknown_rows)
+        unidentified_actas.update(int(rec["acta_id"]) for rec in unknown_rows)
+        parsed = [ckan_row(rec) for rec in rows
+                  if not is_vacant(rec) and not is_unidentified(rec)]
         skipped += sum(1 for r in parsed if r.acta_id not in votes)
         for i in range(0, len(parsed), 2000):
             async with conn.transaction():
                 rows_ok += await upsert_rows_bulk(conn, votes, parsed[i:i + 2000])
     return {"archivos": [f.name for f in files], "actas": len(votes),
-            "votos": rows_ok, "sin_cabecera": skipped, "bancas_vacantes": vacant}
+            "votos": rows_ok, "sin_cabecera": skipped, "bancas_vacantes": vacant,
+            "sin_identificar": unidentified,
+            "actas_con_filas_sin_identificar": sorted(unidentified_actas)[:50]}
 
 
 # --- Sitio oficial: sondeo previo -----------------------------------------------------------
