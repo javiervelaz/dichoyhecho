@@ -12,6 +12,7 @@ import asyncpg
 
 from .config import load_settings
 from .http import PermanentFetchError, PoliteClient
+from .ingest import taquigrafia
 from .ingest.votes import ingest_ckan_history, ingest_csv_history, probe_official
 from .ingest.youtube import poll_channel
 from .media.audio import SourceBlocked, fetch_audio
@@ -47,6 +48,11 @@ async def handle_fetch_audio(conn, http, payload):
                              source_id=int(sid) if sid else None)
 
 
+async def handle_probe_taquigrafia(conn, http, payload):
+    periods = [int(p) for p in payload.get("periods", [143, 144])]
+    return await taquigrafia.probe(http, Path(settings.data_dir) / "probe_taquigrafia", periods)
+
+
 async def handle_probe_votaciones(conn, http, payload):
     return await probe_official(http, Path(settings.data_dir) / "probe_votaciones")
 
@@ -57,6 +63,7 @@ HANDLERS = {
     "ingest_csv_history": handle_ingest_csv_history,
     "probe_votaciones": handle_probe_votaciones,
     "fetch_audio": handle_fetch_audio,
+    "probe_taquigrafia": handle_probe_taquigrafia,
 }
 
 
@@ -70,7 +77,7 @@ async def run_once(pool: asyncpg.Pool, http: PoliteClient) -> bool:
             if handler is None:
                 raise LookupError(f"Tipo de job sin handler: {job['type']}")
             result = await handler(conn, http, json.loads(job["payload"]))
-            await complete(conn, job["id"])
+            await complete(conn, job["id"], result)
             log.info("job %s %s ok: %s", job["id"], job["type"], result)
         except (PermanentFetchError, SourceBlocked) as exc:
             # el sitio rechaza el pedido: se marca failed sin reintentar
