@@ -39,15 +39,18 @@ jobs:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
         run: |
-          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$VPS_USER@$VPS_HOST" 'bash -s' <<'REMOTE'
+          # El script viaja por stdin: todo comando remoto que lea stdin debe ir con </dev/null,
+          # si no se come el resto del script y bash sale con 0 sin haber desplegado.
+          set -o pipefail
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$VPS_USER@$VPS_HOST" 'bash -s' <<'REMOTE' | tee deploy.log
           set -euo pipefail
           cd /opt/dichoyhecho
           git fetch --depth=1 origin main
           git reset --hard origin/main          # .env no está versionado: no se toca
           test -f .env || { echo "Falta /opt/dichoyhecho/.env"; exit 1; }
 
-          docker compose -f infra/docker-compose.yml run --rm migrate
-          docker compose -f infra/docker-compose.yml up -d --build worker runner
+          docker compose -f infra/docker-compose.yml run --rm -T migrate </dev/null
+          docker compose -f infra/docker-compose.yml up -d --build worker runner </dev/null
 
           for i in $(seq 1 20); do
             if curl -fsS http://127.0.0.1:8000/health; then
@@ -56,9 +59,11 @@ jobs:
             sleep 3
           done
           echo "El worker no respondió /health"
-          docker compose -f infra/docker-compose.yml logs --tail=80 worker
+          docker compose -f infra/docker-compose.yml logs --tail=80 worker </dev/null
           exit 1
           REMOTE
+          # Sin la marca final, el deploy no terminó aunque ssh haya salido con 0
+          grep -q "^Deploy OK" deploy.log || { echo "El script remoto no llegó al final"; exit 1; }
 
       - name: Limpiar clave
         if: always()
