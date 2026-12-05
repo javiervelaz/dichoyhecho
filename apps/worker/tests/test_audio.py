@@ -32,3 +32,11 @@ def test_transcode_to_16k_mono_opus(tmp_path):
                             "-of", "csv=p=0", str(out.path)], check=True,
                            capture_output=True, text=True)
     assert probe.stdout.strip() == "1"
+
+
+def test_r2_account_from_url_or_id():
+    from app.media.storage import account_from
+    acct = "c72d21d8a0736d6eb23ad70016267823"
+    assert account_from(acct) == acct
+    assert account_from(f"https://{acct}.r2.cloudflarestorage.com") == acct
+    assert account_from(f" https://{acct}.r2.cloudflarestorage.com/ ") == acct

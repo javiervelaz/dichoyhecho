@@ -131,4 +131,6 @@ async def ingest_pdfs(conn, r2, import_dir: Path) -> dict[str, object]:
         except Exception as exc:  # noqa: BLE001 — un PDF roto no frena al resto
             report["con_error"].append({"archivo": f.name,
                                         "error": f"{type(exc).__name__}: {exc}"[:300]})
+    if report["con_error"] and not report["documentos"]:
+        raise RuntimeError(f"Ningún documento se cargó: {report['con_error'][0]['error']}")
     return report
