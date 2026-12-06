@@ -61,6 +61,11 @@ async function Pending({ period }: { period: string }) {
               <span>{g.n} intervención{g.n === 1 ? "" : "es"} · {g.external_id} · {g.fecha} · pág. {g.page}</span>
             </div>
             <p className="note">{g.link_note}</p>
+            {g.intro ? (
+              <p className="intro">Presentación: &quot;{g.intro}&quot;</p>
+            ) : (
+              <p className="intro none">Sin presentación justo antes: revisalo en el PDF.</p>
+            )}
             <blockquote>{g.muestra}…</blockquote>
             <a className="src" href={g.url} target="_blank" rel="noreferrer">
               Índice oficial → {reunion(g.external_id)}, página {g.page}
@@ -95,38 +100,72 @@ async function Proposed({ period }: { period: string }) {
   const groups = await proposedGroups(period);
   if (!groups.length) return <p className="empty">No hay propuestas por revisar.</p>;
   return (
-    <table>
-      <thead>
-        <tr><th>Orador en el PDF</th><th>Persona propuesta</th><th>Interv.</th><th>Fragmento</th><th /></tr>
-      </thead>
-      <tbody>
+    <>
+      <section className="howto">
+        <b>Cómo validar una propuesta</b>
+        <ol>
+          <li>
+            Leé la <b>presentación</b>: es lo que dijo quien preside justo antes de dar la palabra
+            (&quot;Tiene la palabra el señor diputado Leiva, por Chaco&quot;).
+          </li>
+          <li>
+            Compará con la <b>persona propuesta</b>: mismo apellido, &quot;señor&quot;/&quot;señora&quot; que
+            corresponde y, si hay dudas, el distrito en hcdn.gob.ar → Diputados.
+          </li>
+          <li>
+            Mirá el <b>fragmento</b>: tiene que ser alguien opinando (&quot;Señor presidente: …&quot;), no
+            frases de quien conduce la sesión.
+          </li>
+        </ol>
+        Si todo coincide: <b>Confirmar</b>. Si algo no cierra: <b>Rechazar</b> (pasa a Pendientes).
+        Si dudás: no toques nada.
+      </section>
+      <ul className="cards">
         {groups.map((g) => (
-          <tr key={`${g.speaker_label}-${g.person_id}`}>
-            <td>{g.speaker_label}</td>
-            <td><b>{g.full_name}</b></td>
-            <td>{g.n} en {g.sesiones} ses.</td>
-            <td className="frag">
-              {g.muestra}…
-              <br />
-              <a className="src" href={g.url} target="_blank" rel="noreferrer">
-                {reunion(g.external_id)} ({g.fecha}), pág. {g.page}
-              </a>
-            </td>
-            <td className="actions">
-              {[["Confirmar", confirmProposal, ""], ["Rechazar", rejectProposal, "ghost"]].map(
-                ([label, action, cls]) => (
-                  <form key={label as string} action={action as (f: FormData) => Promise<void>}>
-                    <input type="hidden" name="period" value={period} />
-                    <input type="hidden" name="speaker_label" value={g.speaker_label} />
-                    <input type="hidden" name="person_id" value={g.person_id} />
-                    <button type="submit" className={cls as string}>{label as string}</button>
-                  </form>
-                ),
-              )}
-            </td>
-          </tr>
+          <li key={`${g.speaker_label}-${g.person_id}`} className="card">
+            <div className="head">
+              <span className="pair">
+                <b>{g.speaker_label}</b> <span className="arrow">→</span> <b>{g.full_name}</b>
+              </span>
+              <span>{g.n} intervenciones en {g.sesiones} sesión{g.sesiones === 1 ? "" : "es"}</span>
+            </div>
+            {g.preside && (
+              <p className="note">
+                Preside la sesión: comprobá que el nombre entre paréntesis sea esta persona.
+              </p>
+            )}
+            {g.muestras.map((m) => (
+              <div key={`${m.external_id}-${m.page}`} className="sample">
+                <div className="where">
+                  {reunion(m.external_id)} ({m.fecha}) · página {m.page}
+                </div>
+                {m.intro ? (
+                  <p className="intro">Presentación: &quot;{m.intro}&quot;</p>
+                ) : (
+                  <p className="intro none">Sin presentación justo antes: revisalo en el PDF.</p>
+                )}
+                <blockquote>{m.frag}…</blockquote>
+              </div>
+            ))}
+            <a className="src" href={g.url} target="_blank" rel="noreferrer">Abrir índice oficial de versiones taquigráficas</a>
+            <div className="actions">
+              {(
+                [
+                  ["Confirmar", confirmProposal, ""],
+                  ["Rechazar", rejectProposal, "ghost"],
+                ] as const
+              ).map(([label, action, cls]) => (
+                <form key={label} action={action}>
+                  <input type="hidden" name="period" value={period} />
+                  <input type="hidden" name="speaker_label" value={g.speaker_label} />
+                  <input type="hidden" name="person_id" value={g.person_id} />
+                  <button type="submit" className={cls}>{label}</button>
+                </form>
+              ))}
+            </div>
+          </li>
         ))}
-      </tbody>
-    </table>
+      </ul>
+    </>
   );
 }

@@ -25,3 +25,11 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); v
 .actions { display: flex; gap: 6px; }
 .actions button.ghost { margin-top: 0; }
 .empty { color: var(--muted); padding: 24px 0; }
+.howto { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin: 12px 0; font-size: 14px; }
+.howto ol { margin: 6px 0 8px; padding-left: 20px; }
+.pair .arrow { color: var(--muted); margin: 0 4px; }
+.sample { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.where { font-size: 13px; color: var(--muted); }
+.intro { margin: 4px 0; font-size: 14px; background: #e7f1fb; padding: 4px 8px; border-radius: 4px; }
+.intro.none { background: #f9eeda; }
+.actions { margin-top: 10px; }
