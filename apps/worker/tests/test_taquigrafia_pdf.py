@@ -62,3 +62,12 @@ def test_parse_diario():
                          "Defendía los derechos de los trabajadores.")
     h = parse_header(DIARIO, "version-taquigrafica-p144-r06.pdf")
     assert (h.external_id, h.date) == ("p144-r08", "2026-10-15")  # manda la portada
+
+
+def test_separador_con_raya():
+    text = ("Sr. Lousteau.- La economía no crece. (Aplausos.)\n"
+            "Sr. Presidente (Menem).– Tiene la palabra la señora diputada Olmos.\n"
+            "Sra. Olmos.— Señor presidente: gracias.\n")
+    s = parse_speeches(text)
+    assert [x.speaker_label for x in s] == ["Sr. Lousteau", "Sr. Presidente (Menem)", "Sra. Olmos"]
+    assert s[0].text == "La economía no crece. (Aplausos.)"

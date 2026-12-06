@@ -19,7 +19,8 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
-SPEAKER_RE = re.compile(r"^\s{0,12}(Sr|Sra)\.\s+(.+?)\.-\s*(.*)$")
+# Separador entre orador y texto: ".-" en la mayoría, pero algunas versiones usan raya (".–", ".—")
+SPEAKER_RE = re.compile(r"^\s{0,12}(Sr|Sra)\.\s+(.+?)\.\s?[-–—]\s*(.*)$")
 ROLE_RE = re.compile(r"^(Presidente|Presidenta|Vicepresidente|Vicepresidenta|Secretario|"
                      r"Secretaria|Prosecretario|Prosecretaria)\s*\((.+)\)$", re.IGNORECASE)
 SECTION_NUM_RE = re.compile(r"^\s*-\s*\d+\s*-\s*$")
@@ -180,7 +181,6 @@ MONTHS = {m: i for i, m in enumerate(
 HEADER_DATE_RE = re.compile(r"(\d{1,2})\s+DE\s+([A-ZÁÉÍÓÚ]+)\s+DE\s+(\d{4})", re.IGNORECASE)
 HEADER_TITLE_RE = re.compile(r"(\d+\s*°\s*REUNI[ÓO]N.*)", re.IGNORECASE)
 FILE_RE = re.compile(r"p(\d{3})-r(\d+)", re.IGNORECASE)
-DOC_URL = "https://www.hcdn.gob.ar/sesiones/documentos/"
 
 
 @dataclass(frozen=True)

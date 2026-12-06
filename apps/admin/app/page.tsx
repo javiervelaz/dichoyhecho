@@ -4,6 +4,12 @@ import { counts, PERIOD, pendingGroups, proposedGroups, roster } from "@/lib/que
 
 export const dynamic = "force-dynamic";
 
+/** "p144-r09" → "reunión 9" (cómo figura en el índice de la Cámara). */
+function reunion(externalId: string): string {
+  const m = externalId.match(/-r(\d+)$/);
+  return m ? `reunión ${Number(m[1])}` : externalId;
+}
+
 type Props = { searchParams: Promise<{ tab?: string; period?: string }> };
 
 export default async function Page({ searchParams }: Props) {
@@ -56,7 +62,9 @@ async function Pending({ period }: { period: string }) {
             </div>
             <p className="note">{g.link_note}</p>
             <blockquote>{g.muestra}…</blockquote>
-            <a className="src" href={g.url} target="_blank" rel="noreferrer">Ver documento oficial</a>
+            <a className="src" href={g.url} target="_blank" rel="noreferrer">
+              Índice oficial → {reunion(g.external_id)}, página {g.page}
+            </a>
             <form action={assignSpeaker} className="row">
               <input type="hidden" name="period" value={period} />
               <input type="hidden" name="source_id" value={g.source_id} />
@@ -97,7 +105,13 @@ async function Proposed({ period }: { period: string }) {
             <td>{g.speaker_label}</td>
             <td><b>{g.full_name}</b></td>
             <td>{g.n} en {g.sesiones} ses.</td>
-            <td className="frag">{g.muestra}…</td>
+            <td className="frag">
+              {g.muestra}…
+              <br />
+              <a className="src" href={g.url} target="_blank" rel="noreferrer">
+                {reunion(g.external_id)} ({g.fecha}), pág. {g.page}
+              </a>
+            </td>
             <td className="actions">
               {[["Confirmar", confirmProposal, ""], ["Rechazar", rejectProposal, "ghost"]].map(
                 ([label, action, cls]) => (

@@ -10,7 +10,7 @@ export type PendingGroup = {
 export type RosterEntry = { person_id: number; full_name: string; listed_as: string };
 export type ProposedGroup = {
   speaker_label: string; person_id: number; full_name: string; n: number; sesiones: number;
-  muestra: string;
+  muestra: string; external_id: string; fecha: string | null; page: number; url: string;
 };
 
 export async function pendingGroups(period: string): Promise<PendingGroup[]> {
@@ -38,7 +38,11 @@ export async function proposedGroups(period: string): Promise<ProposedGroup[]> {
   return (await sql`
     SELECT sp.speaker_label, p.id::int AS person_id, p.full_name, count(*)::int AS n,
            count(DISTINCT sp.source_id)::int AS sesiones,
-           (array_agg(left(sp.text, 220) ORDER BY length(sp.text) DESC))[1] AS muestra
+           (array_agg(left(sp.text, 220) ORDER BY length(sp.text) DESC))[1] AS muestra,
+           (array_agg(s.external_id ORDER BY length(sp.text) DESC))[1] AS external_id,
+           (array_agg(s.published_at::date::text ORDER BY length(sp.text) DESC))[1] AS fecha,
+           (array_agg(sp.page ORDER BY length(sp.text) DESC))[1]::int AS page,
+           (array_agg(s.url ORDER BY length(sp.text) DESC))[1] AS url
     FROM speeches sp JOIN persons p ON p.id = sp.person_id
     JOIN sources s ON s.id = sp.source_id
     WHERE s.external_id LIKE ${period} || '-%' AND sp.link_status = 'propuesto'

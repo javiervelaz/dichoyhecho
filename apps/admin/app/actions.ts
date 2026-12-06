@@ -76,7 +76,7 @@ export async function markNotDeputy(form: FormData): Promise<void> {
   const user = await currentUser();
   await sql`
     UPDATE speeches SET person_id = NULL, link_status = 'no_aplica',
-      link_note = 'no es diputado/a (' || ${user} || ')'
+      link_note = 'no es diputado/a', linked_by = ${user}, linked_at = now()
     WHERE source_id = ${intField(form, "source_id")}
       AND speaker_label = ${field(form, "speaker_label")} AND link_status = 'pendiente'`;
   revalidatePath("/");
