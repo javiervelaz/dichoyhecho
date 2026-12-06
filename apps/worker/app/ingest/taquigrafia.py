@@ -80,13 +80,14 @@ async def ingest_pdfs(conn, r2, import_dir: Path) -> dict[str, object]:
     import asyncio
 
     from .padron import link_speakers, parse_roster, save_roster
-    from .taquigrafia_pdf import DOC_URL, read_pdf, roster_text, sha256_file
+    from .taquigrafia_pdf import read_pdf, roster_text, sha256_file
 
     files = sorted(import_dir.glob("*.pdf"))
     if not files:
         raise FileNotFoundError(f"No hay PDF en {import_dir}")
     seen: dict[str, str] = {}
     ids_seen: set[str] = set()
+    conservadas = 0
     report: dict[str, object] = {"documentos": [], "duplicados": [], "con_error": []}
     for f in files:
         sha = await asyncio.to_thread(sha256_file, f)
@@ -111,11 +112,18 @@ async def ingest_pdfs(conn, r2, import_dir: Path) -> dict[str, object]:
                                'publico_oficial', now(), $5, $6)
                        ON CONFLICT (kind, external_id) DO UPDATE
                          SET title = EXCLUDED.title, published_at = EXCLUDED.published_at,
+                             url = EXCLUDED.url,
                              content_sha256 = EXCLUDED.content_sha256,
                              archive_r2_key = EXCLUDED.archive_r2_key, accessed_at = now()
                        RETURNING id""",
-                    head.external_id, DOC_URL + f.name, head.title, head.date, sha, key,
+                    head.external_id, INDEX, head.title, head.date, sha, key,
                 )
+                # Lo decidido por una persona en el panel se conserva al reprocesar (por orador)
+                kept = await conn.fetch(
+                    """SELECT DISTINCT ON (speaker_label) speaker_label, person_id, link_status,
+                              link_note, linked_by, linked_at
+                       FROM speeches WHERE source_id = $1 AND linked_by IS NOT NULL
+                       ORDER BY speaker_label, linked_at DESC""", source_id)
                 await conn.execute("DELETE FROM speeches WHERE source_id = $1", source_id)
                 await conn.copy_records_to_table(
                     "speeches",
@@ -124,6 +132,13 @@ async def ingest_pdfs(conn, r2, import_dir: Path) -> dict[str, object]:
                     records=[(source_id, s.seq, s.section, s.speaker_label, s.speaker_role,
                               s.page, s.text) for s in speeches],
                 )
+                await conn.executemany(
+                    """UPDATE speeches SET person_id = $3, link_status = $4, link_note = $5,
+                                           linked_by = $6, linked_at = $7
+                       WHERE source_id = $1 AND speaker_label = $2""",
+                    [(source_id, k["speaker_label"], k["person_id"], k["link_status"],
+                      k["link_note"], k["linked_by"], k["linked_at"]) for k in kept])
+                conservadas += len(kept)
                 await conn.execute("UPDATE sources SET status = 'transcribed' WHERE id = $1",
                                    source_id)
                 if fmt == "diario":
@@ -137,6 +152,7 @@ async def ingest_pdfs(conn, r2, import_dir: Path) -> dict[str, object]:
                                         "error": f"{type(exc).__name__}: {exc}"[:300]})
     if report["con_error"] and not report["documentos"]:
         raise RuntimeError(f"Ningún documento se cargó: {report['con_error'][0]['error']}")
+    report["oradores_verificados_conservados"] = conservadas
     periods = sorted({d["id"].split("-")[0] for d in report["documentos"]})
     report["vinculos"] = [await link_speakers(conn, p) for p in periods]
     return report

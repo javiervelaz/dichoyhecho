@@ -130,7 +130,7 @@ async def period_roster(conn, period: str) -> list[Listed]:
 
 
 async def link_speakers(conn, period: str = "p144") -> dict[str, object]:
-    """Propone el vínculo de cada intervención aún no verificada con la nómina del período."""
+    """Propone el vínculo de cada intervención que ninguna persona resolvió todavía."""
     roster = await period_roster(conn, period)
     if not roster:
         raise LookupError(f"No hay nómina cargada para {period}: falta algún Diario de Sesiones")
@@ -139,7 +139,7 @@ async def link_speakers(conn, period: str = "p144") -> dict[str, object]:
     speeches = await conn.fetch(
         """SELECT sp.id, sp.speaker_label, sp.speaker_role
            FROM speeches sp JOIN sources s ON s.id = sp.source_id
-           WHERE s.external_id LIKE $1 || '-%' AND sp.link_status <> 'verificado'""",
+           WHERE s.external_id LIKE $1 || '-%' AND sp.linked_by IS NULL""",
         period,
     )
     updates, counts = [], {"propuesto": 0, "pendiente": 0, "no_aplica": 0}
