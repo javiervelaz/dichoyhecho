@@ -71,3 +71,12 @@ def test_separador_con_raya():
     s = parse_speeches(text)
     assert [x.speaker_label for x in s] == ["Sr. Lousteau", "Sr. Presidente (Menem)", "Sra. Olmos"]
     assert s[0].text == "La economía no crece. (Aplausos.)"
+
+
+def test_diario_separador_guion():
+    from app.ingest.taquigrafia_pdf import parse_diario
+    text = ("portada\f"
+            "Sr. Presidente (Menem). – Tiene la palabra el señor\ndiputado Paulón.\n"
+            "Sr. Paulón.- Señor presidente: gracias.\n")
+    s = parse_diario(text)
+    assert [x.speaker_label for x in s] == ["Sr. Presidente (Menem)", "Sr. Paulón"]
