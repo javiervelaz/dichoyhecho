@@ -56,7 +56,7 @@ def pdf_creator(pdf: Path) -> str:
 
 # --- Diario de Sesiones (InDesign, dos columnas) ---------------------------------------------
 
-DIARIO_SPEAKER_RE = re.compile(r"^(Sr|Sra)\.\s+(.+?)\.\s*[–—]\s*(.*)$")
+DIARIO_SPEAKER_RE = re.compile(r"^(Sr|Sra)\.\s+(.+?)\.\s*[-–—]\s*(.*)$")  # raya o guion
 DIARIO_SKIP_RE = re.compile(
     r"^(CÁMARA DE DIPUTADOS DE LA NACIÓN|Reunión \d+ª|\d+|"
     r"(Enero|Febrero|Marzo|Abril|Mayo|Junio|Julio|Agosto|Septiembre|Octubre|Noviembre|"
