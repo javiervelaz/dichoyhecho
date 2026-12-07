@@ -43,6 +43,16 @@ class Speech:
         return " ".join(" ".join(self.parts).split())
 
 
+# Un orador que interrumpe a mitad de renglón: "…¿De dónde sacó la plata?! Sr. Jefe de Gabinete. – Además…"
+INLINE_SPEAKER_RE = re.compile(r"(?<=[.!?)»])\s+(?=(?:Sr|Sra)\.\s+[^.\n]{1,60}\.\s?[-–—]\s)")
+# Control de calidad: un orador pegado dentro del texto de otro
+EMBEDDED_SPEAKER_RE = re.compile(r"(?:Sr|Sra)\.\s+[^.]{1,60}\.\s?[-–—]\s")
+
+
+def split_inline_speakers(text: str) -> str:
+    return INLINE_SPEAKER_RE.sub("\n", text)
+
+
 def pdf_to_text(pdf: Path, layout: bool = True) -> str:
     args = ["pdftotext", *(["-layout"] if layout else []), "-enc", "UTF-8", str(pdf), "-"]
     return subprocess.run(args, check=True, capture_output=True, text=True).stdout
@@ -230,9 +240,14 @@ def read_pdf(pdf: Path) -> tuple[Header, list[Speech], str]:
     """Detecta el formato por el programa que generó el PDF y devuelve encabezado + intervenciones."""
     if "indesign" in pdf_creator(pdf).lower():
         text = pdf_to_text(pdf, layout=False)
-        return parse_header(text, pdf.name), parse_diario(text), "diario"
+        return parse_header(text, pdf.name), parse_diario(split_inline_speakers(text)), "diario"
     text = pdf_to_text(pdf, layout=True)
-    return parse_header(text, pdf.name), parse_speeches(text), "provisoria"
+    return parse_header(text, pdf.name), parse_speeches(split_inline_speakers(text)), "provisoria"
+
+
+def embedded_speakers(speeches: list[Speech]) -> list[int]:
+    """seq de las intervenciones que todavía tienen otro orador adentro (no debería haber)."""
+    return [s.seq for s in speeches if EMBEDDED_SPEAKER_RE.search(s.text)]
 
 
 def roster_text(pdf: Path) -> str:
