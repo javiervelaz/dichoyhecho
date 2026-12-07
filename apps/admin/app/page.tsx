@@ -1,6 +1,6 @@
-import { assignSpeaker, confirmProposal, markNotDeputy, rejectProposal } from "./actions";
+import { addMember, assignSpeaker, confirmProposal, markNotDeputy, rejectProposal } from "./actions";
 import { listedSurnameKey, speakerSurnameKey } from "@/lib/names";
-import { counts, PERIOD, pendingGroups, proposedGroups, roster } from "@/lib/queries";
+import { counts, members, PERIOD, pendingGroups, proposedGroups, roster } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +15,7 @@ type Props = { searchParams: Promise<{ tab?: string; period?: string }> };
 export default async function Page({ searchParams }: Props) {
   const params = await searchParams;
   const period = PERIOD.test(params.period ?? "") ? params.period! : "p144";
-  const tab = params.tab === "propuestos" ? "propuestos" : "pendientes";
+  const tab = params.tab === "propuestos" || params.tab === "nomina" ? params.tab : "pendientes";
   const c = await counts(period);
   const total = Object.values(c).reduce((a, b) => a + b, 0);
 
@@ -35,12 +35,17 @@ export default async function Page({ searchParams }: Props) {
           <a className={tab === "propuestos" ? "on" : ""} href={`/?tab=propuestos&period=${period}`}>
             Propuestos ({c.propuesto ?? 0})
           </a>
+          <a className={tab === "nomina" ? "on" : ""} href={`/?tab=nomina&period=${period}`}>
+            Agregar a la nómina
+          </a>
         </nav>
         <p className="rule">
           Un vínculo automático es una propuesta. Solo pasa a verificado cuando alguien lo confirma acá.
         </p>
       </header>
-      {tab === "pendientes" ? <Pending period={period} /> : <Proposed period={period} />}
+      {tab === "pendientes" && <Pending period={period} />}
+      {tab === "propuestos" && <Proposed period={period} />}
+      {tab === "nomina" && <Nomina period={period} />}
     </main>
   );
 }
@@ -84,6 +89,12 @@ async function Pending({ period }: { period: string }) {
               </select>
               <button type="submit">Verificar</button>
             </form>
+            {!cands.length && (
+              <p className="note">
+                ¿Asumió después del último Diario de Sesiones?{" "}
+                <a href={`/?tab=nomina&period=${period}`}>Agregalo a la nómina</a> con su ficha oficial.
+              </p>
+            )}
             <form action={markNotDeputy}>
               <input type="hidden" name="source_id" value={g.source_id} />
               <input type="hidden" name="speaker_label" value={g.speaker_label} />
@@ -166,6 +177,53 @@ async function Proposed({ period }: { period: string }) {
           </li>
         ))}
       </ul>
+    </>
+  );
+}
+
+async function Nomina({ period }: { period: string }) {
+  const list = await members(period);
+  return (
+    <>
+      <section className="howto">
+        <b>Agregar un diputado a la nómina del período</b>
+        <p>
+          Para quien no figura en ningún Diario de Sesiones (por ejemplo, porque asumió después) o para
+          cargar el distrito y el bloque de cualquier diputado. La fuente es obligatoria: la ficha oficial en
+          hcdn.gob.ar → Diputados (la dirección de la página del diputado). Si la persona ya existe, se
+          actualizan sus datos.
+        </p>
+      </section>
+      <form action={addMember} className="member">
+        <input type="hidden" name="period" value={period} />
+        <label>Apellido<input name="surname" required placeholder="Soria" /></label>
+        <label>Nombres<input name="given" required placeholder="María Emilia" /></label>
+        <label>Distrito<input name="district" required placeholder="Río Negro" /></label>
+        <label>Bloque<input name="bloc" required placeholder="como figura en la ficha" /></label>
+        <label className="wide">
+          Ficha oficial
+          <input name="source_url" type="url" required placeholder="https://www.hcdn.gob.ar/diputados/…" />
+        </label>
+        <button type="submit">Agregar</button>
+      </form>
+      {list.length > 0 && (
+        <table>
+          <thead>
+            <tr><th>Diputado</th><th>Distrito</th><th>Bloque</th><th>Fuente</th><th>Cargado por</th></tr>
+          </thead>
+          <tbody>
+            {list.map((m) => (
+              <tr key={m.person_id}>
+                <td><b>{m.full_name}</b></td>
+                <td>{m.district}</td>
+                <td>{m.bloc}</td>
+                <td><a className="src" href={m.source_url} target="_blank" rel="noreferrer">ficha</a></td>
+                <td>{m.added_by} · {m.added_at.slice(0, 16)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </>
   );
 }

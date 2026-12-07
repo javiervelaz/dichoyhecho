@@ -33,3 +33,7 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); v
 .intro { margin: 4px 0; font-size: 14px; background: #e7f1fb; padding: 4px 8px; border-radius: 4px; }
 .intro.none { background: #f9eeda; }
 .actions { margin-top: 10px; }
+.member { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; align-items: end; }
+.member label { display: flex; flex-direction: column; font-size: 13px; color: var(--muted); gap: 4px; }
+.member label.wide { grid-column: span 3; }
+.member input { padding: 6px; font-size: 14px; border: 1px solid var(--line); border-radius: 4px; }

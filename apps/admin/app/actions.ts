@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { currentUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
+import { FICHA_RE, fullName, slugify } from "@/lib/names";
 import { PERIOD } from "@/lib/queries";
 
 function field(form: FormData, name: string): string {
@@ -17,13 +18,41 @@ function intField(form: FormData, name: string): number {
   return n;
 }
 
-/** La persona elegida tiene que estar en la nómina oficial del período. */
+/** La persona elegida tiene que estar en la nómina oficial del período (Diarios o agregada con ficha). */
 async function assertInRoster(personId: number, period: string): Promise<void> {
   if (!PERIOD.test(period)) throw new Error("Período inválido");
   const ok = await sql`
     SELECT 1 FROM source_people sp JOIN sources s ON s.id = sp.source_id
-    WHERE sp.person_id = ${personId} AND s.external_id LIKE ${period} || '-%' LIMIT 1`;
+    WHERE sp.person_id = ${personId} AND s.external_id LIKE ${period} || '-%'
+    UNION ALL
+    SELECT 1 FROM period_members WHERE person_id = ${personId} AND period = ${period}
+    LIMIT 1`;
   if (!ok.length) throw new Error("La persona no figura en la nómina del período");
+}
+
+/** Agrega (o actualiza) un diputado del período con su ficha oficial como fuente. */
+export async function addMember(form: FormData): Promise<void> {
+  const user = await currentUser();
+  const period = field(form, "period");
+  if (!PERIOD.test(period)) throw new Error("Período inválido");
+  const url = field(form, "source_url").trim();
+  if (!FICHA_RE.test(url)) {
+    throw new Error("La fuente tiene que ser la ficha oficial: https://www.hcdn.gob.ar/diputados/…");
+  }
+  const name = fullName(field(form, "surname"), field(form, "given"));
+  const slug = slugify(name);
+  await sql`INSERT INTO persons (full_name, slug) VALUES (${name}, ${slug})
+            ON CONFLICT (slug) DO NOTHING`;
+  const [person] = (await sql`SELECT id::int AS id FROM persons WHERE slug = ${slug}`) as { id: number }[];
+  if (!person) throw new Error("No se pudo crear la persona");
+  await sql`
+    INSERT INTO period_members (period, person_id, district, bloc, source_url, added_by)
+    VALUES (${period}, ${person.id}, ${field(form, "district").trim()}, ${field(form, "bloc").trim()},
+            ${url}, ${user})
+    ON CONFLICT (period, person_id) DO UPDATE
+      SET district = EXCLUDED.district, bloc = EXCLUDED.bloc, source_url = EXCLUDED.source_url,
+          added_by = EXCLUDED.added_by, added_at = now()`;
+  revalidatePath("/");
 }
 
 /** Pendiente → verificado: un humano elige a la persona para ese orador en esa sesión. */
