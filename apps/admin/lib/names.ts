@@ -16,7 +16,18 @@ export function speakerSurnameKey(label: string): string {
   return slugify(base);
 }
 
-/** "BENEGAS LYNCH, Bertie" → "benegas-lynch". */
+/** "BENEGAS LYNCH, Bertie" → "benegas-lynch"; "SORIA María Emilia (agregado)" → "soria". */
 export function listedSurnameKey(listedAs: string): string {
-  return slugify(listedAs.split(",")[0] ?? listedAs);
+  if (listedAs.includes(",")) return slugify(listedAs.split(",")[0] ?? listedAs);
+  const words = listedAs.replace(/\s*\(agregado\)$/, "").split(/\s+/);
+  const surname = words.filter((w, i) => words.slice(0, i + 1).every((x) => x === x.toUpperCase()));
+  return slugify(surname.join(" "));
 }
+
+/** Formato de persons.full_name (igual que los CSV de votaciones): "APELLIDO Nombre". */
+export function fullName(surname: string, given: string): string {
+  return `${surname.trim().toUpperCase()} ${given.trim()}`.replace(/\s+/g, " ");
+}
+
+/** Ficha oficial de un diputado en la web de la Cámara. */
+export const FICHA_RE = /^https:\/\/www\.hcdn\.gob\.ar\/diputados\/[a-z0-9._-]+\/?$/i;

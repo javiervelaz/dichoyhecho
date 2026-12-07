@@ -116,15 +116,27 @@ async def save_roster(conn, source_id: int, roster: list[Listed]) -> None:
 
 
 async def period_roster(conn, period: str) -> list[Listed]:
+    """Nómina del período: la de los Diarios de Sesiones + los agregados a mano con ficha oficial."""
     rows = await conn.fetch(
-        """SELECT DISTINCT ON (sp.person_id) sp.listed_as, sp.status
-           FROM source_people sp JOIN sources s ON s.id = sp.source_id
-           WHERE s.kind = 'version_taquigrafica' AND s.external_id LIKE $1 || '-%'""",
+        """SELECT DISTINCT ON (person_id) listed_as, status FROM (
+             SELECT sp.person_id, sp.listed_as, sp.status, 0 AS pri
+             FROM source_people sp JOIN sources s ON s.id = sp.source_id
+             WHERE s.kind = 'version_taquigrafica' AND s.external_id LIKE $1 || '-%'
+             UNION ALL
+             SELECT pm.person_id, p.full_name, 'presente', 1
+             FROM period_members pm JOIN persons p ON p.id = pm.person_id
+             WHERE pm.period = $1) t
+           ORDER BY person_id, pri""",
         period,
     )
     out = []
     for r in rows:
-        surname, given = r["listed_as"].split(", ", 1)
+        if ", " in r["listed_as"]:
+            surname, given = r["listed_as"].split(", ", 1)
+        else:  # agregado a mano: "APELLIDO Nombre" (apellido en mayúsculas)
+            words = r["listed_as"].split()
+            cut = next((i for i, w in enumerate(words) if w != w.upper()), len(words))
+            surname, given = " ".join(words[:cut]), " ".join(words[cut:])
         out.append(Listed(surname, given, r["status"]))
     return out
 

@@ -37,12 +37,31 @@ export async function pendingGroups(period: string): Promise<PendingGroup[]> {
 }
 
 export async function roster(period: string): Promise<RosterEntry[]> {
+  // Nómina de los Diarios de Sesiones + agregados a mano con ficha oficial (period_members)
   return (await sql`
-    SELECT DISTINCT ON (p.id) p.id::int AS person_id, p.full_name, sp.listed_as
-    FROM source_people sp JOIN persons p ON p.id = sp.person_id
-    JOIN sources s ON s.id = sp.source_id
-    WHERE s.external_id LIKE ${period} || '-%'
-    ORDER BY p.id, length(sp.listed_as) DESC`) as RosterEntry[];
+    SELECT DISTINCT ON (person_id) person_id, full_name, listed_as FROM (
+      SELECT p.id::int AS person_id, p.full_name, sp.listed_as, 0 AS pri
+      FROM source_people sp JOIN persons p ON p.id = sp.person_id
+      JOIN sources s ON s.id = sp.source_id
+      WHERE s.external_id LIKE ${period} || '-%'
+      UNION ALL
+      SELECT p.id::int, p.full_name, p.full_name || ' (agregado)', 1
+      FROM period_members pm JOIN persons p ON p.id = pm.person_id
+      WHERE pm.period = ${period}) t
+    ORDER BY person_id, pri, length(listed_as) DESC`) as RosterEntry[];
+}
+
+export type Member = {
+  person_id: number; full_name: string; district: string; bloc: string; source_url: string;
+  added_by: string; added_at: string;
+};
+
+export async function members(period: string): Promise<Member[]> {
+  return (await sql`
+    SELECT p.id::int AS person_id, p.full_name, pm.district, pm.bloc, pm.source_url,
+           pm.added_by, pm.added_at::text
+    FROM period_members pm JOIN persons p ON p.id = pm.person_id
+    WHERE pm.period = ${period} ORDER BY pm.added_at DESC`) as Member[];
 }
 
 export async function proposedGroups(period: string): Promise<ProposedGroup[]> {
