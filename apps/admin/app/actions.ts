@@ -6,6 +6,8 @@ import { currentUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { fullName, normalizeFicha, slugify } from "@/lib/names";
 import { PERIOD } from "@/lib/queries";
+import { normalizeForQuote, quoteProblem } from "@/lib/quotes";
+import { topicBySlug } from "@/lib/topics";
 
 const LABELS: Record<string, string> = {
   surname: "el apellido", given: "los nombres", district: "el distrito", bloc: "el bloque",
@@ -129,4 +131,49 @@ export async function markNotDeputy(form: FormData): Promise<void> {
     WHERE source_id = ${intField(form, "source_id")}
       AND speaker_label = ${field(form, "speaker_label")} AND link_status = 'pendiente'`;
   revalidatePath("/");
+}
+
+/** Guarda una cita textual: tiene que estar palabra por palabra en una intervención verificada. */
+export async function addQuote(form: FormData): Promise<void> {
+  const topic = topicBySlug(String(form.get("topic") ?? ""));
+  const back = (q: string) => `/?tab=citas&topic=${topic.slug}&${q}`;
+  let msg = "";
+  try {
+    msg = await saveQuote(form, topic.slug, topic.session);
+  } catch (e) {
+    redirect(back(`error=${encodeURIComponent(e instanceof Error ? e.message : "Error")}`));
+  }
+  revalidatePath("/");
+  redirect(back(`ok=${encodeURIComponent(msg)}`));
+}
+
+async function saveQuote(form: FormData, topic: string, session: string): Promise<string> {
+  const user = await currentUser();
+  const sourceId = intField(form, "source_id");
+  const personId = intField(form, "person_id");
+  const page = intField(form, "page");
+  const quote = field(form, "quote");
+  const rows = (await sql`
+    SELECT sp.text, sp.speaker_label FROM speeches sp JOIN sources s ON s.id = sp.source_id
+    WHERE sp.source_id = ${sourceId} AND s.external_id = ${session} AND sp.page = ${page}
+      AND sp.person_id = ${personId} AND sp.link_status = 'verificado'`) as
+    { text: string; speaker_label: string }[];
+  if (!rows.length) throw new Error("No hay una intervención verificada de esa persona en esa página.");
+  const match = rows.find((r) => quoteProblem(quote, r.text) === null);
+  if (!match) throw new Error(quoteProblem(quote, rows[0]!.text) ?? "La cita no coincide.");
+  const text = normalizeForQuote(quote);
+  await sql`
+    INSERT INTO claims (person_id, claim_text, topic_slug, claim_type, statement_kind,
+                        verification_status, verified_by, verified_at, source_id, page, speaker_label)
+    VALUES (${personId}, ${text}, ${topic}, 'cita_sesion', 'cita_textual', 'verificado', ${user},
+            now(), ${sourceId}, ${page}, ${match.speaker_label})`;
+  return `cita guardada (${match.speaker_label}, pág. ${page})`;
+}
+
+export async function removeQuote(form: FormData): Promise<void> {
+  const topic = topicBySlug(String(form.get("topic") ?? ""));
+  await sql`DELETE FROM claims WHERE id = ${intField(form, "id")} AND topic_slug = ${topic.slug}
+            AND NOT EXISTS (SELECT 1 FROM story_evidence se WHERE se.claim_id = claims.id)`;
+  revalidatePath("/");
+  redirect(`/?tab=citas&topic=${topic.slug}`);
 }

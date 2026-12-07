@@ -40,3 +40,8 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); v
 .alert { padding: 8px 12px; border-radius: 6px; margin: 10px 0; }
 .alert.error { background: #fbebeb; color: #8a1c1c; }
 .alert.ok { background: #e5f4e4; color: #1f5f2a; }
+h2 { font-size: 17px; margin: 20px 0 8px; }
+tr.short td { background: #f9eeda; }
+textarea { flex: 1; padding: 6px; font: inherit; border: 1px solid var(--line); border-radius: 4px; }
+details summary { cursor: pointer; color: var(--accent); font-size: 13px; }
+.speech { white-space: pre-wrap; font-size: 14px; max-height: 320px; overflow: auto; background: #faf9f6; padding: 8px; border-radius: 4px; }

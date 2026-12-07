@@ -1,6 +1,12 @@
-import { addMember, assignSpeaker, confirmProposal, markNotDeputy, rejectProposal } from "./actions";
+import {
+  addMember, addQuote, assignSpeaker, confirmProposal, markNotDeputy, rejectProposal, removeQuote,
+} from "./actions";
+import { MAX_QUOTE } from "@/lib/quotes";
+import { topicBySlug } from "@/lib/topics";
 import { listedSurnameKey, speakerSurnameKey } from "@/lib/names";
-import { counts, members, PERIOD, pendingGroups, proposedGroups, roster } from "@/lib/queries";
+import {
+  counts, members, PERIOD, pendingGroups, proposedGroups, quotes, roster, speakersForQuotes,
+} from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
 
@@ -11,13 +17,16 @@ function reunion(externalId: string): string {
 }
 
 type Props = {
-  searchParams: Promise<{ tab?: string; period?: string; error?: string; ok?: string }>;
+  searchParams: Promise<{
+    tab?: string; period?: string; error?: string; ok?: string; topic?: string;
+  }>;
 };
 
 export default async function Page({ searchParams }: Props) {
   const params = await searchParams;
   const period = PERIOD.test(params.period ?? "") ? params.period! : "p144";
-  const tab = params.tab === "propuestos" || params.tab === "nomina" ? params.tab : "pendientes";
+  const tabs = ["propuestos", "nomina", "citas"] as const;
+  const tab = tabs.find((t) => t === params.tab) ?? "pendientes";
   const c = await counts(period);
   const total = Object.values(c).reduce((a, b) => a + b, 0);
 
@@ -40,6 +49,9 @@ export default async function Page({ searchParams }: Props) {
           <a className={tab === "nomina" ? "on" : ""} href={`/?tab=nomina&period=${period}`}>
             Agregar a la nómina
           </a>
+          <a className={tab === "citas" ? "on" : ""} href="/?tab=citas">
+            Citas
+          </a>
         </nav>
         <p className="rule">
           Un vínculo automático es una propuesta. Solo pasa a verificado cuando alguien lo confirma acá.
@@ -50,6 +62,7 @@ export default async function Page({ searchParams }: Props) {
       {params.error && <p className="alert error">{params.error}</p>}
       {params.ok && <p className="alert ok">Agregado a la nómina: {params.ok}</p>}
       {tab === "nomina" && <Nomina period={period} />}
+      {tab === "citas" && <Citas topicSlug={params.topic} />}
     </main>
   );
 }
@@ -230,6 +243,93 @@ async function Nomina({ period }: { period: string }) {
           </tbody>
         </table>
       )}
+    </>
+  );
+}
+
+async function Citas({ topicSlug }: { topicSlug?: string }) {
+  const topic = topicBySlug(topicSlug);
+  const [speakers, saved] = await Promise.all([
+    speakersForQuotes(topic.session, topic.sectionLike, topic.period),
+    quotes(topic.slug, topic.period),
+  ]);
+  const byBloc = new Map<string, number>();
+  for (const q of saved) byBloc.set(q.bloc ?? "Sin bloque", (byBloc.get(q.bloc ?? "Sin bloque") ?? 0) + 1);
+  const blocs = [...new Set(speakers.map((s) => s.bloc ?? "Sin bloque"))];
+  const max = Math.max(0, ...byBloc.values());
+  return (
+    <>
+      <section className="howto">
+        <b>Citas · {topic.title}</b>
+        <p>
+          Elegí una frase textual por orador: copiala tal cual de su intervención (abajo, en
+          &quot;Ver intervención&quot;) y pegala en el recuadro. El panel la compara con la versión
+          taquigráfica y solo la guarda si coincide palabra por palabra. Máximo {MAX_QUOTE} caracteres.
+        </p>
+        <p>
+          <b>Simetría:</b> la misma cantidad de citas por bloque. Los bloques con menos citas que el resto
+          aparecen marcados en amarillo.
+        </p>
+      </section>
+      <table>
+        <thead><tr><th>Bloque</th><th>Citas guardadas</th></tr></thead>
+        <tbody>
+          {blocs.map((b) => (
+            <tr key={b} className={(byBloc.get(b) ?? 0) < max ? "short" : ""}>
+              <td>{b}</td><td>{byBloc.get(b) ?? 0}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {saved.length > 0 && (
+        <>
+          <h2>Citas guardadas ({saved.length})</h2>
+          <ul className="cards">
+            {saved.map((q) => (
+              <li key={q.id} className="card">
+                <div className="head">
+                  <b>{q.full_name}</b>
+                  <span>{q.bloc ?? "Sin bloque"} · {q.speaker_label} · pág. {q.page} · {q.verified_by}</span>
+                </div>
+                <blockquote>&quot;{q.claim_text}&quot;</blockquote>
+                <form action={removeQuote}>
+                  <input type="hidden" name="topic" value={topic.slug} />
+                  <input type="hidden" name="id" value={q.id} />
+                  <button type="submit" className="ghost">Quitar</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <h2>Oradores</h2>
+      <ul className="cards">
+        {speakers.map((sp) => (
+          <li key={sp.person_id} className="card">
+            <div className="head">
+              <b>{sp.full_name}</b>
+              <span>{sp.bloc ?? "Sin bloque: cargalo en Agregar a la nómina"} · {sp.district ?? "—"}</span>
+            </div>
+            {sp.speeches.map((s) => (
+              <div key={`${s.source_id}-${s.page}-${s.chars}`} className="sample">
+                <details>
+                  <summary>Ver intervención · pág. {s.page} · {s.chars} caracteres</summary>
+                  <p className="speech">{s.text}</p>
+                </details>
+                <form action={addQuote} className="row">
+                  <input type="hidden" name="topic" value={topic.slug} />
+                  <input type="hidden" name="source_id" value={s.source_id} />
+                  <input type="hidden" name="page" value={s.page} />
+                  <input type="hidden" name="person_id" value={sp.person_id} />
+                  <textarea name="quote" required maxLength={MAX_QUOTE + 40} rows={2}
+                    placeholder="Pegá acá la frase exacta de esta intervención" />
+                  <button type="submit">Guardar cita</button>
+                </form>
+              </div>
+            ))}
+          </li>
+        ))}
+      </ul>
     </>
   );
 }
