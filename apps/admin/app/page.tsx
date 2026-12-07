@@ -1,14 +1,22 @@
 import {
-  addMember, addQuote, assignSpeaker, confirmProposal, markNotDeputy, rejectProposal, removeQuote,
+  acceptQuote, addMember, addQuote, assignSpeaker, confirmProposal, discardQuote, markNotDeputy,
+  rejectProposal, removeQuote,
 } from "./actions";
 import { MAX_QUOTE } from "@/lib/quotes";
 import { topicBySlug } from "@/lib/topics";
 import { listedSurnameKey, speakerSurnameKey } from "@/lib/names";
 import {
-  counts, members, PERIOD, pendingGroups, proposedGroups, quotes, roster, speakersForQuotes,
+  counts, members, PERIOD, pendingGroups, proposedGroups, quoteProposals, quotes, roster,
+  speakersForQuotes,
 } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
+
+function stanceLabel(stance: string | null): string {
+  if (stance === "a_favor") return "a favor";
+  if (stance === "en_contra") return "en contra";
+  return "sin postura";
+}
 
 /** "p144-r09" → "reunión 9" (cómo figura en el índice de la Cámara). */
 function reunion(externalId: string): string {
@@ -249,10 +257,12 @@ async function Nomina({ period }: { period: string }) {
 
 async function Citas({ topicSlug }: { topicSlug?: string }) {
   const topic = topicBySlug(topicSlug);
-  const [speakers, saved] = await Promise.all([
+  const [speakers, saved, proposals] = await Promise.all([
     speakersForQuotes(topic.session, topic.sectionLike, topic.period),
     quotes(topic.slug, topic.period),
+    quoteProposals(topic.slug, topic.period),
   ]);
+  const stanceCount = (st: string) => saved.filter((q) => q.stance === st).length;
   const byBloc = new Map<string, number>();
   for (const q of saved) byBloc.set(q.bloc ?? "Sin bloque", (byBloc.get(q.bloc ?? "Sin bloque") ?? 0) + 1);
   const blocs = [...new Set(speakers.map((s) => s.bloc ?? "Sin bloque"))];
@@ -271,6 +281,49 @@ async function Citas({ topicSlug }: { topicSlug?: string }) {
           aparecen marcados en amarillo.
         </p>
       </section>
+      <p className="stats">
+        Guardadas: <b>{stanceCount("a_favor")}</b> a favor · <b>{stanceCount("en_contra")}</b> en contra ·{" "}
+        {saved.length - stanceCount("a_favor") - stanceCount("en_contra")} sin postura. Para el Short: 2 a favor y 2
+        en contra, de bloques distintos.
+      </p>
+      {proposals.length > 0 && (
+        <>
+          <h2>Propuestas del curador ({proposals.length})</h2>
+          <p className="rule">
+            Las propone la IA: cada cita ya fue comprobada palabra por palabra contra la versión taquigráfica.
+            La postura solo aparece si el orador la dice (se muestra la frase). Revisá que la cita tenga
+            sentido sola y no esté sacada de contexto; si dudás, abrí la intervención en la lista de abajo.
+          </p>
+          <ul className="cards">
+            {proposals.map((q) => (
+              <li key={q.id} className="card">
+                <div className="head">
+                  <span className="pair">
+                    <b>{q.full_name}</b> <span className={`stance ${q.stance ?? ""}`}>{stanceLabel(q.stance)}</span>
+                  </span>
+                  <span>{q.bloc ?? "Sin bloque"} · {q.speaker_label} · pág. {q.page} · confianza {Math.round(q.ai_confidence * 100)}%</span>
+                </div>
+                <blockquote>&quot;{q.claim_text}&quot;</blockquote>
+                {q.stance_evidence && (
+                  <p className="intro">Dice cómo vota: &quot;{q.stance_evidence}&quot;</p>
+                )}
+                {q.ai_rationale && <p className="note">Por qué: {q.ai_rationale}</p>}
+                <div className="actions">
+                  {([["Aceptar", acceptQuote, ""], ["Descartar", discardQuote, "ghost"]] as const).map(
+                    ([label, action, cls]) => (
+                      <form key={label} action={action}>
+                        <input type="hidden" name="topic" value={topic.slug} />
+                        <input type="hidden" name="id" value={q.id} />
+                        <button type="submit" className={cls}>{label}</button>
+                      </form>
+                    ),
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       <table>
         <thead><tr><th>Bloque</th><th>Citas guardadas</th></tr></thead>
         <tbody>
@@ -288,7 +341,9 @@ async function Citas({ topicSlug }: { topicSlug?: string }) {
             {saved.map((q) => (
               <li key={q.id} className="card">
                 <div className="head">
-                  <b>{q.full_name}</b>
+                  <span className="pair">
+                    <b>{q.full_name}</b> <span className={`stance ${q.stance ?? ""}`}>{stanceLabel(q.stance)}</span>
+                  </span>
                   <span>{q.bloc ?? "Sin bloque"} · {q.speaker_label} · pág. {q.page} · {q.verified_by}</span>
                 </div>
                 <blockquote>&quot;{q.claim_text}&quot;</blockquote>

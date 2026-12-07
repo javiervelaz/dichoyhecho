@@ -127,15 +127,32 @@ export async function speakersForQuotes(session: string, sectionLike: string, pe
 
 export type Quote = {
   id: number; claim_text: string; full_name: string; bloc: string | null; page: number;
-  speaker_label: string; verified_by: string; verified_at: string;
+  speaker_label: string; verified_by: string; verified_at: string; stance: string | null;
+};
+export type QuoteProposal = Quote & {
+  stance_evidence: string | null; ai_rationale: string | null; ai_confidence: number;
 };
 
 export async function quotes(topic: string, period: string): Promise<Quote[]> {
   return (await sql`
     SELECT c.id::int, c.claim_text, p.full_name, pm.bloc, c.page, c.speaker_label,
-           c.verified_by, c.verified_at::text
+           c.verified_by, c.verified_at::text, c.stance
     FROM claims c JOIN persons p ON p.id = c.person_id
     LEFT JOIN period_members pm ON pm.person_id = p.id AND pm.period = ${period}
     WHERE c.topic_slug = ${topic} AND c.statement_kind = 'cita_textual'
-    ORDER BY pm.bloc, c.created_at`) as Quote[];
+      AND c.verification_status = 'verificado'
+    ORDER BY c.stance, pm.bloc, c.created_at`) as Quote[];
+}
+
+/** Propuestas del curador (IA) pendientes: primero las de postura explícita y mayor confianza. */
+export async function quoteProposals(topic: string, period: string): Promise<QuoteProposal[]> {
+  return (await sql`
+    SELECT c.id::int, c.claim_text, p.full_name, pm.bloc, c.page, c.speaker_label,
+           c.verified_by, c.verified_at::text, c.stance, c.stance_evidence, c.ai_rationale,
+           coalesce(c.ai_confidence, 0)::float AS ai_confidence
+    FROM claims c JOIN persons p ON p.id = c.person_id
+    LEFT JOIN period_members pm ON pm.person_id = p.id AND pm.period = ${period}
+    WHERE c.topic_slug = ${topic} AND c.verification_status = 'propuesto'
+    ORDER BY (c.stance <> 'sin_postura') DESC, pm.bloc IS NULL, c.ai_confidence DESC
+    LIMIT 120`) as QuoteProposal[];
 }

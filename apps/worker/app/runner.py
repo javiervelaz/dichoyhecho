@@ -10,6 +10,7 @@ from pathlib import Path
 
 import asyncpg
 
+from .budget import BudgetExceeded
 from .config import load_settings
 from .http import PermanentFetchError, PoliteClient
 from .ingest import taquigrafia
@@ -64,6 +65,17 @@ async def handle_link_speakers(conn, http, payload):
     return await link_speakers(conn, payload.get("period", "p144"))
 
 
+async def handle_curate_quotes(conn, http, payload):
+    from anthropic import AsyncAnthropic
+
+    from .curation import curate
+    if not settings.anthropic_api_key:
+        raise RuntimeError("Falta ANTHROPIC_API_KEY en .env")
+    client = AsyncAnthropic(api_key=settings.anthropic_api_key)
+    return await curate(conn, client, settings.model_analysis, settings.llm_monthly_cap_usd,
+                        payload.get("topic", "presupuesto-2027"), bool(payload.get("force")))
+
+
 async def handle_probe_votaciones(conn, http, payload):
     return await probe_official(http, Path(settings.data_dir) / "probe_votaciones")
 
@@ -77,6 +89,7 @@ HANDLERS = {
     "probe_taquigrafia": handle_probe_taquigrafia,
     "ingest_taquigrafia": handle_ingest_taquigrafia,
     "link_speakers": handle_link_speakers,
+    "curate_quotes": handle_curate_quotes,
 }
 
 
@@ -92,7 +105,7 @@ async def run_once(pool: asyncpg.Pool, http: PoliteClient) -> bool:
             result = await handler(conn, http, json.loads(job["payload"]))
             await complete(conn, job["id"], result)
             log.info("job %s %s ok: %s", job["id"], job["type"], result)
-        except (PermanentFetchError, SourceBlocked) as exc:
+        except (PermanentFetchError, SourceBlocked, BudgetExceeded) as exc:
             # el sitio rechaza el pedido: se marca failed sin reintentar
             await fail(conn, job["id"], MAX_ATTEMPTS, f"{type(exc).__name__}: {exc}"[:2000])
             log.error("job %s %s rechazado por el sitio: %s", job["id"], job["type"], exc)

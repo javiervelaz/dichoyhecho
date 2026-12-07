@@ -45,3 +45,6 @@ tr.short td { background: #f9eeda; }
 textarea { flex: 1; padding: 6px; font: inherit; border: 1px solid var(--line); border-radius: 4px; }
 details summary { cursor: pointer; color: var(--accent); font-size: 13px; }
 .speech { white-space: pre-wrap; font-size: 14px; max-height: 320px; overflow: auto; background: #faf9f6; padding: 8px; border-radius: 4px; }
+.stance { font-size: 12px; padding: 1px 8px; border-radius: 10px; background: #f0efec; color: var(--muted); margin-left: 6px; }
+.stance.a_favor { background: #e5f4e4; color: #1f5f2a; }
+.stance.en_contra { background: #fbebeb; color: #8a1c1c; }

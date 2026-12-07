@@ -177,3 +177,24 @@ export async function removeQuote(form: FormData): Promise<void> {
   revalidatePath("/");
   redirect(`/?tab=citas&topic=${topic.slug}`);
 }
+
+/** Propuesta del curador → verificada (o rechazada) por una persona. */
+async function reviewQuote(form: FormData, status: "verificado" | "rechazado"): Promise<void> {
+  const user = await currentUser();
+  const topic = topicBySlug(String(form.get("topic") ?? ""));
+  await sql`
+    UPDATE claims SET verification_status = ${status}::verification_status,
+      verified_by = ${user}, verified_at = now()
+    WHERE id = ${intField(form, "id")} AND topic_slug = ${topic.slug}
+      AND verification_status = 'propuesto'`;
+  revalidatePath("/");
+  redirect(`/?tab=citas&topic=${topic.slug}`);
+}
+
+export async function acceptQuote(form: FormData): Promise<void> {
+  await reviewQuote(form, "verificado");
+}
+
+export async function discardQuote(form: FormData): Promise<void> {
+  await reviewQuote(form, "rechazado");
+}
