@@ -43,18 +43,23 @@ class Speech:
         return " ".join(" ".join(self.parts).split())
 
 
-# Un orador que interrumpe a mitad de renglón, cuyo nombre puede seguir en el renglón siguiente:
-# "…¿De dónde sacó la plata?! Sr. Jefe de Gabinete de Ministros de la\nNación. – Además…"
+# Orador cuyo nombre queda partido en dos renglones, al comienzo de un renglón o interrumpiendo a
+# mitad de uno: "Sr. Jefe de Gabinete de Ministros de la\nNación. – Además…"
 INLINE_SPEAKER_RE = re.compile(
-    r"(?<=[.!?)»])[ \t]+((?:Sr|Sra)\.\s+[^.]{1,60}?\.\s?[-–—]\s)")
+    r"(?:(?<=[.!?)»])[ \t]+|^)((?:Sr|Sra)\.[ \t]+[^.]{1,60}?\.[ \t]?[-–—]\s)", re.MULTILINE)
 # Control de calidad: un orador pegado dentro del texto de otro
 EMBEDDED_SPEAKER_RE = re.compile(r"(?:Sr|Sra)\.\s+[^.]{1,60}\.\s?[-–—]\s")
 
 
 def split_inline_speakers(text: str) -> str:
-    """Pasa a renglón propio al orador que aparece después de un cierre de frase (con su nombre
-    completo en un solo renglón, para que lo reconozca el lector)."""
-    return INLINE_SPEAKER_RE.sub(lambda m: "\n" + " ".join(m.group(1).split()) + " ", text)
+    """Deja a cada orador al comienzo de su propio renglón y con el nombre completo en ese renglón,
+    para que lo reconozca el lector."""
+    def fix(m: re.Match[str]) -> str:
+        label = " ".join(m.group(1).split()) + " "
+        at_line_start = m.start() == 0 or text[m.start() - 1] == "\n"
+        return label if at_line_start else "\n" + label
+
+    return INLINE_SPEAKER_RE.sub(fix, text)
 
 
 def pdf_to_text(pdf: Path, layout: bool = True) -> str:

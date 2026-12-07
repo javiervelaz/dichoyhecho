@@ -100,3 +100,15 @@ def test_orador_a_mitad_de_renglon_con_nombre_en_dos_renglones():
     s = parse_diario(split_inline_speakers(text))
     assert [x.speaker_label for x in s] == ["Sr. Leiva", "Sr. Jefe de Gabinete de Ministros de la Nación"]
     assert s[1].text == "Además, intervino la Dirección Nacional." and embedded_speakers(s) == []
+
+
+def test_orador_partido_al_comienzo_de_renglon():
+    from app.ingest.taquigrafia_pdf import embedded_speakers, parse_diario, split_inline_speakers
+    text = ("portada\f"
+            "Sr. Leiva. – ¡¿De dónde sacó la plata?!\n"
+            "–Varios señores diputados hablan a la vez.\n\n"
+            "Sr. Jefe de Gabinete de Ministros de la\n"
+            "Nación. – Además, intervino la Dirección Nacional.\n")
+    s = parse_diario(split_inline_speakers(text))
+    assert [x.speaker_label for x in s] == ["Sr. Leiva", "Sr. Jefe de Gabinete de Ministros de la Nación"]
+    assert s[0].text == "¡¿De dónde sacó la plata?!" and embedded_speakers(s) == []
