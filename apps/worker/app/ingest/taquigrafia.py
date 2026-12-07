@@ -80,7 +80,7 @@ async def ingest_pdfs(conn, r2, import_dir: Path) -> dict[str, object]:
     import asyncio
 
     from .padron import link_speakers, parse_roster, save_roster
-    from .taquigrafia_pdf import read_pdf, roster_text, sha256_file
+    from .taquigrafia_pdf import embedded_speakers, read_pdf, roster_text, sha256_file
 
     files = sorted(import_dir.glob("*.pdf"))
     if not files:
@@ -102,6 +102,10 @@ async def ingest_pdfs(conn, r2, import_dir: Path) -> dict[str, object]:
             ids_seen.add(head.external_id)
             if not speeches:
                 raise ValueError("no se encontraron intervenciones")
+            pegados = embedded_speakers(speeches)
+            if pegados:  # no se carga un documento con texto atribuido a quien no lo dijo
+                raise ValueError(f"oradores pegados en las intervenciones {pegados[:10]}: "
+                                 "formato nuevo, revisar el lector")
             key = f"taquigrafia/{f.name}"
             await r2.upload(f, key, "application/pdf")
             async with conn.transaction():
