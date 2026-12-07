@@ -29,5 +29,18 @@ export function fullName(surname: string, given: string): string {
   return `${surname.trim().toUpperCase()} ${given.trim()}`.replace(/\s+/g, " ");
 }
 
-/** Ficha oficial de un diputado en la web de la Cámara. */
-export const FICHA_RE = /^https:\/\/www\.hcdn\.gob\.ar\/diputados\/[a-z0-9._-]+\/?$/i;
+/** Ficha oficial de un diputado en la web de la Cámara: cualquier página bajo /diputados/.
+ *  Devuelve la URL normalizada (https://www.hcdn.gob.ar/…) o null si no es una ficha oficial. */
+export function normalizeFicha(raw: string): string | null {
+  let u: URL;
+  try {
+    u = new URL(raw.trim());
+  } catch {
+    return null;
+  }
+  const host = u.hostname.toLowerCase();
+  if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+  if (host !== "www.hcdn.gob.ar" && host !== "hcdn.gob.ar") return null;
+  if (!/^\/diputados\/[^/]+/i.test(u.pathname)) return null;
+  return `https://www.hcdn.gob.ar${u.pathname}${u.search}`;
+}

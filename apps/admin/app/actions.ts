@@ -1,14 +1,20 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
-import { FICHA_RE, fullName, slugify } from "@/lib/names";
+import { fullName, normalizeFicha, slugify } from "@/lib/names";
 import { PERIOD } from "@/lib/queries";
+
+const LABELS: Record<string, string> = {
+  surname: "el apellido", given: "los nombres", district: "el distrito", bloc: "el bloque",
+  source_url: "la ficha oficial",
+};
 
 function field(form: FormData, name: string): string {
   const v = form.get(name);
-  if (typeof v !== "string" || !v) throw new Error(`Falta ${name}`);
+  if (typeof v !== "string" || !v.trim()) throw new Error(`Falta ${LABELS[name] ?? name}`);
   return v;
 }
 
@@ -32,12 +38,26 @@ async function assertInRoster(personId: number, period: string): Promise<void> {
 
 /** Agrega (o actualiza) un diputado del período con su ficha oficial como fuente. */
 export async function addMember(form: FormData): Promise<void> {
+  const period = PERIOD.test(String(form.get("period"))) ? String(form.get("period")) : "p144";
+  const back = (q: string) => `/?tab=nomina&period=${period}&${q}`;
+  let added = "";
+  try {
+    added = await saveMember(form, period);
+  } catch (e) {
+    redirect(back(`error=${encodeURIComponent(e instanceof Error ? e.message : "Error")}`));
+  }
+  revalidatePath("/");
+  redirect(back(`ok=${encodeURIComponent(added)}`));
+}
+
+async function saveMember(form: FormData, period: string): Promise<string> {
   const user = await currentUser();
-  const period = field(form, "period");
-  if (!PERIOD.test(period)) throw new Error("Período inválido");
-  const url = field(form, "source_url").trim();
-  if (!FICHA_RE.test(url)) {
-    throw new Error("La fuente tiene que ser la ficha oficial: https://www.hcdn.gob.ar/diputados/…");
+  const url = normalizeFicha(field(form, "source_url"));
+  if (!url) {
+    throw new Error(
+      "La fuente tiene que ser la ficha oficial del diputado en hcdn.gob.ar/diputados/… " +
+        "(abrí su página en hcdn.gob.ar → Diputados y copiá la dirección).",
+    );
   }
   const name = fullName(field(form, "surname"), field(form, "given"));
   const slug = slugify(name);
@@ -52,7 +72,7 @@ export async function addMember(form: FormData): Promise<void> {
     ON CONFLICT (period, person_id) DO UPDATE
       SET district = EXCLUDED.district, bloc = EXCLUDED.bloc, source_url = EXCLUDED.source_url,
           added_by = EXCLUDED.added_by, added_at = now()`;
-  revalidatePath("/");
+  return name;
 }
 
 /** Pendiente → verificado: un humano elige a la persona para ese orador en esa sesión. */
