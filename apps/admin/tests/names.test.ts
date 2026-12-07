@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FICHA_RE, fullName, listedSurnameKey, slugify, speakerSurnameKey } from "../lib/names";
+import { fullName, listedSurnameKey, normalizeFicha, slugify, speakerSurnameKey } from "../lib/names";
 
 describe("names", () => {
   it("normaliza como el worker", () => {
@@ -17,8 +17,14 @@ describe("names", () => {
   });
   it("agregado a mano", () => {
     expect(fullName(" Soria ", "María  Emilia")).toBe("SORIA María Emilia");
-    expect(FICHA_RE.test("https://www.hcdn.gob.ar/diputados/mesoria/")).toBe(true);
-    expect(FICHA_RE.test("https://es.wikipedia.org/wiki/María_Emilia_Soria")).toBe(false);
-    expect(FICHA_RE.test("https://www.hcdn.gob.ar.evil.com/diputados/x")).toBe(false);
+    expect(normalizeFicha("https://www.hcdn.gob.ar/diputados/mesoria/")).toBe(
+      "https://www.hcdn.gob.ar/diputados/mesoria/");
+    expect(normalizeFicha(" https://hcdn.gob.ar/diputados/mesoria/index.html ")).toBe(
+      "https://www.hcdn.gob.ar/diputados/mesoria/index.html");
+    expect(normalizeFicha("https://www.hcdn.gob.ar/diputados/diputado/?id=123")).toBe(
+      "https://www.hcdn.gob.ar/diputados/diputado/?id=123");
+    expect(normalizeFicha("https://www.hcdn.gob.ar/diputados/")).toBeNull();
+    expect(normalizeFicha("https://es.wikipedia.org/wiki/María_Emilia_Soria")).toBeNull();
+    expect(normalizeFicha("https://www.hcdn.gob.ar.evil.com/diputados/x")).toBeNull();
   });
 });

@@ -10,7 +10,9 @@ function reunion(externalId: string): string {
   return m ? `reunión ${Number(m[1])}` : externalId;
 }
 
-type Props = { searchParams: Promise<{ tab?: string; period?: string }> };
+type Props = {
+  searchParams: Promise<{ tab?: string; period?: string; error?: string; ok?: string }>;
+};
 
 export default async function Page({ searchParams }: Props) {
   const params = await searchParams;
@@ -45,6 +47,8 @@ export default async function Page({ searchParams }: Props) {
       </header>
       {tab === "pendientes" && <Pending period={period} />}
       {tab === "propuestos" && <Proposed period={period} />}
+      {params.error && <p className="alert error">{params.error}</p>}
+      {params.ok && <p className="alert ok">Agregado a la nómina: {params.ok}</p>}
       {tab === "nomina" && <Nomina period={period} />}
     </main>
   );
@@ -202,7 +206,7 @@ async function Nomina({ period }: { period: string }) {
         <label>Bloque<input name="bloc" required placeholder="como figura en la ficha" /></label>
         <label className="wide">
           Ficha oficial
-          <input name="source_url" type="url" required placeholder="https://www.hcdn.gob.ar/diputados/…" />
+          <input name="source_url" required placeholder="https://www.hcdn.gob.ar/diputados/…" />
         </label>
         <button type="submit">Agregar</button>
       </form>
