@@ -62,7 +62,9 @@ async function Pending({ period }: { period: string }) {
       {groups.map((g) => {
         const key = speakerSurnameKey(g.speaker_label);
         const cands = people.filter((p) => listedSurnameKey(p.listed_as) === key);
-        const options = cands.length ? cands : people;
+        const options = [...(cands.length ? cands : people)].sort((a, b) =>
+          a.listed_as.localeCompare(b.listed_as, "es", { sensitivity: "base" }),
+        );
         return (
           <li key={`${g.source_id}-${g.speaker_label}`} className="card">
             <div className="head">
