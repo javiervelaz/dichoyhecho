@@ -94,3 +94,48 @@ export async function counts(period: string): Promise<Record<string, number>> {
     WHERE s.external_id LIKE ${period} || '-%' GROUP BY 1`) as { link_status: string; n: number }[];
   return Object.fromEntries(rows.map((r) => [r.link_status, r.n]));
 }
+
+export type SpeechForQuote = {
+  source_id: number; page: number; speaker_label: string; text: string; chars: number;
+};
+export type SpeakerForQuote = {
+  person_id: number; full_name: string; bloc: string | null; district: string | null;
+  total_chars: number; speeches: SpeechForQuote[];
+};
+
+/** Oradores verificados del punto del orden del día, con sus 3 intervenciones más largas. */
+export async function speakersForQuotes(session: string, sectionLike: string, period: string):
+  Promise<SpeakerForQuote[]> {
+  return (await sql`
+    WITH sp AS (
+      SELECT sp.person_id, sp.source_id, sp.page, sp.speaker_label, sp.text,
+             length(sp.text) AS chars,
+             row_number() OVER (PARTITION BY sp.person_id ORDER BY length(sp.text) DESC) AS rk
+      FROM speeches sp JOIN sources s ON s.id = sp.source_id
+      WHERE s.external_id = ${session} AND sp.section LIKE ${sectionLike}
+        AND sp.link_status = 'verificado' AND sp.speaker_role IS NULL)
+    SELECT p.id::int AS person_id, p.full_name, pm.bloc, pm.district,
+           sum(sp.chars)::int AS total_chars,
+           json_agg(json_build_object('source_id', sp.source_id, 'page', sp.page,
+                    'speaker_label', sp.speaker_label, 'text', sp.text, 'chars', sp.chars)
+                    ORDER BY sp.chars DESC) FILTER (WHERE sp.rk <= 3) AS speeches
+    FROM sp JOIN persons p ON p.id = sp.person_id
+    LEFT JOIN period_members pm ON pm.person_id = p.id AND pm.period = ${period}
+    GROUP BY p.id, p.full_name, pm.bloc, pm.district
+    ORDER BY pm.bloc IS NULL, sum(sp.chars) DESC`) as SpeakerForQuote[];
+}
+
+export type Quote = {
+  id: number; claim_text: string; full_name: string; bloc: string | null; page: number;
+  speaker_label: string; verified_by: string; verified_at: string;
+};
+
+export async function quotes(topic: string, period: string): Promise<Quote[]> {
+  return (await sql`
+    SELECT c.id::int, c.claim_text, p.full_name, pm.bloc, c.page, c.speaker_label,
+           c.verified_by, c.verified_at::text
+    FROM claims c JOIN persons p ON p.id = c.person_id
+    LEFT JOIN period_members pm ON pm.person_id = p.id AND pm.period = ${period}
+    WHERE c.topic_slug = ${topic} AND c.statement_kind = 'cita_textual'
+    ORDER BY pm.bloc, c.created_at`) as Quote[];
+}
