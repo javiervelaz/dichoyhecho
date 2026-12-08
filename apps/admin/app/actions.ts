@@ -177,3 +177,39 @@ export async function removeQuote(form: FormData): Promise<void> {
   revalidatePath("/");
   redirect(`/?tab=citas&topic=${topic.slug}`);
 }
+
+/** Cita propuesta → verificada o rechazada. Antes de aceptar se vuelve a comprobar que sea textual. */
+async function reviewQuote(form: FormData, status: "verificado" | "rechazado"): Promise<void> {
+  const topic = topicBySlug(String(form.get("topic") ?? ""));
+  const back = (q: string) => `/?tab=citas&topic=${topic.slug}${q ? `&${q}` : ""}`;
+  try {
+    const user = await currentUser();
+    const id = intField(form, "id");
+    if (status === "verificado") {
+      const rows = (await sql`
+        SELECT c.claim_text, sp.text FROM claims c
+        JOIN speeches sp ON sp.source_id = c.source_id AND sp.person_id = c.person_id
+                        AND sp.link_status = 'verificado'
+        WHERE c.id = ${id} AND c.topic_slug = ${topic.slug}`) as { claim_text: string; text: string }[];
+      if (!rows.some((r) => quoteProblem(r.claim_text, r.text) === null)) {
+        throw new Error("No se puede aceptar: la cita no coincide palabra por palabra con ninguna intervención verificada de ese orador.");
+      }
+    }
+    await sql`
+      UPDATE claims SET verification_status = ${status}::verification_status,
+        verified_by = ${user}, verified_at = now()
+      WHERE id = ${id} AND topic_slug = ${topic.slug} AND verification_status = 'propuesto'`;
+  } catch (e) {
+    redirect(back(`error=${encodeURIComponent(e instanceof Error ? e.message : "Error")}`));
+  }
+  revalidatePath("/");
+  redirect(back(""));
+}
+
+export async function acceptQuote(form: FormData): Promise<void> {
+  await reviewQuote(form, "verificado");
+}
+
+export async function discardQuote(form: FormData): Promise<void> {
+  await reviewQuote(form, "rechazado");
+}

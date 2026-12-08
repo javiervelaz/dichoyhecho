@@ -1,11 +1,13 @@
 import {
-  addMember, addQuote, assignSpeaker, confirmProposal, markNotDeputy, rejectProposal, removeQuote,
+  acceptQuote, addMember, addQuote, assignSpeaker, confirmProposal, discardQuote, markNotDeputy,
+  rejectProposal, removeQuote,
 } from "./actions";
 import { MAX_QUOTE } from "@/lib/quotes";
 import { topicBySlug } from "@/lib/topics";
 import { listedSurnameKey, speakerSurnameKey } from "@/lib/names";
 import {
-  counts, members, PERIOD, pendingGroups, proposedGroups, quotes, roster, speakersForQuotes,
+  counts, members, PERIOD, pendingGroups, proposedGroups, quoteProposals, quotes, roster,
+  speakersForQuotes,
 } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
@@ -249,10 +251,14 @@ async function Nomina({ period }: { period: string }) {
 
 async function Citas({ topicSlug }: { topicSlug?: string }) {
   const topic = topicBySlug(topicSlug);
-  const [speakers, saved] = await Promise.all([
+  const [speakers, saved, proposals] = await Promise.all([
     speakersForQuotes(topic.session, topic.sectionLike, topic.period),
     quotes(topic.slug, topic.period),
+    quoteProposals(topic.slug, topic.period),
   ]);
+  const dupes = new Set(
+    proposals.filter((q, i) => proposals.findIndex((o) => o.claim_text === q.claim_text) !== i).map((q) => q.id),
+  );
   const byBloc = new Map<string, number>();
   for (const q of saved) byBloc.set(q.bloc ?? "Sin bloque", (byBloc.get(q.bloc ?? "Sin bloque") ?? 0) + 1);
   const blocs = [...new Set(speakers.map((s) => s.bloc ?? "Sin bloque"))];
@@ -271,6 +277,38 @@ async function Citas({ topicSlug }: { topicSlug?: string }) {
           aparecen marcados en amarillo.
         </p>
       </section>
+      {proposals.length > 0 && (
+        <>
+          <h2>Citas propuestas por revisar ({proposals.length})</h2>
+          <p className="rule">
+            Al aceptar, el panel vuelve a comprobar que la cita esté palabra por palabra en la versión
+            taquigráfica. Descartá las repetidas y las que no se entienden solas.
+          </p>
+          <ul className="cards">
+            {proposals.map((q) => (
+              <li key={q.id} className="card">
+                <div className="head">
+                  <b>{q.full_name}</b>
+                  <span>{q.bloc ?? "Sin bloque"} · {q.speaker_label} · pág. {q.page}</span>
+                </div>
+                {dupes.has(q.id) && <p className="intro none">Repetida: ya hay otra propuesta con el mismo texto.</p>}
+                <blockquote>&quot;{q.claim_text}&quot;</blockquote>
+                <div className="actions">
+                  {([["Aceptar", acceptQuote, ""], ["Descartar", discardQuote, "ghost"]] as const).map(
+                    ([label, action, cls]) => (
+                      <form key={label} action={action}>
+                        <input type="hidden" name="topic" value={topic.slug} />
+                        <input type="hidden" name="id" value={q.id} />
+                        <button type="submit" className={cls}>{label}</button>
+                      </form>
+                    ),
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       <table>
         <thead><tr><th>Bloque</th><th>Citas guardadas</th></tr></thead>
         <tbody>
