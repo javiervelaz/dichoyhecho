@@ -1,0 +1,262 @@
+import "@fontsource/inter/400.css";
+import "@fontsource/inter/700.css";
+import "@fontsource/inter/800.css";
+import "@fontsource/inter/900.css";
+import "@fontsource/source-serif-4/400-italic.css";
+import {
+  AbsoluteFill, Audio, Loop, OffthreadVideo, Sequence, interpolate, spring, staticFile,
+  useCurrentFrame, useVideoConfig,
+} from "remotion";
+import i18n from "./i18n.json";
+import type { BeatsProps, Score, Side, TimedBeat, Tone } from "./beats";
+
+export const C = {
+  bg: "#0b1422", ink: "#f6f3ec", muted: "#aab6c6", line: "#2a3c58",
+  favor: "#3fbf78", contra: "#ff5a45", accent: "#ffd23f", neutral: "#aab6c6",
+};
+export const SANS = "Inter, sans-serif";
+const SERIF = "'Source Serif 4', serif";
+const tone = (t?: Tone) => (t ? C[t] : C.ink);
+const SHADOW = "0 6px 30px rgba(0,0,0,.85), 0 2px 4px rgba(0,0,0,.9)";
+
+// Entrada con rebote: da sensación de "golpe" en cada corte.
+function usePop(delay = 0, stiff = false) {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  return spring({ frame: frame - delay, fps, config: stiff ? { damping: 9, stiffness: 220 } : { damping: 14, stiffness: 180 } });
+}
+
+const Pop: React.FC<{ children: React.ReactNode; delay?: number; from?: number }> = ({ children, delay = 0, from = 0.6 }) => {
+  const p = usePop(delay);
+  return (
+    <div style={{ opacity: interpolate(p, [0, 0.4], [0, 1], { extrapolateRight: "clamp" }),
+      transform: `scale(${interpolate(p, [0, 1], [from, 1])})` }}>{children}</div>
+  );
+};
+
+// **resaltado** en amarillo
+const Rich: React.FC<{ text: string }> = ({ text }) => (
+  <>{text.split(/(\*\*[^*]+\*\*)/).map((p, i) =>
+    p.startsWith("**") ? <span key={i} style={{ color: C.accent }}>{p.slice(2, -2)}</span> : <span key={i}>{p}</span>)}</>
+);
+
+const Count: React.FC<{ to: number; start?: number; dur?: number }> = ({ to, start = 2, dur = 16 }) => {
+  const f = useCurrentFrame();
+  const v = interpolate(f, [start, start + dur], [0, to], { extrapolateLeft: "clamp", extrapolateRight: "clamp",
+    easing: (x) => 1 - Math.pow(1 - x, 3) });
+  return <>{Math.round(v)}</>;
+};
+
+const Stamp: React.FC<{ text: string; delay: number; size?: number }> = ({ text, delay, size = 120 }) => {
+  const p = usePop(delay, true);
+  if (useCurrentFrame() < delay) return null;
+  return (
+    <div style={{ display: "inline-block", transform: `rotate(-8deg) scale(${interpolate(p, [0, 1], [2.4, 1])})`,
+      opacity: interpolate(p, [0, 0.3], [0, 1], { extrapolateRight: "clamp" }),
+      border: `10px solid ${C.contra}`, color: C.contra, fontFamily: SANS, fontWeight: 900, fontSize: size,
+      padding: "6px 34px", borderRadius: 18, letterSpacing: 4, background: "rgba(11,20,34,.75)" }}>
+      {text}
+    </div>
+  );
+};
+
+const Center: React.FC<{ children: React.ReactNode; top?: number }> = ({ children, top = 260 }) => (
+  <AbsoluteFill style={{ padding: `${top}px 70px 560px`, justifyContent: "center", alignItems: "center", textAlign: "center" }}>
+    <div style={{ width: "100%" }}>{children}</div>
+  </AbsoluteFill>
+);
+
+const BigScore: React.FC<{ s: Score; size?: number }> = ({ s, size = 300 }) => (
+  <div style={{ fontFamily: SANS, fontWeight: 900, fontSize: size, lineHeight: 0.95, letterSpacing: -8, textShadow: SHADOW,
+    display: "flex", justifyContent: "center", alignItems: "baseline", gap: 30 }}>
+    <span style={{ color: C.favor }}><Count to={s.yes} /></span>
+    <span style={{ color: C.ink, fontSize: size * 0.4, fontWeight: 800 }}>a</span>
+    <span style={{ color: C.contra }}><Count to={s.no} /></span>
+  </div>
+);
+
+function Visual({ b, t }: { b: TimedBeat; t: typeof i18n.es }) {
+  switch (b.kind) {
+    case "stamp":
+      return (
+        <Center>
+          {b.score.label && <Pop><div style={{ fontFamily: SANS, fontWeight: 800, fontSize: 54, color: C.accent, textShadow: SHADOW, marginBottom: 20 }}>{b.score.label}</div></Pop>}
+          <Pop delay={1}><BigScore s={b.score} /></Pop>
+          {b.score.stamp && <div style={{ marginTop: 60 }}><Stamp text={b.score.stamp} delay={20} /></div>}
+        </Center>
+      );
+    case "headline":
+      return (
+        <Center>
+          {b.kicker && <Pop><div style={{ display: "inline-block", fontFamily: SANS, fontWeight: 800, fontSize: 44, color: C.bg,
+            background: C.accent, padding: "8px 24px", borderRadius: 12, marginBottom: 36 }}>{b.kicker}</div></Pop>}
+          <Pop delay={2} from={0.85}>
+            <div style={{ fontFamily: SANS, fontWeight: 900, fontSize: b.text.length > 50 ? 88 : 110, lineHeight: 1.04, color: C.ink,
+              letterSpacing: -2, textShadow: SHADOW }}><Rich text={b.text} /></div>
+          </Pop>
+        </Center>
+      );
+    case "score":
+      return (
+        <Center>
+          {b.score.label && <Pop><div style={{ fontFamily: SANS, fontWeight: 800, fontSize: 50, color: C.accent, textShadow: SHADOW, marginBottom: 24 }}>{b.score.label}</div></Pop>}
+          <Pop delay={1}><BigScore s={b.score} size={260} /></Pop>
+          <Pop delay={8}>
+            <div style={{ display: "flex", justifyContent: "center", gap: 70, fontFamily: SANS, fontSize: 44, fontWeight: 700, marginTop: 24, textShadow: SHADOW }}>
+              <span style={{ color: C.favor }}>{t.votosAfirmativos}</span>
+              <span style={{ color: C.contra }}>{t.votosNegativos}</span>
+            </div>
+          </Pop>
+          {b.score.abstain != null && <Pop delay={12}><div style={{ fontFamily: SANS, fontSize: 40, color: C.muted, marginTop: 18, textShadow: SHADOW }}>
+            {b.score.abstain} {t.abstenciones}</div></Pop>}
+        </Center>
+      );
+    case "fraction":
+      return (
+        <Center>
+          <Pop><div style={{ fontFamily: SANS, fontWeight: 900, fontSize: 340, lineHeight: 0.9, color: C.accent, letterSpacing: -10, textShadow: SHADOW }}>{b.big}</div></Pop>
+          <Pop delay={5}><div style={{ fontFamily: SANS, fontWeight: 800, fontSize: 64, color: C.ink, marginTop: 20, textShadow: SHADOW }}><Rich text={b.caption} /></div></Pop>
+          {b.quote && <Pop delay={11} from={0.9}><div style={{ fontFamily: SERIF, fontStyle: "italic", fontSize: 44, lineHeight: 1.3, color: C.ink,
+            marginTop: 40, background: "rgba(11,20,34,.7)", padding: "22px 30px", borderRadius: 18, borderLeft: `8px solid ${C.accent}`, textAlign: "left" }}>
+            “{b.quote}”</div></Pop>}
+        </Center>
+      );
+    case "stat":
+      return (
+        <Center>
+          <Pop><div style={{ fontFamily: SANS, fontWeight: 900, fontSize: 380, lineHeight: 0.9, color: C.accent, letterSpacing: -12, textShadow: SHADOW }}>
+            <Count to={b.big} dur={20} />{b.suffix ?? ""}</div></Pop>
+          <Pop delay={6}><div style={{ fontFamily: SANS, fontWeight: 800, fontSize: 58, color: C.ink, marginTop: 10, textShadow: SHADOW }}><Rich text={b.caption} /></div></Pop>
+          {b.rows && <div style={{ marginTop: 34, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 18 }}>
+            {b.rows.map((r, i) => (
+              <Pop key={i} delay={12 + i * 4}>
+                <div style={{ fontFamily: SANS, fontWeight: 800, fontSize: 46, background: "rgba(11,20,34,.78)", borderRadius: 14, padding: "10px 22px",
+                  border: `2px solid ${C.line}` }}>
+                  <span style={{ color: C.favor }}>{r.yes}</span><span style={{ color: C.muted }}> – </span><span style={{ color: C.contra }}>{r.no}</span>
+                </div>
+              </Pop>
+            ))}
+          </div>}
+        </Center>
+      );
+    case "split":
+      return (
+        <Center>
+          <div style={{ display: "flex", gap: 28, alignItems: "stretch" }}>
+            {[b.left, b.right].map((s: Side, i) => (
+              <Pop key={i} delay={i * 8}>
+                <div style={{ flex: 1, width: 440, background: "rgba(11,20,34,.82)", borderRadius: 26, padding: "34px 20px", border: `2px solid ${C.line}` }}>
+                  <div style={{ fontFamily: SANS, fontWeight: 900, fontSize: 96, color: C.accent, lineHeight: 1 }}>{s.top}</div>
+                  <div style={{ fontFamily: SANS, fontWeight: 700, fontSize: 36, color: C.ink, marginTop: 14, minHeight: 92 }}>{s.sub}</div>
+                  <div style={{ fontFamily: SANS, fontWeight: 900, fontSize: 92, marginTop: 10 }}>
+                    <span style={{ color: C.favor }}>{s.score.yes}</span><span style={{ color: C.muted, fontSize: 50 }}> a </span><span style={{ color: C.contra }}>{s.score.no}</span>
+                  </div>
+                  {s.score.stamp && <div style={{ marginTop: 22 }}><Stamp text={s.score.stamp} delay={10 + i * 8} size={46} /></div>}
+                </div>
+              </Pop>
+            ))}
+          </div>
+          {b.footer && <Pop delay={24}><div style={{ fontFamily: SANS, fontWeight: 800, fontSize: 60, color: C.ink, marginTop: 44, textShadow: SHADOW }}><Rich text={b.footer} /></div></Pop>}
+        </Center>
+      );
+    case "end":
+      return (
+        <Center>
+          <Pop><div style={{ fontFamily: SANS, fontWeight: 900, fontSize: 96, lineHeight: 1.05, color: C.ink, textShadow: SHADOW }}><Rich text={b.text} /></div></Pop>
+          <Pop delay={10}><div style={{ fontFamily: SANS, fontWeight: 800, fontSize: 58, color: C.accent, marginTop: 50, textShadow: SHADOW }}>{t.brand}</div></Pop>
+        </Center>
+      );
+  }
+}
+
+// Subtítulos palabra por palabra: grupos de hasta 4 palabras, la palabra que suena en amarillo.
+const Captions: React.FC<{ text: string; frames: number }> = ({ text, frames }) => {
+  const f = useCurrentFrame();
+  const words = text.split(/\s+/).filter(Boolean);
+  const weights = words.map((w) => w.length + 2);
+  const total = weights.reduce((a, b) => a + b, 0);
+  let acc = 0;
+  const starts = weights.map((w) => { const s = (acc / total) * frames; acc += w; return s; });
+  const idx = Math.max(0, starts.reduce((acc2, s, i) => (s <= f ? i : acc2), 0));
+  const g = Math.floor(idx / 4) * 4;
+  const group = words.slice(g, g + 4);
+  return (
+    <div style={{ position: "absolute", top: 1380, left: 60, right: 140, textAlign: "center", fontFamily: SANS, fontWeight: 900,
+      fontSize: 66, lineHeight: 1.15, textTransform: "uppercase", letterSpacing: -0.5,
+      WebkitTextStroke: "2px rgba(0,0,0,.9)", textShadow: "0 5px 18px rgba(0,0,0,.95)" }}>
+      {group.map((w, i) => (
+        <span key={g + i} style={{ color: g + i === idx ? C.accent : C.ink, display: "inline-block", margin: "0 10px",
+          transform: g + i === idx ? "scale(1.08)" : "none" }}>{w}</span>
+      ))}
+    </div>
+  );
+};
+
+// Fondo: zoom distinto en cada beat + destello al cortar = sensación de montaje rápido.
+const Background: React.FC<{ props: BeatsProps }> = ({ props }) => {
+  const f = useCurrentFrame();
+  const b = props.beats.find((x) => f >= x.from && f < x.from + x.frames) ?? props.beats[0]!;
+  const i = props.beats.indexOf(b);
+  const local = f - b.from;
+  const z = interpolate(local, [0, b.frames], [1.12, 1.24]);
+  const ox = i % 2 ? "30%" : "70%";
+  if (!props.story.background) return <AbsoluteFill style={{ background: C.bg }} />;
+  return (
+    <AbsoluteFill style={{ overflow: "hidden" }}>
+      <AbsoluteFill style={{ transform: `scale(${z})`, transformOrigin: `${ox} 40%` }}>
+        <Loop durationInFrames={Math.max(1, props.backgroundFrames ?? props.totalFrames)}>
+          <OffthreadVideo src={staticFile(props.story.background)} muted
+            style={{ width: "100%", height: "100%", objectFit: "cover", filter: "saturate(0.7) brightness(0.8)" }} />
+        </Loop>
+      </AbsoluteFill>
+      <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(11,20,34,.85) 0%, rgba(11,20,34,.55) 25%, rgba(11,20,34,.55) 70%, rgba(11,20,34,.92) 100%)" }} />
+    </AbsoluteFill>
+  );
+};
+
+const Flash: React.FC = () => {
+  const f = useCurrentFrame();
+  return <AbsoluteFill style={{ background: "#fff", opacity: interpolate(f, [0, 4], [0.28, 0], { extrapolateRight: "clamp" }) }} />;
+};
+
+const Chrome: React.FC<{ props: BeatsProps; t: typeof i18n.es }> = ({ props, t }) => {
+  const f = useCurrentFrame();
+  const b = props.beats.find((x) => f >= x.from && f < x.from + x.frames) ?? props.beats[props.beats.length - 1]!;
+  return (
+    <AbsoluteFill style={{ pointerEvents: "none" }}>
+      <div style={{ position: "absolute", top: 10, left: 0, right: 0, height: 10, background: "rgba(255,255,255,.15)" }}>
+        <div style={{ width: `${(f / props.totalFrames) * 100}%`, height: "100%", background: C.accent }} />
+      </div>
+      <div style={{ position: "absolute", top: 110, left: 60, right: 60, display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: SANS }}>
+        <div style={{ fontWeight: 800, fontSize: 34, color: C.bg, background: C.accent, padding: "6px 16px", borderRadius: 10 }}>{props.story.series}</div>
+        <div style={{ fontWeight: 800, fontSize: 34, color: C.ink, opacity: 0.85, textShadow: SHADOW }}>{t.brand}</div>
+      </div>
+      {props.story.draft && <div style={{ position: "absolute", top: 180, left: 60, fontFamily: SANS, fontWeight: 700, fontSize: 26, color: C.bg, background: "#fff", padding: "4px 12px", borderRadius: 6 }}>{t.borrador}</div>}
+      <div style={{ position: "absolute", bottom: 120, left: 60, right: 140, fontFamily: SANS, fontSize: 27, color: "#d5dce6", lineHeight: 1.3,
+        background: "rgba(11,20,34,.78)", padding: "12px 18px", borderRadius: 12 }}>
+        {t.fuente}: {b.source}<br />
+        <span style={{ opacity: 0.8 }}>{props.story.backgroundCredit ? `${props.story.backgroundCredit} · ` : ""}{t.avisoVoz}</span>
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+export const ShortBeats: React.FC<BeatsProps> = (props) => {
+  const t = i18n[props.lang ?? "es"];
+  return (
+    <AbsoluteFill style={{ background: C.bg }}>
+      <Background props={props} />
+      {props.beats.map((b, i) => (
+        <Sequence key={i} from={b.from} durationInFrames={b.frames}>
+          <Visual b={b} t={t} />
+          <Captions text={b.narration} frames={Math.max(1, b.audioFrames)} />
+          {i > 0 && <Flash />}
+          {b.audio && <Audio src={staticFile(b.audio)} />}
+          {i > 0 && <Audio src={staticFile("sfx/tick.wav")} volume={0.35} />}
+          {b.kind === "stamp" && b.score.stamp && <Sequence from={20}><Audio src={staticFile("sfx/thump.wav")} volume={0.6} /></Sequence>}
+        </Sequence>
+      ))}
+      <Chrome props={props} t={t} />
+    </AbsoluteFill>
+  );
+};

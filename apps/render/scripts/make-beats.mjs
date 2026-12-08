@@ -1,0 +1,71 @@
+// Short en formato "beats" (rápido) + miniaturas 16:9 y 9:16.
+// Uso: node scripts/make-beats.mjs stories/<slug>.json out/<slug>
+//   → out/<slug>.mp4, out/<slug>-thumb.png, out/<slug>-cover.png
+// Voz: AUDIO_DIR/<n>.mp3 (n = número de beat, desde 1) si existe; si no, eSpeak NG genérica (solo borradores).
+import { execFileSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { bundle } from "@remotion/bundler";
+import { renderMedia, renderStill, selectComposition } from "@remotion/renderer";
+
+const FPS = 30;
+const [storyPath, outBase] = process.argv.slice(2);
+if (!storyPath || !outBase) throw new Error("Uso: make-beats.mjs <story.json> <salida-sin-extension>");
+const story = JSON.parse(readFileSync(storyPath, "utf8"));
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const ttsDir = path.join(root, "public", "tts", story.slug);
+mkdirSync(ttsDir, { recursive: true });
+mkdirSync(path.dirname(path.resolve(outBase)), { recursive: true });
+
+const AUDIO_DIR = process.env.AUDIO_DIR;
+const VOICE = process.env.ESPEAK_VOICE ?? "mb-es2";
+const SPEED = process.env.ESPEAK_SPEED ?? "172";
+const PAD = Number(process.env.BEAT_PAD ?? 0.12); // aire entre beats: poco, para que no haya baches
+const dur = (f) => Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]).toString().trim());
+
+function voice(key, text) {
+  const rec = AUDIO_DIR && ["mp3", "wav"].map((e) => path.join(AUDIO_DIR, `${key}.${e}`)).find((f) => existsSync(f));
+  let file;
+  if (rec) { file = path.join(ttsDir, `${key}${path.extname(rec)}`); copyFileSync(rec, file); }
+  else {
+    if (AUDIO_DIR) console.warn(`Falta ${key}.mp3 en ${AUDIO_DIR}: uso voz genérica`);
+    file = path.join(ttsDir, `${key}.wav`);
+    execFileSync("espeak-ng", ["-v", VOICE, "-s", SPEED, "-w", file, text], { stdio: "ignore" });
+  }
+  return { audio: `tts/${story.slug}/${path.basename(file)}`, audioFrames: Math.ceil(dur(file) * FPS) };
+}
+
+let cursor = 0;
+const beats = story.beats.map((b, i) => {
+  const v = voice(String(i + 1), b.narration);
+  const frames = Math.max(Math.ceil((b.minSeconds ?? 1.6) * FPS), v.audioFrames + Math.ceil(PAD * FPS));
+  const t = { ...b, ...v, from: cursor, frames };
+  cursor += frames;
+  return t;
+});
+
+const backgroundFrames = story.background ? Math.floor(dur(path.join(root, "public", story.background)) * FPS) : undefined;
+const inputProps = { story, beats, totalFrames: cursor, backgroundFrames, lang: "es" };
+writeFileSync(path.join(root, "out-props.json"), JSON.stringify(inputProps, null, 2));
+console.log(`Duración: ${(cursor / FPS).toFixed(1)} s · ${beats.length} beats · promedio ${(cursor / FPS / beats.length).toFixed(1)} s/beat`);
+
+const serveUrl = await bundle({ entryPoint: path.join(root, "src", "index.ts"), publicDir: path.join(root, "public") });
+const browserExecutable = process.env.CHROME_PATH ?? null;
+
+const thumbProps = { story, lang: "es" };
+for (const [id, suffix] of [["Thumb16x9", "thumb"], ["Cover9x16", "cover"]]) {
+  const c = await selectComposition({ serveUrl, id, inputProps: thumbProps, browserExecutable });
+  await renderStill({ composition: c, serveUrl, output: `${outBase}-${suffix}.png`, inputProps: thumbProps, browserExecutable });
+  console.log(`Miniatura: ${outBase}-${suffix}.png`);
+}
+if (process.env.ONLY_THUMBS) process.exit(0);
+
+const composition = await selectComposition({ serveUrl, id: "ShortBeats", inputProps, browserExecutable });
+await renderMedia({
+  composition, serveUrl, codec: "h264", outputLocation: `${outBase}.raw.mp4`, inputProps, browserExecutable,
+  crf: 20, audioCodec: "aac", concurrency: Number(process.env.RENDER_CONCURRENCY ?? 2),
+  onProgress: ({ progress }) => { const p = Math.round(progress * 100); if (p % 10 === 0) process.stdout.write(`\r${p}%`); },
+});
+// Loudness estándar de plataformas (-14 LUFS)
+execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", `${outBase}.raw.mp4`, "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-c:a", "aac", "-b:a", "192k", `${outBase}.mp4`]);
+console.log(`\nListo: ${outBase}.mp4`);
