@@ -65,12 +65,15 @@
     }
   ],
   "narration": {
-    "intro": "¿Qué aprobó Diputados del Presupuesto 2027? Esto es lo que dice el registro oficial de la sesión del 26 de noviembre.",
-    "result": "Se aprobó en general: 137 votos a favor, 111 en contra y 3 abstenciones.",
-    "detail": "El artículo 11 fue rechazado.",
+    "law": "Presupuesto 2027. El 26 de noviembre, la Cámara de Diputados votó el proyecto de ley que fija los gastos y los recursos del Estado nacional para el año que viene.",
+    "result": "Se aprobó en general, con 137 votos a favor, 111 en contra y 3 abstenciones.",
+    "detail": "En la votación por capítulos, el artículo 11 fue rechazado.",
     "favor": "Dos voces a favor, de bloques distintos.",
+    "quote0": "Darío Schneider, de la Unión Cívica Radical.",
+    "quote1": "Cristian Ritondo, del PRO.",
     "contra": "Y dos en contra, también de bloques distintos.",
-    "close": "Tiene media sanción. Ahora lo trata el Senado.",
-    "law": "Presupuesto 2027. El 26 de noviembre, Diputados votó el proyecto que fija los gastos y recursos del Estado nacional para el año que viene."
+    "quote2": "Itai Hagman, de Unión por la Patria.",
+    "quote3": "Romina Del Plá, del Partido Obrero, en el Frente de Izquierda.",
+    "close": "El proyecto tiene media sanción y ahora pasa al Senado. Todas las citas son textuales y salen de la versión taquigráfica oficial. Esto es Dicho y Hecho."
   }
 }

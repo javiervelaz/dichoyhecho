@@ -2,7 +2,7 @@
 // Uso: node scripts/make-short.mjs stories/presupuesto-2027.json out/presupuesto-2027.mp4
 // Voz: eSpeak NG + MBROLA (genérica, solo para borradores). La final será ElevenLabs con tope de gasto.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { bundle } from "@remotion/bundler";
 import { renderMedia, selectComposition } from "@remotion/renderer";
@@ -15,9 +15,20 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..")
 const ttsDir = path.join(root, "public", "tts", story.slug);
 mkdirSync(ttsDir, { recursive: true });
 
+// Si hay audios grabados (p. ej. ElevenLabs) en AUDIO_DIR/<clave>.mp3, se usan esos; si no, voz genérica.
+const AUDIO_DIR = process.env.AUDIO_DIR;
 const VOICE = process.env.ESPEAK_VOICE ?? "mb-es2";
 const SPEED = process.env.ESPEAK_SPEED ?? "150";
 function tts(key, text) {
+  const recorded = AUDIO_DIR && ["mp3", "wav"].map((e) => path.join(AUDIO_DIR, `${key}.${e}`)).find((f) => existsSync(f));
+  if (recorded) {
+    const file = path.join(ttsDir, `${key}${path.extname(recorded)}`);
+    copyFileSync(recorded, file);
+    const secs = Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration",
+      "-of", "csv=p=0", file]).toString().trim());
+    return { audio: `tts/${story.slug}/${path.basename(file)}`, frames: Math.ceil(secs * FPS) };
+  }
+  if (AUDIO_DIR) console.warn(`Falta ${key}.mp3 en ${AUDIO_DIR}: uso voz genérica`);
   const file = path.join(ttsDir, `${key}.wav`);
   execFileSync("espeak-ng", ["-v", VOICE, "-s", SPEED, "-w", file, text], { stdio: "ignore" });
   const secs = Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration",
@@ -41,14 +52,16 @@ const readSeconds = (text) => Math.max(5, text.length / 18 + 1); // tiempo de le
 const resumen = process.env.FORMATO === "resumen";
 push({ kind: "brand" }, 1.3, 0);
 push({ kind: "law", ...withTts("law") }, 3.5, 0.3);
-if (!resumen) push({ kind: "intro", ...withTts("intro") }, 3);
+if (!resumen && n.intro) push({ kind: "intro", ...withTts("intro") }, 3);
 push({ kind: "result", ...withTts("result") }, 4, 0.3);
 push({ kind: "detail", ...withTts("detail") }, 3, 0.2);
 if (!resumen) {
   for (const [stance, key] of [["a_favor", "favor"], ["en_contra", "contra"]]) {
     push({ kind: "stance", stance, ...withTts(key) }, 1.5, 0.2);
     story.quotes.forEach((q, i) => {
-      if (q.stance === stance) push({ kind: "quote", quote: i }, readSeconds(q.text), 0);
+      // la narración solo nombra al orador; la cita se lee en pantalla (no se pone voz a un político)
+      const intro = n[`quote${i}`] ? withTts(`quote${i}`) : {};
+      if (q.stance === stance) push({ kind: "quote", quote: i, ...intro }, readSeconds(q.text), 0);
     });
   }
 }
