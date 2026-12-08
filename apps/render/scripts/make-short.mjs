@@ -16,9 +16,10 @@ const ttsDir = path.join(root, "public", "tts", story.slug);
 mkdirSync(ttsDir, { recursive: true });
 
 const VOICE = process.env.ESPEAK_VOICE ?? "mb-es2";
+const SPEED = process.env.ESPEAK_SPEED ?? "150";
 function tts(key, text) {
   const file = path.join(ttsDir, `${key}.wav`);
-  execFileSync("espeak-ng", ["-v", VOICE, "-s", "150", "-w", file, text], { stdio: "ignore" });
+  execFileSync("espeak-ng", ["-v", VOICE, "-s", SPEED, "-w", file, text], { stdio: "ignore" });
   const secs = Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration",
     "-of", "csv=p=0", file]).toString().trim());
   return { audio: `tts/${story.slug}/${key}.wav`, frames: Math.ceil(secs * FPS) };
@@ -36,16 +37,22 @@ const n = story.narration;
 const withTts = (key) => { const r = tts(key, n[key]); return { audio: r.audio, audioFrames: r.frames }; };
 const readSeconds = (text) => Math.max(5, text.length / 18 + 1); // tiempo de lectura en pantalla
 
-push({ kind: "intro", ...withTts("intro") }, 3);
-push({ kind: "result", ...withTts("result") }, 5);
-push({ kind: "detail", ...withTts("detail") }, 3.5);
-for (const [stance, key] of [["a_favor", "favor"], ["en_contra", "contra"]]) {
-  push({ kind: "stance", stance, ...withTts(key) }, 1.5, 0.2);
-  story.quotes.forEach((q, i) => {
-    if (q.stance === stance) push({ kind: "quote", quote: i }, readSeconds(q.text), 0);
-  });
+// Formato "resumen" (~20 s): marca, ley, resultado, detalle y cierre, sin citas.
+const resumen = process.env.FORMATO === "resumen";
+push({ kind: "brand" }, 1.3, 0);
+push({ kind: "law", ...withTts("law") }, 3.5, 0.3);
+if (!resumen) push({ kind: "intro", ...withTts("intro") }, 3);
+push({ kind: "result", ...withTts("result") }, 4, 0.3);
+push({ kind: "detail", ...withTts("detail") }, 3, 0.2);
+if (!resumen) {
+  for (const [stance, key] of [["a_favor", "favor"], ["en_contra", "contra"]]) {
+    push({ kind: "stance", stance, ...withTts(key) }, 1.5, 0.2);
+    story.quotes.forEach((q, i) => {
+      if (q.stance === stance) push({ kind: "quote", quote: i }, readSeconds(q.text), 0);
+    });
+  }
 }
-push({ kind: "close", ...withTts("close") }, 4, 1.2);
+push({ kind: "close", ...withTts("close") }, 3, 0.8);
 
 const inputProps = { story, segments, lang: "es", totalFrames: cursor };
 writeFileSync(path.join(root, "out-props.json"), JSON.stringify(inputProps, null, 2));

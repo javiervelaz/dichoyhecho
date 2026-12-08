@@ -2,6 +2,11 @@
   "slug": "presupuesto-2027",
   "editorialLine": "que_se_decidio",
   "draft": true,
+  "law": {
+    "title": "Presupuesto 2027",
+    "description": "Proyecto de ley del Presupuesto General de la Administración Nacional para el ejercicio 2027.",
+    "date": "Diputados · 26 de noviembre de 2026"
+  },
   "question": "¿Qué aprobó Diputados del Presupuesto 2027?",
   "source": "Versión taquigráfica oficial, HCDN · 11ª reunión, 26/11/2026",
   "result": {
@@ -59,10 +64,11 @@
   ],
   "narration": {
     "intro": "¿Qué aprobó Diputados del Presupuesto 2027? Esto es lo que dice el registro oficial de la sesión del 26 de noviembre.",
-    "result": "En general, el proyecto se aprobó con 137 votos a favor, 111 en contra y 3 abstenciones.",
-    "detail": "En la votación por capítulos, el artículo 11 fue rechazado.",
+    "result": "Se aprobó en general: 137 votos a favor, 111 en contra y 3 abstenciones.",
+    "detail": "El artículo 11 fue rechazado.",
     "favor": "Dos voces a favor, de bloques distintos.",
     "contra": "Y dos en contra, también de bloques distintos.",
-    "close": "Tiene media sanción. Ahora lo trata el Senado. Todas las citas, con su página, en la descripción."
+    "close": "Tiene media sanción. Ahora lo trata el Senado.",
+    "law": "Presupuesto 2027. El 26 de noviembre, Diputados votó el proyecto que fija los gastos y recursos del Estado nacional para el año que viene."
   }
 }

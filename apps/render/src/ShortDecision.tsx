@@ -2,7 +2,7 @@ import "@fontsource/inter/400.css";
 import "@fontsource/inter/700.css";
 import "@fontsource/inter/800.css";
 import "@fontsource/source-serif-4/400-italic.css";
-import { AbsoluteFill, Audio, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, OffthreadVideo, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import i18n from "./i18n.json";
 import type { Quote, Segment, ShortProps, Stance } from "./types";
 
@@ -34,6 +34,34 @@ const stanceColor = (s: Stance) => (s === "a_favor" ? C.favor : C.contra);
 
 const Card: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <AbsoluteFill style={{ padding: "260px 80px 300px", justifyContent: "center" }}>{children}</AbsoluteFill>
+);
+
+const BrandCard: React.FC<{ t: typeof i18n.es }> = ({ t }) => {
+  const p = useIn(0);
+  return (
+    <AbsoluteFill style={{ justifyContent: "center", alignItems: "center" }}>
+      <div style={{ fontFamily: SANS, fontWeight: 800, fontSize: 150, color: C.ink, letterSpacing: -3,
+        transform: `scale(${interpolate(p, [0, 1], [0.9, 1])})`, opacity: p, textAlign: "center", lineHeight: 1 }}>
+        {t.brand}
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+const LawCard: React.FC<{ law: ShortProps["story"]["law"] }> = ({ law }) => (
+  <Card>
+    <Fade><div style={{ fontFamily: SANS, fontWeight: 700, fontSize: 44, color: C.accent }}>{law.date}</div></Fade>
+    <Fade delay={4}>
+      <div style={{ fontFamily: SANS, fontWeight: 800, fontSize: 88, lineHeight: 1.05, color: C.ink, marginTop: 20 }}>
+        {law.title}
+      </div>
+    </Fade>
+    <Fade delay={10}>
+      <div style={{ fontFamily: SANS, fontSize: 46, lineHeight: 1.3, color: C.ink, opacity: 0.9, marginTop: 30 }}>
+        {law.description}
+      </div>
+    </Fade>
+  </Card>
 );
 
 const Intro: React.FC<{ q: string; t: typeof i18n.es }> = ({ q }) => (
@@ -113,13 +141,17 @@ const QuoteCard: React.FC<{ q: Quote; t: typeof i18n.es }> = ({ q, t }) => {
 const Chrome: React.FC<{ props: ShortProps; t: typeof i18n.es }> = ({ props, t }) => {
   const frame = useCurrentFrame();
   const progress = frame / Math.max(1, props.totalFrames);
+  const brandSeg = props.segments.find((x) => x.kind === "brand");
+  const hideBrand = brandSeg ? frame < brandSeg.from + brandSeg.frames : false;
   return (
     <AbsoluteFill style={{ pointerEvents: "none" }}>
-      <div style={{ position: "absolute", top: 110, left: 80, right: 80, display: "flex", justifyContent: "space-between",
-        alignItems: "center", fontFamily: SANS }}>
-        <div style={{ fontWeight: 800, fontSize: 44, color: C.ink, letterSpacing: -0.5 }}>{t.brand}</div>
+      <div style={{ position: "absolute", top: 120, left: 0, right: 0, textAlign: "center", fontFamily: SANS,
+        opacity: hideBrand ? 0 : 1 }}>
+        <div style={{ fontWeight: 800, fontSize: 84, color: C.ink, letterSpacing: -1.5,
+          textShadow: "0 4px 24px rgba(0,0,0,.5)" }}>{t.brand}</div>
         {props.story.draft && (
-          <div style={{ fontWeight: 700, fontSize: 28, color: C.bg, background: C.accent, padding: "6px 16px", borderRadius: 8 }}>
+          <div style={{ display: "inline-block", marginTop: 14, fontWeight: 700, fontSize: 28, color: C.bg,
+            background: C.accent, padding: "6px 16px", borderRadius: 8 }}>
             {t.borrador}
           </div>
         )}
@@ -139,6 +171,8 @@ const Chrome: React.FC<{ props: ShortProps; t: typeof i18n.es }> = ({ props, t }
 function render(seg: Segment, props: ShortProps, t: typeof i18n.es) {
   const s = props.story;
   switch (seg.kind) {
+    case "brand": return <BrandCard t={t} />;
+    case "law": return <LawCard law={s.law} />;
     case "intro": return <Intro q={s.question} t={t} />;
     case "result": return <Result r={s.result} t={t} />;
     case "detail": return <TextCard text={s.detail.text} page={s.detail.page} t={t} />;
@@ -151,7 +185,17 @@ function render(seg: Segment, props: ShortProps, t: typeof i18n.es) {
 export const ShortDecision: React.FC<ShortProps> = (props) => {
   const t = i18n[props.lang ?? "es"];
   return (
-    <AbsoluteFill style={{ background: `radial-gradient(circle at 20% 10%, ${C.panel}, ${C.bg} 60%)` }}>
+    <AbsoluteFill style={{ background: C.bg }}>
+      {props.story.background ? (
+        <AbsoluteFill>
+          <OffthreadVideo src={staticFile(props.story.background)} muted
+            style={{ width: "100%", height: "100%", objectFit: "cover", filter: "blur(2px) saturate(0.9)" }} />
+          {/* velo para que el texto se lea sobre la imagen */}
+          <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(10,18,32,.55) 0%, rgba(10,18,32,.78) 45%, rgba(10,18,32,.9) 100%)" }} />
+        </AbsoluteFill>
+      ) : (
+        <AbsoluteFill style={{ background: `radial-gradient(circle at 20% 10%, ${C.panel}, ${C.bg} 60%)` }} />
+      )}
       {props.segments.map((seg, i) => (
         <Sequence key={i} from={seg.from} durationInFrames={seg.frames}>
           {render(seg, props, t)}
