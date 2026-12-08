@@ -35,6 +35,14 @@ function voice(key, text) {
   return { audio: `tts/${story.slug}/${path.basename(file)}`, audioFrames: Math.ceil(dur(file) * FPS) };
 }
 
+// Efectos de corte: se generan con ffmpeg (los .wav no van al repo)
+const sfx = path.join(root, "public", "sfx");
+mkdirSync(sfx, { recursive: true });
+const gen = (name, lavfi, af) => existsSync(path.join(sfx, name)) ||
+  execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "lavfi", "-i", lavfi, "-af", af, path.join(sfx, name)]);
+gen("tick.wav", "sine=frequency=1800:duration=0.04", "afade=t=out:st=0.005:d=0.035,volume=0.8");
+gen("thump.wav", "sine=frequency=70:duration=0.35", "afade=t=out:st=0.02:d=0.33,volume=2.5");
+
 let cursor = 0;
 const beats = story.beats.map((b, i) => {
   const v = voice(String(i + 1), b.narration);
