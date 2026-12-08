@@ -1,0 +1,112 @@
+{
+  "story": {
+    "slug": "presupuesto-2027",
+    "editorialLine": "que_se_decidio",
+    "draft": true,
+    "background": "media/recinto-hcdn.mp4",
+    "backgroundCredit": "Imagen: HCDN",
+    "law": {
+      "title": "Presupuesto 2027",
+      "description": "Proyecto de ley del Presupuesto General de la Administración Nacional para el ejercicio 2027.",
+      "date": "Diputados · 26 de noviembre de 2026"
+    },
+    "question": "¿Qué aprobó Diputados del Presupuesto 2027?",
+    "source": "Versión taquigráfica oficial, HCDN · 11ª reunión, 26/11/2026",
+    "result": {
+      "label": "Aprobado en general",
+      "yes": 137,
+      "no": 111,
+      "abstain": 3,
+      "page": 304
+    },
+    "detail": {
+      "text": "El capítulo II (artículo 11) fue rechazado: 121 a 130.",
+      "page": 309
+    },
+    "close": {
+      "text": "Tiene media sanción. Ahora lo trata el Senado.",
+      "page": 328
+    },
+    "quotes": [
+      {
+        "claimId": 7,
+        "stance": "a_favor",
+        "name": "Darío Schneider",
+        "bloc": "UCR",
+        "district": "Entre Ríos",
+        "text": "Acompañamos este presupuesto con la convicción de que, entre todos, podamos lograr una Argentina donde cada ciudadano pueda proyectar su futuro y pueda construirlo con su esfuerzo y elegir quedarse en el país que lo vio nacer.",
+        "page": 218
+      },
+      {
+        "claimId": 4,
+        "stance": "a_favor",
+        "name": "Cristian Ritondo",
+        "bloc": "PRO",
+        "district": "Buenos Aires",
+        "text": "Para nosotros, gobierne quien gobierne, la Argentina no puede volver a destruir la moneda, no puede imprimir irresponsablemente ni puede hipotecar el futuro vendiendo populismo de presente.",
+        "page": 274
+      },
+      {
+        "claimId": 10,
+        "stance": "en_contra",
+        "name": "Itai Hagman",
+        "bloc": "Unión por la Patria",
+        "district": "CABA",
+        "text": "Este proyecto de presupuesto es un camino de suicidio para la economía argentina y por eso nosotros no lo vamos a acompañar.",
+        "page": 291
+      },
+      {
+        "claimId": 14,
+        "stance": "en_contra",
+        "name": "Romina Del Plá",
+        "bloc": "Partido Obrero · FIT-U",
+        "district": "Buenos Aires",
+        "text": "Este también es un presupuesto que les da superpoderes no solo al jefe de Gabinete, sino también al presidente de la Nación, para reasignar las partidas como les vengan en gana.",
+        "page": 233
+      }
+    ],
+    "narration": {
+      "intro": "¿Qué aprobó Diputados del Presupuesto 2027? Esto es lo que dice el registro oficial de la sesión del 26 de noviembre.",
+      "result": "Se aprobó en general: 137 votos a favor, 111 en contra y 3 abstenciones.",
+      "detail": "El artículo 11 fue rechazado.",
+      "favor": "Dos voces a favor, de bloques distintos.",
+      "contra": "Y dos en contra, también de bloques distintos.",
+      "close": "Tiene media sanción. Ahora lo trata el Senado.",
+      "law": "Presupuesto 2027. El 26 de noviembre, Diputados votó el proyecto que fija los gastos y recursos del Estado nacional para el año que viene."
+    }
+  },
+  "segments": [
+    {
+      "kind": "brand",
+      "from": 0,
+      "frames": 39
+    },
+    {
+      "kind": "law",
+      "audio": "tts/presupuesto-2027/law.wav",
+      "from": 39,
+      "frames": 248
+    },
+    {
+      "kind": "result",
+      "audio": "tts/presupuesto-2027/result.wav",
+      "from": 287,
+      "frames": 170
+    },
+    {
+      "kind": "detail",
+      "audio": "tts/presupuesto-2027/detail.wav",
+      "from": 457,
+      "frames": 90
+    },
+    {
+      "kind": "close",
+      "audio": "tts/presupuesto-2027/close.wav",
+      "from": 547,
+      "frames": 107
+    }
+  ],
+  "lang": "es",
+  "totalFrames": 654,
+  "backgroundFrames": 315
+}

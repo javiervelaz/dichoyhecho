@@ -137,5 +137,17 @@ export async function quotes(topic: string, period: string): Promise<Quote[]> {
     FROM claims c JOIN persons p ON p.id = c.person_id
     LEFT JOIN period_members pm ON pm.person_id = p.id AND pm.period = ${period}
     WHERE c.topic_slug = ${topic} AND c.statement_kind = 'cita_textual'
+      AND c.verification_status = 'verificado'
     ORDER BY pm.bloc, c.created_at`) as Quote[];
+}
+
+/** Citas propuestas (cargadas sin verificar): una persona las acepta o descarta. */
+export async function quoteProposals(topic: string, period: string): Promise<Quote[]> {
+  return (await sql`
+    SELECT c.id::int, c.claim_text, p.full_name, pm.bloc, c.page, c.speaker_label,
+           c.verified_by, c.verified_at::text
+    FROM claims c JOIN persons p ON p.id = c.person_id
+    LEFT JOIN period_members pm ON pm.person_id = p.id AND pm.period = ${period}
+    WHERE c.topic_slug = ${topic} AND c.verification_status = 'propuesto'
+    ORDER BY pm.bloc, p.full_name, c.id`) as Quote[];
 }
