@@ -1,0 +1,36 @@
+// Formato "beats": Short rápido armado por bloques de ~2 s. Cada beat trae su texto en pantalla,
+// su narración y su fuente (regla 1: nada sin documento). Todo por props (regla 8).
+
+export type Tone = "favor" | "contra" | "neutral" | "accent";
+
+export type Score = { label?: string; yes: number; no: number; abstain?: number; stamp?: string; tone?: Tone };
+
+export type Beat =
+  | { kind: "stamp"; score: Score }                                   // gancho: marcador + sello
+  | { kind: "headline"; kicker?: string; text: string }              // **palabra** = resaltada
+  | { kind: "score"; score: Score }                                   // contadores animados
+  | { kind: "fraction"; big: string; caption: string; quote?: string } // regla / proporción
+  | { kind: "stat"; big: number; suffix?: string; caption: string; rows?: Score[] }
+  | { kind: "split"; left: Side; right: Side; footer?: string }
+  | { kind: "end"; text: string };
+
+export type Side = { top: string; sub: string; score: Score };
+
+export type BeatSpec = Beat & {
+  narration: string;  // lo que dice la voz (y se subtitula palabra por palabra)
+  source: string;     // fuente visible mientras dura el beat
+  minSeconds?: number;
+};
+
+export type BeatsStory = {
+  slug: string; draft: boolean; series: string; question: string;
+  background?: string; backgroundCredit?: string;
+  beats: BeatSpec[];
+  thumbnail: { kicker: string; big: string; stamp: string; line: string };
+};
+
+export type TimedBeat = BeatSpec & { from: number; frames: number; audio?: string; audioFrames: number };
+
+export type BeatsProps = {
+  story: BeatsStory; beats: TimedBeat[]; totalFrames: number; backgroundFrames?: number; lang: "es";
+};

@@ -1,0 +1,121 @@
+{
+  "slug": "gano-y-perdio",
+  "draft": true,
+  "series": "El dato que nadie contó",
+  "question": "¿Cómo puede una moción tener más votos a favor que en contra y ser rechazada?",
+  "background": "media/recinto-hcdn.mp4",
+  "backgroundCredit": "Imagen: HCDN",
+  "thumbnail": {
+    "kicker": "El dato que nadie contó",
+    "big": "122|121",
+    "stamp": "PERDIÓ",
+    "line": "¿Cómo se pierde ganando?"
+  },
+  "beats": [
+    {
+      "kind": "stamp",
+      "score": {
+        "label": "Diputados · 26/11/2026",
+        "yes": 122,
+        "no": 121,
+        "stamp": "RECHAZADA"
+      },
+      "narration": "Ganó la votación. Y perdió.",
+      "source": "Versión taquigráfica, 11ª reunión (26/11/2026), pág. 10",
+      "minSeconds": 2.6
+    },
+    {
+      "kind": "headline",
+      "kicker": "El pedido",
+      "text": "El **Frente de Izquierda** pidió tratar un proyecto que no estaba en el temario",
+      "narration": "El Frente de Izquierda pidió tratar un proyecto que no estaba en el temario.",
+      "source": "Versión taquigráfica, 11ª reunión (26/11/2026), pág. 8"
+    },
+    {
+      "kind": "score",
+      "score": {
+        "yes": 122,
+        "no": 121,
+        "abstain": 2
+      },
+      "narration": "Ciento veintidós a favor. Ciento veintiuno en contra.",
+      "source": "Versión taquigráfica, 11ª reunión (26/11/2026), pág. 10"
+    },
+    {
+      "kind": "fraction",
+      "big": "3/4",
+      "caption": "Ese pedido exige **3 de cada 4** votos",
+      "quote": "Se requieren las tres cuartas partes de los votos que se emitan.",
+      "narration": "Pero ese pedido exige tres de cada cuatro votos. Rechazado.",
+      "source": "11ª reunión, pág. 9 · Reglamento HCDN, arts. 127 inc. 10 y 129"
+    },
+    {
+      "kind": "stat",
+      "big": 4,
+      "caption": "veces en 2026: **más votos a favor** y rechazada",
+      "rows": [
+        {
+          "yes": 122,
+          "no": 117
+        },
+        {
+          "yes": 121,
+          "no": 112
+        },
+        {
+          "yes": 122,
+          "no": 108
+        },
+        {
+          "yes": 122,
+          "no": 121
+        }
+      ],
+      "narration": "En las sesiones de 2026 que revisamos, pasó cuatro veces.",
+      "source": "Versiones taquigráficas 2026: 1ª reunión págs. 16 y 17 · 5ª pág. 22 · 11ª pág. 10"
+    },
+    {
+      "kind": "stat",
+      "big": 62,
+      "caption": "veces entre **2016 y 2019**",
+      "narration": "Y no es nuevo. Entre 2016 y 2019 pasó sesenta y dos veces.",
+      "source": "HCDN, datos abiertos: votaciones nominales 2016–2019"
+    },
+    {
+      "kind": "split",
+      "left": {
+        "top": "2018",
+        "sub": "Pedido del Frente para la Victoria",
+        "score": {
+          "yes": 100,
+          "no": 99,
+          "stamp": "RECHAZADO"
+        }
+      },
+      "right": {
+        "top": "2026",
+        "sub": "Pedido del Frente de Izquierda",
+        "score": {
+          "yes": 122,
+          "no": 121,
+          "stamp": "RECHAZADO"
+        }
+      },
+      "narration": "En 2018 le pasó al Frente para la Victoria: cien a noventa y nueve.",
+      "source": "HCDN datos abiertos, acta 3814 (4/7/2018) · 11ª reunión 2026, pág. 10"
+    },
+    {
+      "kind": "headline",
+      "text": "Cambian los bloques. **La regla queda.**",
+      "narration": "Cambian los bloques. La regla queda.",
+      "source": "Reglamento HCDN, arts. 127 inc. 10 y 129"
+    },
+    {
+      "kind": "end",
+      "text": "¿Protege a la minoría o frena a la mayoría?",
+      "narration": "¿Protege a la minoría, o frena a la mayoría? Por eso, a veces, se gana la votación...",
+      "source": "Reglamento HCDN, art. 129",
+      "minSeconds": 3.2
+    }
+  ]
+}
