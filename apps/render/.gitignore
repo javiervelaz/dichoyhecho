@@ -2,3 +2,4 @@ node_modules/
 out/
 out-props.json
 public/tts/
+public/media/

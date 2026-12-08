@@ -54,7 +54,13 @@ if (!resumen) {
 }
 push({ kind: "close", ...withTts("close") }, 3, 0.8);
 
-const inputProps = { story, segments, lang: "es", totalFrames: cursor };
+let backgroundFrames;
+if (story.background) {
+  const secs = Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of",
+    "csv=p=0", path.join(root, "public", story.background)]).toString().trim());
+  backgroundFrames = Math.floor(secs * FPS);
+}
+const inputProps = { story, segments, lang: "es", totalFrames: cursor, backgroundFrames };
 writeFileSync(path.join(root, "out-props.json"), JSON.stringify(inputProps, null, 2));
 console.log(`Duración: ${(cursor / FPS).toFixed(1)} s, ${segments.length} segmentos`);
 

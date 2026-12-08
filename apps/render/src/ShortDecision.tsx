@@ -2,7 +2,7 @@ import "@fontsource/inter/400.css";
 import "@fontsource/inter/700.css";
 import "@fontsource/inter/800.css";
 import "@fontsource/source-serif-4/400-italic.css";
-import { AbsoluteFill, Audio, OffthreadVideo, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, Loop, OffthreadVideo, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import i18n from "./i18n.json";
 import type { Quote, Segment, ShortProps, Stance } from "./types";
 
@@ -32,8 +32,14 @@ const Page: React.FC<{ page: number; t: typeof i18n.es }> = ({ page, t }) => (
 
 const stanceColor = (s: Stance) => (s === "a_favor" ? C.favor : C.contra);
 
+// Panel semitransparente detrás del texto: contraste legible sobre el video de fondo
 const Card: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <AbsoluteFill style={{ padding: "260px 80px 300px", justifyContent: "center" }}>{children}</AbsoluteFill>
+  <AbsoluteFill style={{ padding: "300px 60px 320px", justifyContent: "center" }}>
+    <div style={{ background: "rgba(8,15,28,0.78)", borderRadius: 32, padding: "56px 56px 48px",
+      boxShadow: "0 20px 60px rgba(0,0,0,.45)", border: "1px solid rgba(255,255,255,.08)" }}>
+      {children}
+    </div>
+  </AbsoluteFill>
 );
 
 const BrandCard: React.FC<{ t: typeof i18n.es }> = ({ t }) => {
@@ -41,7 +47,8 @@ const BrandCard: React.FC<{ t: typeof i18n.es }> = ({ t }) => {
   return (
     <AbsoluteFill style={{ justifyContent: "center", alignItems: "center" }}>
       <div style={{ fontFamily: SANS, fontWeight: 800, fontSize: 150, color: C.ink, letterSpacing: -3,
-        transform: `scale(${interpolate(p, [0, 1], [0.9, 1])})`, opacity: p, textAlign: "center", lineHeight: 1 }}>
+        transform: `scale(${interpolate(p, [0, 1], [0.9, 1])})`, opacity: p, textAlign: "center", lineHeight: 1,
+        textShadow: "0 6px 40px rgba(0,0,0,.85), 0 2px 6px rgba(0,0,0,.9)" }}>
         {t.brand}
       </div>
     </AbsoluteFill>
@@ -148,7 +155,7 @@ const Chrome: React.FC<{ props: ShortProps; t: typeof i18n.es }> = ({ props, t }
       <div style={{ position: "absolute", top: 120, left: 0, right: 0, textAlign: "center", fontFamily: SANS,
         opacity: hideBrand ? 0 : 1 }}>
         <div style={{ fontWeight: 800, fontSize: 84, color: C.ink, letterSpacing: -1.5,
-          textShadow: "0 4px 24px rgba(0,0,0,.5)" }}>{t.brand}</div>
+          textShadow: "0 4px 28px rgba(0,0,0,.9), 0 2px 4px rgba(0,0,0,.9)" }}>{t.brand}</div>
         {props.story.draft && (
           <div style={{ display: "inline-block", marginTop: 14, fontWeight: 700, fontSize: 28, color: C.bg,
             background: C.accent, padding: "6px 16px", borderRadius: 8 }}>
@@ -156,10 +163,11 @@ const Chrome: React.FC<{ props: ShortProps; t: typeof i18n.es }> = ({ props, t }
           </div>
         )}
       </div>
-      <div style={{ position: "absolute", bottom: 150, left: 80, right: 80, fontFamily: SANS, fontSize: 28, color: C.muted, lineHeight: 1.35 }}>
+      <div style={{ position: "absolute", bottom: 150, left: 60, right: 60, fontFamily: SANS, fontSize: 28,
+        color: "#d5dce6", lineHeight: 1.35, background: "rgba(8,15,28,0.7)", padding: "14px 20px", borderRadius: 14 }}>
         {props.story.source}
         <br />
-        {t.avisoVoz}
+        {props.story.backgroundCredit ? `${props.story.backgroundCredit} · ` : ""}{t.avisoVoz}
       </div>
       <div style={{ position: "absolute", bottom: 110, left: 80, right: 80, height: 6, background: C.line, borderRadius: 3 }}>
         <div style={{ width: `${progress * 100}%`, height: "100%", background: C.accent, borderRadius: 3 }} />
@@ -188,10 +196,12 @@ export const ShortDecision: React.FC<ShortProps> = (props) => {
     <AbsoluteFill style={{ background: C.bg }}>
       {props.story.background ? (
         <AbsoluteFill>
-          <OffthreadVideo src={staticFile(props.story.background)} muted
-            style={{ width: "100%", height: "100%", objectFit: "cover", filter: "blur(2px) saturate(0.9)" }} />
-          {/* velo para que el texto se lea sobre la imagen */}
-          <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(10,18,32,.55) 0%, rgba(10,18,32,.78) 45%, rgba(10,18,32,.9) 100%)" }} />
+          <Loop durationInFrames={Math.max(1, props.backgroundFrames ?? props.totalFrames)}>
+            <OffthreadVideo src={staticFile(props.story.background)} muted
+              style={{ width: "100%", height: "100%", objectFit: "cover", filter: "saturate(0.85)" }} />
+          </Loop>
+          {/* velo: oscurece arriba y abajo (marca y fuente) y deja ver el recinto al centro */}
+          <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(8,15,28,.82) 0%, rgba(8,15,28,.35) 30%, rgba(8,15,28,.35) 65%, rgba(8,15,28,.88) 100%)" }} />
         </AbsoluteFill>
       ) : (
         <AbsoluteFill style={{ background: `radial-gradient(circle at 20% 10%, ${C.panel}, ${C.bg} 60%)` }} />
