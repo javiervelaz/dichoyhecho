@@ -1,0 +1,25 @@
+{
+  "name": "dichoyhecho-render",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "preview": "remotion studio src/index.ts",
+    "short": "node scripts/make-short.mjs"
+  },
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "@fontsource/inter": "5.3.1",
+    "@fontsource/source-serif-4": "5.3.2",
+    "@remotion/bundler": "4.0.549",
+    "@remotion/cli": "4.0.549",
+    "@remotion/renderer": "4.0.549",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.549"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "typescript": "5.9.3"
+  }
+}
