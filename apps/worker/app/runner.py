@@ -12,7 +12,7 @@ import asyncpg
 
 from .config import load_settings
 from .http import PermanentFetchError, PoliteClient
-from .ingest import actas, taquigrafia
+from .ingest import actas, listado, taquigrafia
 from .ingest.votes import ingest_ckan_history, ingest_csv_history, probe_official
 from .ingest.youtube import poll_channel
 from .media.audio import SourceBlocked, fetch_audio
@@ -80,7 +80,17 @@ async def handle_ingest_actas(conn, http, payload):
                                     refresh=bool(payload.get("refresh", False)))
 
 
+async def handle_import_listado(conn, http, payload):
+    return await listado.import_listado(conn, Path(settings.data_dir) / "import" / "actas")
+
+
+async def handle_import_votos(conn, http, payload):
+    return await listado.import_votos(conn, Path(settings.data_dir) / "import" / "actas")
+
+
 HANDLERS = {
+    "import_listado": handle_import_listado,
+    "import_votos": handle_import_votos,
     "probe_actas": handle_probe_actas,
     "ingest_actas": handle_ingest_actas,
     "poll_youtube": handle_poll_youtube,
