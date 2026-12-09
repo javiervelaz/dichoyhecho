@@ -7,8 +7,8 @@ import i18n from "./i18n.json";
 import type { Quote, Segment, ShortProps, Stance } from "./types";
 
 const C = {
-  bg: "#0f1b2d", panel: "#16263f", ink: "#f4f1ea", muted: "#a9b4c4", line: "#2a3c58",
-  favor: "#3fa36b", contra: "#d0553f", accent: "#e8c547",
+  bg: "#0a0a0a", panel: "#1a1a1a", ink: "#ffffff", muted: "#b5b5b5", line: "#333333",
+  favor: "#ffffff", contra: "#e30613", accent: "#e30613",
 };
 const SANS = "Inter, sans-serif";
 const SERIF = "'Source Serif 4', serif";
@@ -35,7 +35,7 @@ const stanceColor = (s: Stance) => (s === "a_favor" ? C.favor : C.contra);
 // Panel semitransparente detrás del texto: contraste legible sobre el video de fondo
 const Card: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <AbsoluteFill style={{ padding: "300px 60px 320px", justifyContent: "center" }}>
-    <div style={{ background: "rgba(8,15,28,0.78)", borderRadius: 32, padding: "56px 56px 48px",
+    <div style={{ background: "rgba(10,10,10,0.78)", borderRadius: 32, padding: "56px 56px 48px",
       boxShadow: "0 20px 60px rgba(0,0,0,.45)", border: "1px solid rgba(255,255,255,.08)" }}>
       {children}
     </div>
@@ -157,14 +157,14 @@ const Chrome: React.FC<{ props: ShortProps; t: typeof i18n.es }> = ({ props, t }
         <div style={{ fontWeight: 800, fontSize: 84, color: C.ink, letterSpacing: -1.5,
           textShadow: "0 4px 28px rgba(0,0,0,.9), 0 2px 4px rgba(0,0,0,.9)" }}>{t.brand}</div>
         {props.story.draft && (
-          <div style={{ display: "inline-block", marginTop: 14, fontWeight: 700, fontSize: 28, color: C.bg,
+          <div style={{ display: "inline-block", marginTop: 14, fontWeight: 700, fontSize: 28, color: C.ink,
             background: C.accent, padding: "6px 16px", borderRadius: 8 }}>
             {t.borrador}
           </div>
         )}
       </div>
       <div style={{ position: "absolute", bottom: 150, left: 60, right: 60, fontFamily: SANS, fontSize: 28,
-        color: "#d5dce6", lineHeight: 1.35, background: "rgba(8,15,28,0.7)", padding: "14px 20px", borderRadius: 14 }}>
+        color: "#d5dce6", lineHeight: 1.35, background: "rgba(10,10,10,0.7)", padding: "14px 20px", borderRadius: 14 }}>
         {props.story.source}
         <br />
         {props.story.backgroundCredit ? `${props.story.backgroundCredit} · ` : ""}{t.avisoVoz}
@@ -201,7 +201,7 @@ export const ShortDecision: React.FC<ShortProps> = (props) => {
               style={{ width: "100%", height: "100%", objectFit: "cover", filter: "saturate(0.85)" }} />
           </Loop>
           {/* velo: oscurece arriba y abajo (marca y fuente) y deja ver el recinto al centro */}
-          <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(8,15,28,.82) 0%, rgba(8,15,28,.35) 30%, rgba(8,15,28,.35) 65%, rgba(8,15,28,.88) 100%)" }} />
+          <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(10,10,10,.82) 0%, rgba(10,10,10,.35) 30%, rgba(10,10,10,.35) 65%, rgba(10,10,10,.88) 100%)" }} />
         </AbsoluteFill>
       ) : (
         <AbsoluteFill style={{ background: `radial-gradient(circle at 20% 10%, ${C.panel}, ${C.bg} 60%)` }} />

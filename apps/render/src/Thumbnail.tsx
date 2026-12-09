@@ -1,4 +1,4 @@
-import { AbsoluteFill, OffthreadVideo, staticFile, useVideoConfig } from "remotion";
+import { AbsoluteFill, Img, OffthreadVideo, staticFile, useVideoConfig } from "remotion";
 import i18n from "./i18n.json";
 import { C, SANS } from "./ShortBeats";
 import type { BeatsStory } from "./beats";
@@ -21,11 +21,11 @@ export const Thumbnail: React.FC<{ story: BeatsStory; lang: "es"; frameAt?: numb
         </AbsoluteFill>
       )}
       <AbsoluteFill style={{ background: vertical
-        ? "linear-gradient(180deg, rgba(11,20,34,.7), rgba(11,20,34,.35) 40%, rgba(11,20,34,.85))"
-        : "linear-gradient(90deg, rgba(11,20,34,.95) 0%, rgba(11,20,34,.75) 55%, rgba(11,20,34,.3) 100%)" }} />
+        ? "linear-gradient(180deg, rgba(10,10,10,.7), rgba(10,10,10,.35) 40%, rgba(10,10,10,.85))"
+        : "linear-gradient(90deg, rgba(10,10,10,.95) 0%, rgba(10,10,10,.75) 55%, rgba(10,10,10,.3) 100%)" }} />
       <AbsoluteFill style={{ padding: vertical ? "240px 70px" : "54px 64px", justifyContent: vertical ? "center" : "space-between",
         alignItems: vertical ? "center" : "flex-start", textAlign: vertical ? "center" : "left", fontFamily: SANS }}>
-        <div style={{ display: "inline-block", fontWeight: 900, fontSize: vertical ? 56 : 42, color: C.bg, background: C.accent,
+        <div style={{ display: "inline-block", fontWeight: 900, fontSize: vertical ? 56 : 42, color: C.onAccent, background: C.accent,
           padding: "8px 22px", borderRadius: 12, textTransform: "uppercase" }}>{th.kicker}</div>
         <div style={{ position: "relative", marginTop: vertical ? 60 : 0 }}>
           <div style={{ fontWeight: 900, fontSize: bigSize, lineHeight: 0.9, letterSpacing: -10,
@@ -36,13 +36,13 @@ export const Thumbnail: React.FC<{ story: BeatsStory; lang: "es"; frameAt?: numb
           </div>
           <div style={{ position: "absolute", right: vertical ? 60 : -10, bottom: vertical ? -170 : -105, transform: "rotate(-7deg)",
             border: `12px solid ${C.contra}`, color: C.contra, fontWeight: 900, fontSize: vertical ? 120 : 84, padding: "0 30px",
-            borderRadius: 20, background: "rgba(11,20,34,.85)", letterSpacing: 4, boxShadow: "0 10px 40px rgba(0,0,0,.7)" }}>{th.stamp}</div>
+            borderRadius: 20, background: "rgba(10,10,10,.85)", letterSpacing: 4, boxShadow: "0 10px 40px rgba(0,0,0,.7)" }}>{th.stamp}</div>
         </div>
         <div style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "flex-end",
           flexDirection: vertical ? "column" : "row", gap: vertical ? 40 : 0, marginTop: vertical ? 220 : 0 }}>
           <div style={{ fontWeight: 900, fontSize: vertical ? 84 : 64, color: C.ink, lineHeight: 1.05, maxWidth: vertical ? "100%" : 720,
             textShadow: "0 6px 24px rgba(0,0,0,.9)" }}>{th.line}</div>
-          <div style={{ fontWeight: 800, fontSize: vertical ? 48 : 36, color: C.ink, opacity: 0.9, alignSelf: vertical ? "center" : "flex-end" }}>{t.brand}</div>
+          <Img src={staticFile("brand/logo-blanco.svg")} alt={t.brand} style={{ height: vertical ? 70 : 52, alignSelf: vertical ? "center" : "flex-end" }} />
         </div>
       </AbsoluteFill>
     </AbsoluteFill>
