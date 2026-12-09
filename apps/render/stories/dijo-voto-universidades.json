@@ -142,5 +142,19 @@
       "source": "Versión taquigráfica y actas de votación de la HCDN",
       "minSeconds": 3
     }
-  ]
+  ],
+  "publish": {
+    "tiktok": {
+      "text": "Los dos defendieron la universidad en el recinto. Mirá cómo votaron. 🏛️\n\nÁlvaro Martínez (La Libertad Avanza): “nosotros defendemos la universidad pública”. Votó en contra en las 4 votaciones sobre fondos universitarios: la ley de 2024, la de 2025, la insistencia tras el veto y los 11 billones del Presupuesto 2027. Su argumento: que esos fondos no se manejen “sin saber a dónde van a ir”.\n\nVictoria Tolosa Paz (Unión por la Patria): reclamó poder votar artículo por artículo. Votó a favor en 2024 y 2025; en esa votación, a las 03:25 del 27/11/2026, figura ausente.",
+      "sources": "Versión taquigráfica HCDN, 11ª reunión (26/11/2026), págs. 118 y 139 · actas 5306, 5702, 5766, 6071 y 6072 (votaciones.hcdn.gob.ar)",
+      "hashtags": [
+        "DijoVotó",
+        "Diputados",
+        "Universidades",
+        "Congreso",
+        "PolíticaArgentina",
+        "DichoYHecho"
+      ]
+    }
+  }
 }

@@ -5,40 +5,165 @@
   "question": "¿Cambiaron su voto sobre fondos universitarios los diputados que cambiaron de bloque?",
   "background": "media/recinto-hcdn.mp4",
   "backgroundCredit": "Imagen: HCDN",
-  "thumbnail": { "kicker": "Dijo / Votó", "big": "NO|SÍ", "stamp": "OTRO BLOQUE", "line": "Cambiaron de banca. ¿Y de voto?" },
+  "thumbnail": {
+    "kicker": "Dijo / Votó",
+    "big": "NO|SÍ",
+    "stamp": "OTRO BLOQUE",
+    "line": "Cambiaron de banca. ¿Y de voto?"
+  },
   "votesKey": [
-    { "acta": 5306, "label": "Ley 2024", "date": "15/08/2024" },
-    { "acta": 5702, "label": "Ley 2025", "date": "06/08/2025" },
-    { "acta": 5766, "label": "Insistencia tras el veto", "date": "17/09/2025" },
-    { "acta": 6072, "label": "11 billones (Presupuesto 2027)", "date": "27/11/2026" }
+    {
+      "acta": 5306,
+      "label": "Ley 2024",
+      "date": "15/08/2024"
+    },
+    {
+      "acta": 5702,
+      "label": "Ley 2025",
+      "date": "06/08/2025"
+    },
+    {
+      "acta": 5766,
+      "label": "Insistencia tras el veto",
+      "date": "17/09/2025"
+    },
+    {
+      "acta": 6072,
+      "label": "11 billones (Presupuesto 2027)",
+      "date": "27/11/2026"
+    }
   ],
   "beats": [
-    { "kind": "headline", "kicker": "Universidades 2024–2026", "text": "Cambiaron de bloque. **Y cambiaron de voto.**",
+    {
+      "kind": "headline",
+      "kicker": "Universidades 2024–2026",
+      "text": "Cambiaron de bloque. **Y cambiaron de voto.**",
       "narration": "Cambiaron de bloque. Y cambiaron de voto.",
-      "source": "Actas 5306, 5702, 5766 y 6072 (votaciones.hcdn.gob.ar)", "minSeconds": 2.6 },
-    { "kind": "headline", "text": "Fondos para las universidades: **4 votaciones** entre 2024 y 2026",
+      "source": "Actas 5306, 5702, 5766 y 6072 (votaciones.hcdn.gob.ar)",
+      "minSeconds": 2.6
+    },
+    {
+      "kind": "headline",
+      "text": "Fondos para las universidades: **4 votaciones** entre 2024 y 2026",
       "narration": "El tema: fondos para las universidades. Cuatro votaciones entre 2024 y 2026.",
-      "source": "Actas 5306, 5702, 5766 y 6072" },
-    { "kind": "record", "person": "Sergio Capozzi", "bloc": "PRO → Provincias Unidas",
-      "votes": [ { "acta": 5306, "value": "negativo", "bloc": "PRO" }, { "acta": 5702, "value": "negativo", "bloc": "PRO" }, { "acta": 5766, "value": "negativo", "bloc": "PRO" }, { "acta": 6072, "value": "afirmativo", "bloc": "Provincias Unidas" } ],
+      "source": "Actas 5306, 5702, 5766 y 6072"
+    },
+    {
+      "kind": "record",
+      "person": "Sergio Capozzi",
+      "bloc": "PRO → Provincias Unidas",
+      "votes": [
+        {
+          "acta": 5306,
+          "value": "negativo",
+          "bloc": "PRO"
+        },
+        {
+          "acta": 5702,
+          "value": "negativo",
+          "bloc": "PRO"
+        },
+        {
+          "acta": 5766,
+          "value": "negativo",
+          "bloc": "PRO"
+        },
+        {
+          "acta": 6072,
+          "value": "afirmativo",
+          "bloc": "Provincias Unidas"
+        }
+      ],
       "summary": "3 en contra en el PRO · **a favor en Provincias Unidas**",
       "narration": "Sergio Capozzi votó tres veces en contra como diputado del PRO. En 2026, ya en Provincias Unidas, votó a favor.",
-      "source": "Actas 5306, 5702, 5766 y 6072 (bloque al momento de cada votación)" },
-    { "kind": "record", "person": "José Núñez", "bloc": "PRO → Provincias Unidas",
-      "votes": [ { "acta": 5306, "value": "negativo", "bloc": "PRO" }, { "acta": 5702, "value": "negativo", "bloc": "PRO" }, { "acta": 5766, "value": "ausente", "bloc": "PRO" }, { "acta": 6072, "value": "afirmativo", "bloc": "Provincias Unidas" } ],
+      "source": "Actas 5306, 5702, 5766 y 6072 (bloque al momento de cada votación)"
+    },
+    {
+      "kind": "record",
+      "person": "José Núñez",
+      "bloc": "PRO → Provincias Unidas",
+      "votes": [
+        {
+          "acta": 5306,
+          "value": "negativo",
+          "bloc": "PRO"
+        },
+        {
+          "acta": 5702,
+          "value": "negativo",
+          "bloc": "PRO"
+        },
+        {
+          "acta": 5766,
+          "value": "ausente",
+          "bloc": "PRO"
+        },
+        {
+          "acta": 6072,
+          "value": "afirmativo",
+          "bloc": "Provincias Unidas"
+        }
+      ],
       "summary": "2 en contra en el PRO · **a favor en Provincias Unidas**",
       "narration": "José Núñez hizo el mismo camino: del PRO a Provincias Unidas, y del no al sí.",
-      "source": "Actas 5306, 5702, 5766 y 6072 (bloque al momento de cada votación)" },
-    { "kind": "record", "person": "Francisco Morchio", "bloc": "Encuentro Federal → La Libertad Avanza",
-      "votes": [ { "acta": 5306, "value": "afirmativo", "bloc": "Encuentro Federal" }, { "acta": 5702, "value": "abstencion", "bloc": "Encuentro Federal" }, { "acta": 5766, "value": "ausente", "bloc": "Encuentro Federal" }, { "acta": 6072, "value": "negativo", "bloc": "La Libertad Avanza" } ],
+      "source": "Actas 5306, 5702, 5766 y 6072 (bloque al momento de cada votación)"
+    },
+    {
+      "kind": "record",
+      "person": "Francisco Morchio",
+      "bloc": "Encuentro Federal → La Libertad Avanza",
+      "votes": [
+        {
+          "acta": 5306,
+          "value": "afirmativo",
+          "bloc": "Encuentro Federal"
+        },
+        {
+          "acta": 5702,
+          "value": "abstencion",
+          "bloc": "Encuentro Federal"
+        },
+        {
+          "acta": 5766,
+          "value": "ausente",
+          "bloc": "Encuentro Federal"
+        },
+        {
+          "acta": 6072,
+          "value": "negativo",
+          "bloc": "La Libertad Avanza"
+        }
+      ],
       "summary": "A favor en Encuentro Federal · **en contra en La Libertad Avanza**",
       "narration": "Y al revés: Francisco Morchio votó a favor en 2024, en Encuentro Federal. En 2026, ya en La Libertad Avanza, votó en contra.",
-      "source": "Actas 5306, 5702, 5766 y 6072 (bloque al momento de cada votación)" },
-    { "kind": "headline", "text": "Tres diputados. **Tres cambios de bloque. Tres cambios de voto.**",
+      "source": "Actas 5306, 5702, 5766 y 6072 (bloque al momento de cada votación)"
+    },
+    {
+      "kind": "headline",
+      "text": "Tres diputados. **Tres cambios de bloque. Tres cambios de voto.**",
       "narration": "Tres diputados, tres cambios de bloque, tres cambios de voto.",
-      "source": "Actas 5306, 5702, 5766 y 6072" },
-    { "kind": "end", "text": "¿Vota la persona **o vota el bloque?**",
+      "source": "Actas 5306, 5702, 5766 y 6072"
+    },
+    {
+      "kind": "end",
+      "text": "¿Vota la persona **o vota el bloque?**",
       "narration": "¿Vota la persona, o vota el bloque? En Dicho y Hecho seguimos el voto de cada uno.",
-      "source": "votaciones.hcdn.gob.ar", "minSeconds": 3 }
-  ]
+      "source": "votaciones.hcdn.gob.ar",
+      "minSeconds": 3
+    }
+  ],
+  "publish": {
+    "tiktok": {
+      "text": "Cambiaron de bloque. Y cambiaron de voto. 🔁\n\nFondos para las universidades, 4 votaciones entre 2024 y 2026:\n\nSergio Capozzi: en contra 3 veces como diputado del PRO; en 2026, ya en Provincias Unidas, a favor.\nJosé Núñez: en contra en el PRO; en 2026, en Provincias Unidas, a favor.\nFrancisco Morchio: a favor en 2024 en Encuentro Federal; en 2026, ya en La Libertad Avanza, en contra.\n\n¿Vota la persona o vota el bloque?",
+      "sources": "Actas 5306 (15/08/2024), 5702 (06/08/2025), 5766 (17/09/2025) y 6072 (27/11/2026), votaciones.hcdn.gob.ar. Bloque al momento de cada votación",
+      "hashtags": [
+        "DijoVotó",
+        "Diputados",
+        "Universidades",
+        "Congreso",
+        "PolíticaArgentina",
+        "DichoYHecho"
+      ]
+    }
+  }
 }

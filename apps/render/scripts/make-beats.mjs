@@ -69,6 +69,25 @@ const inputProps = { story, beats, totalFrames: cursor, backgroundFrames, lang: 
 writeFileSync(path.join(root, "out-props.json"), JSON.stringify(inputProps, null, 2));
 console.log(`Duración: ${(cursor / FPS).toFixed(1)} s · ${beats.length} beats · promedio ${(cursor / FPS / beats.length).toFixed(1)} s/beat`);
 
+// Texto para publicar en TikTok (out/<slug>-tiktok.txt): el de la story + fuentes + aviso de voz sintética.
+const t = JSON.parse(readFileSync(path.join(root, "src", "i18n.json"), "utf8")).es;
+const pub = story.publish?.tiktok;
+if (pub) {
+  const lines = [
+    ...(story.draft ? [t.pub_borrador, ""] : []),
+    pub.text, "",
+    `${t.pub_fuentes}: ${pub.sources}`,
+    t.pub_voz,
+    ...(process.env.VOICE_CREDIT === "0" ? [] : [t.pub_voz_proveedor]),
+    "",
+    pub.hashtags.map((h) => `#${h}`).join(" "),
+  ];
+  const text = lines.join("\n");
+  if (text.length > 4000) throw new Error(`El texto de TikTok tiene ${text.length} caracteres (máximo 4000)`);
+  writeFileSync(`${outBase}-tiktok.txt`, text + "\n");
+  console.log(`Texto TikTok: ${outBase}-tiktok.txt (${text.length} caracteres)`);
+}
+
 const serveUrl = await bundle({ entryPoint: path.join(root, "src", "index.ts"), publicDir: path.join(root, "public") });
 const browserExecutable = process.env.CHROME_PATH ?? null;
 
