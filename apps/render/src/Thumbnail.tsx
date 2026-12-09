@@ -11,7 +11,10 @@ export const Thumbnail: React.FC<{ story: BeatsStory; lang: "es"; frameAt?: numb
   const vertical = height > width;
   const th = story.thumbnail;
   const [a, b] = th.big.split("|");
-  const bigSize = vertical ? 270 : 220;
+  // el número/palabra grande se achica para entrar en el ancho (≈0.62 em por carácter en Inter 900)
+  const chars = th.big.replace("|", " a ").length;
+  const bigSize = Math.min(vertical ? 270 : 220, Math.floor((width * 0.86) / (chars * 0.62)));
+  const stampSize = Math.min(vertical ? 120 : 84, Math.floor((width * 0.6) / (th.stamp.length * 0.68)));
   return (
     <AbsoluteFill style={{ background: C.bg, overflow: "hidden" }}>
       {story.background && (
@@ -35,7 +38,7 @@ export const Thumbnail: React.FC<{ story: BeatsStory; lang: "es"; frameAt?: numb
             ) : <span style={{ color: C.accent }}>{th.big}</span>}
           </div>
           <div style={{ position: "absolute", right: vertical ? 60 : -10, bottom: vertical ? -170 : -105, transform: "rotate(-7deg)",
-            border: `12px solid ${C.contra}`, color: C.contra, fontWeight: 900, fontSize: vertical ? 120 : 84, padding: "0 30px",
+            border: `12px solid ${C.contra}`, color: C.contra, fontWeight: 900, fontSize: stampSize, padding: "0 30px",
             borderRadius: 20, background: "rgba(10,10,10,.85)", letterSpacing: 4, boxShadow: "0 10px 40px rgba(0,0,0,.7)" }}>{th.stamp}</div>
         </div>
         <div style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "flex-end",

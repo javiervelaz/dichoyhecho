@@ -12,7 +12,13 @@ export type Beat =
   | { kind: "fraction"; big: string; caption: string; quote?: string } // regla / proporción
   | { kind: "stat"; big: number; suffix?: string; caption: string; rows?: Score[] }
   | { kind: "split"; left: Side; right: Side; footer?: string }
-  | { kind: "end"; text: string };
+  | { kind: "end"; text: string }
+  | { kind: "quote"; quote: string; person: string; bloc: string; page: number; claimId?: number }   // cita textual (máx. 3 s)
+  | { kind: "record"; person: string; bloc: string; votes: RecordVote[]; summary?: string };        // historial de votos
+
+export type VoteValue = "afirmativo" | "negativo" | "abstencion" | "ausente" | "sin_votar" | "presidente";
+export type RecordVote = { acta: number; value: VoteValue; bloc?: string };
+export type VoteKey = { acta: number; label: string; date: string };
 
 export type Side = { top: string; sub: string; score: Score };
 
@@ -20,12 +26,14 @@ export type BeatSpec = Beat & {
   narration: string;  // lo que dice la voz (y se subtitula palabra por palabra)
   source: string;     // fuente visible mientras dura el beat
   minSeconds?: number;
+  maxSeconds?: number;
 };
 
 export type BeatsStory = {
   slug: string; draft: boolean; series: string; question: string;
   background?: string; backgroundCredit?: string;
   beats: BeatSpec[];
+  votesKey?: VoteKey[];
   thumbnail: { kicker: string; big: string; stamp: string; line: string };
 };
 

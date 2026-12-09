@@ -9,6 +9,13 @@
     "fuente": "Fuente",
     "pagina": "pág.",
     "borrador": "BORRADOR · no publicar",
-    "avisoVoz": "Narración con voz sintética."
+    "avisoVoz": "Narración con voz sintética.",
+    "voto_afirmativo": "A favor",
+    "voto_negativo": "En contra",
+    "voto_abstencion": "Abstención",
+    "voto_ausente": "Ausente",
+    "voto_sin_votar": "Sin votar",
+    "voto_presidente": "Preside",
+    "acta": "Acta"
   }
 }

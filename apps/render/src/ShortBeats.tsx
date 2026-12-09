@@ -8,7 +8,7 @@ import {
   useCurrentFrame, useVideoConfig,
 } from "remotion";
 import i18n from "./i18n.json";
-import type { BeatsProps, Score, Side, TimedBeat, Tone } from "./beats";
+import type { BeatsProps, BeatsStory, RecordVote, Score, Side, TimedBeat, Tone } from "./beats";
 
 export const C = {
   // Marca: negro y rojo (kit de marca, 9/12/2026). A favor en blanco, en contra en rojo.
@@ -76,7 +76,7 @@ const BigScore: React.FC<{ s: Score; size?: number }> = ({ s, size = 300 }) => (
   </div>
 );
 
-function Visual({ b, t }: { b: TimedBeat; t: typeof i18n.es }) {
+function Visual({ b, t, story }: { b: TimedBeat; t: typeof i18n.es; story: BeatsStory }) {
   switch (b.kind) {
     case "stamp":
       return (
@@ -160,6 +160,54 @@ function Visual({ b, t }: { b: TimedBeat; t: typeof i18n.es }) {
           {b.footer && <Pop delay={24}><div style={{ fontFamily: SANS, fontWeight: 800, fontSize: 60, color: C.ink, marginTop: 44, textShadow: SHADOW }}><Rich text={b.footer} /></div></Pop>}
         </Center>
       );
+    case "quote": {
+      const size = b.quote.length > 90 ? 70 : b.quote.length > 55 ? 82 : 96;
+      return (
+        <Center>
+          <Pop from={0.9}>
+            <div style={{ textAlign: "left", background: "rgba(10,10,10,.82)", borderRadius: 28, padding: "46px 48px 40px",
+              borderTop: `10px solid ${C.accent}` }}>
+              <div style={{ fontFamily: SANS, fontWeight: 900, fontSize: 150, lineHeight: 0.6, color: C.accent, height: 70 }}>“</div>
+              <div style={{ fontFamily: SANS, fontWeight: 800, fontSize: size, lineHeight: 1.12, color: C.ink, letterSpacing: -1 }}>{b.quote}</div>
+              <div style={{ marginTop: 34, display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap" }}>
+                <span style={{ fontFamily: SANS, fontWeight: 900, fontSize: 48, color: C.ink }}>{b.person}</span>
+                <span style={{ fontFamily: SANS, fontWeight: 800, fontSize: 34, color: C.onAccent, background: C.accent, padding: "6px 16px", borderRadius: 10 }}>{b.bloc}</span>
+              </div>
+            </div>
+          </Pop>
+        </Center>
+      );
+    }
+    case "record": {
+      const key = new Map((story.votesKey ?? []).map((k) => [k.acta, k]));
+      const color = (v: RecordVote["value"]) => (v === "afirmativo" ? C.favor : v === "negativo" ? C.contra : C.muted);
+      return (
+        <Center>
+          <Pop><div style={{ fontFamily: SANS, fontWeight: 900, fontSize: 70, color: C.ink, textShadow: SHADOW }}>{b.person}</div></Pop>
+          <Pop delay={2}><div style={{ fontFamily: SANS, fontWeight: 700, fontSize: 38, color: C.muted, marginTop: 6, textShadow: SHADOW }}>{b.bloc}</div></Pop>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 20, marginTop: 40 }}>
+            {b.votes.map((v, i) => {
+              const k = key.get(v.acta);
+              const absent = v.value !== "afirmativo" && v.value !== "negativo";
+              return (
+                <Pop key={i} delay={6 + i * 5} from={0.7}>
+                  <div style={{ background: "rgba(10,10,10,.85)", borderRadius: 22, padding: "24px 20px", textAlign: "left", minHeight: 210,
+                    border: `3px solid ${absent ? C.muted : color(v.value)}` }}>
+                    <div style={{ fontFamily: SANS, fontWeight: 800, fontSize: 30, color: C.muted }}>{k?.date ?? ""}</div>
+                    <div style={{ fontFamily: SANS, fontWeight: 800, fontSize: 34, color: C.ink, lineHeight: 1.15, marginTop: 6, minHeight: 80 }}>{k?.label ?? `${t.acta} ${v.acta}`}</div>
+                    <div style={{ fontFamily: SANS, fontWeight: 900, fontSize: 52, color: color(v.value), marginTop: 8, textTransform: "uppercase" }}>
+                      {t[`voto_${v.value}` as keyof typeof t]}
+                    </div>
+                    {v.bloc && <div style={{ fontFamily: SANS, fontWeight: 700, fontSize: 26, color: C.muted, marginTop: 4 }}>{v.bloc}</div>}
+                  </div>
+                </Pop>
+              );
+            })}
+          </div>
+          {b.summary && <Pop delay={6 + b.votes.length * 5 + 4}><div style={{ fontFamily: SANS, fontWeight: 900, fontSize: 56, color: C.ink, marginTop: 34, textShadow: SHADOW }}><Rich text={b.summary} /></div></Pop>}
+        </Center>
+      );
+    }
     case "end":
       return (
         <Center>
@@ -186,8 +234,7 @@ const Captions: React.FC<{ text: string; frames: number }> = ({ text, frames }) 
       fontSize: 66, lineHeight: 1.15, textTransform: "uppercase", letterSpacing: -0.5,
       WebkitTextStroke: "2px rgba(0,0,0,.9)", textShadow: "0 5px 18px rgba(0,0,0,.95)" }}>
       {group.map((w, i) => (
-        <span key={g + i} style={{ color: g + i === idx ? C.accent : C.ink, display: "inline-block", margin: "0 10px",
-          transform: g + i === idx ? "scale(1.08)" : "none" }}>{w}</span>
+        <span key={g + i} style={{ color: g + i === idx ? C.accent : C.ink, display: "inline-block", margin: "0 14px" }}>{w}</span>
       ))}
     </div>
   );
@@ -249,7 +296,7 @@ export const ShortBeats: React.FC<BeatsProps> = (props) => {
       <Background props={props} />
       {props.beats.map((b, i) => (
         <Sequence key={i} from={b.from} durationInFrames={b.frames}>
-          <Visual b={b} t={t} />
+          <Visual b={b} t={t} story={props.story} />
           <Captions text={b.narration} frames={Math.max(1, b.audioFrames)} />
           {i > 0 && <Flash />}
           {b.audio && <Audio src={staticFile(b.audio)} />}

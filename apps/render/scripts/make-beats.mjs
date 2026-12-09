@@ -3,7 +3,7 @@
 //   → out/<slug>.mp4, out/<slug>-thumb.png, out/<slug>-cover.png
 // Voz: AUDIO_DIR/<n>.mp3 (n = número de beat, desde 1) si existe; si no, eSpeak NG genérica (solo borradores).
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { bundle } from "@remotion/bundler";
 import { renderMedia, renderStill, selectComposition } from "@remotion/renderer";
@@ -27,7 +27,12 @@ const dur = (f) => Number(execFileSync("ffprobe", ["-v", "error", "-show_entries
 function voice(key, text) {
   const rec = AUDIO_DIR && ["mp3", "wav"].map((e) => path.join(AUDIO_DIR, `${key}.${e}`)).find((f) => existsSync(f));
   let file;
-  if (rec) { file = path.join(ttsDir, `${key}${path.extname(rec)}`); copyFileSync(rec, file); }
+  if (rec) {
+    // silencio al principio y al final fuera: el ritmo lo marcan los beats, no los huecos del audio
+    file = path.join(ttsDir, `${key}.wav`);
+    const trim = "silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.05";
+    execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", rec, "-af", `${trim},areverse,${trim},areverse`, file]);
+  }
   else {
     if (AUDIO_DIR) console.warn(`Falta ${key}.mp3 en ${AUDIO_DIR}: uso voz genérica`);
     file = path.join(ttsDir, `${key}.wav`);
@@ -51,8 +56,8 @@ const beats = story.beats.map((b, i) => {
   // Citas: nunca más de 3 s en pantalla (un silencio largo corta el ritmo). La narración debe entrar.
   if (b.kind === "quote") {
     const max = Math.ceil((b.maxSeconds ?? QUOTE_MAX_S) * FPS);
-    if (v.audioFrames > max) throw new Error(`Beat ${i + 1} (cita): la narración dura ${(v.audioFrames / FPS).toFixed(1)} s y el máximo es ${max / FPS} s. Acortala.`);
-    frames = Math.min(frames, max);
+    if (v.audioFrames > max + 3) throw new Error(`Beat ${i + 1} (cita): la narración dura ${(v.audioFrames / FPS).toFixed(1)} s y el máximo es ${max / FPS} s. Acortala.`);
+    frames = Math.min(frames, Math.max(max, v.audioFrames));
   }
   const t = { ...b, ...v, from: cursor, frames };
   cursor += frames;
