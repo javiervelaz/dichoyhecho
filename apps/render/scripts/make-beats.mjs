@@ -20,8 +20,8 @@ mkdirSync(path.dirname(path.resolve(outBase)), { recursive: true });
 const AUDIO_DIR = process.env.AUDIO_DIR;
 const VOICE = process.env.ESPEAK_VOICE ?? "mb-es2";
 const SPEED = process.env.ESPEAK_SPEED ?? "172";
-const PAD = Number(process.env.BEAT_PAD ?? 0.12);
-const QUOTE_MAX_S = 3; // regla editorial (9/12/2026): las citas duran como máximo 3 s // aire entre beats: poco, para que no haya baches
+const PAD = Number(process.env.BEAT_PAD ?? 0.12); // aire entre beats: poco, para que no haya baches
+const QUOTE_MAX_S = 3; // regla editorial (9/12/2026): las citas duran como máximo 3 s
 const dur = (f) => Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]).toString().trim());
 
 function voice(key, text) {
