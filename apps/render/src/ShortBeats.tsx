@@ -4,15 +4,16 @@ import "@fontsource/inter/800.css";
 import "@fontsource/inter/900.css";
 import "@fontsource/source-serif-4/400-italic.css";
 import {
-  AbsoluteFill, Audio, Loop, OffthreadVideo, Sequence, interpolate, spring, staticFile,
+  AbsoluteFill, Audio, Img, Loop, OffthreadVideo, Sequence, interpolate, spring, staticFile,
   useCurrentFrame, useVideoConfig,
 } from "remotion";
 import i18n from "./i18n.json";
 import type { BeatsProps, Score, Side, TimedBeat, Tone } from "./beats";
 
 export const C = {
-  bg: "#0b1422", ink: "#f6f3ec", muted: "#aab6c6", line: "#2a3c58",
-  favor: "#3fbf78", contra: "#ff5a45", accent: "#ffd23f", neutral: "#aab6c6",
+  // Marca: negro y rojo (kit de marca, 9/12/2026). A favor en blanco, en contra en rojo.
+  bg: "#0a0a0a", ink: "#ffffff", muted: "#b5b5b5", line: "#333333",
+  favor: "#ffffff", contra: "#e30613", accent: "#e30613", neutral: "#b5b5b5", onAccent: "#ffffff",
 };
 export const SANS = "Inter, sans-serif";
 const SERIF = "'Source Serif 4', serif";
@@ -54,7 +55,7 @@ const Stamp: React.FC<{ text: string; delay: number; size?: number }> = ({ text,
     <div style={{ display: "inline-block", transform: `rotate(-8deg) scale(${interpolate(p, [0, 1], [2.4, 1])})`,
       opacity: interpolate(p, [0, 0.3], [0, 1], { extrapolateRight: "clamp" }),
       border: `10px solid ${C.contra}`, color: C.contra, fontFamily: SANS, fontWeight: 900, fontSize: size,
-      padding: "6px 34px", borderRadius: 18, letterSpacing: 4, background: "rgba(11,20,34,.75)" }}>
+      padding: "6px 34px", borderRadius: 18, letterSpacing: 4, background: "rgba(10,10,10,.75)" }}>
       {text}
     </div>
   );
@@ -88,7 +89,7 @@ function Visual({ b, t }: { b: TimedBeat; t: typeof i18n.es }) {
     case "headline":
       return (
         <Center>
-          {b.kicker && <Pop><div style={{ display: "inline-block", fontFamily: SANS, fontWeight: 800, fontSize: 44, color: C.bg,
+          {b.kicker && <Pop><div style={{ display: "inline-block", fontFamily: SANS, fontWeight: 800, fontSize: 44, color: C.onAccent,
             background: C.accent, padding: "8px 24px", borderRadius: 12, marginBottom: 36 }}>{b.kicker}</div></Pop>}
           <Pop delay={2} from={0.85}>
             <div style={{ fontFamily: SANS, fontWeight: 900, fontSize: b.text.length > 50 ? 88 : 110, lineHeight: 1.04, color: C.ink,
@@ -117,7 +118,7 @@ function Visual({ b, t }: { b: TimedBeat; t: typeof i18n.es }) {
           <Pop><div style={{ fontFamily: SANS, fontWeight: 900, fontSize: 340, lineHeight: 0.9, color: C.accent, letterSpacing: -10, textShadow: SHADOW }}>{b.big}</div></Pop>
           <Pop delay={5}><div style={{ fontFamily: SANS, fontWeight: 800, fontSize: 64, color: C.ink, marginTop: 20, textShadow: SHADOW }}><Rich text={b.caption} /></div></Pop>
           {b.quote && <Pop delay={11} from={0.9}><div style={{ fontFamily: SERIF, fontStyle: "italic", fontSize: 44, lineHeight: 1.3, color: C.ink,
-            marginTop: 40, background: "rgba(11,20,34,.7)", padding: "22px 30px", borderRadius: 18, borderLeft: `8px solid ${C.accent}`, textAlign: "left" }}>
+            marginTop: 40, background: "rgba(10,10,10,.7)", padding: "22px 30px", borderRadius: 18, borderLeft: `8px solid ${C.accent}`, textAlign: "left" }}>
             “{b.quote}”</div></Pop>}
         </Center>
       );
@@ -130,7 +131,7 @@ function Visual({ b, t }: { b: TimedBeat; t: typeof i18n.es }) {
           {b.rows && <div style={{ marginTop: 34, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 18 }}>
             {b.rows.map((r, i) => (
               <Pop key={i} delay={12 + i * 4}>
-                <div style={{ fontFamily: SANS, fontWeight: 800, fontSize: 46, background: "rgba(11,20,34,.78)", borderRadius: 14, padding: "10px 22px",
+                <div style={{ fontFamily: SANS, fontWeight: 800, fontSize: 46, background: "rgba(10,10,10,.78)", borderRadius: 14, padding: "10px 22px",
                   border: `2px solid ${C.line}` }}>
                   <span style={{ color: C.favor }}>{r.yes}</span><span style={{ color: C.muted }}> – </span><span style={{ color: C.contra }}>{r.no}</span>
                 </div>
@@ -145,7 +146,7 @@ function Visual({ b, t }: { b: TimedBeat; t: typeof i18n.es }) {
           <div style={{ display: "flex", gap: 28, alignItems: "stretch" }}>
             {[b.left, b.right].map((s: Side, i) => (
               <Pop key={i} delay={i * 8}>
-                <div style={{ flex: 1, width: 440, background: "rgba(11,20,34,.82)", borderRadius: 26, padding: "34px 20px", border: `2px solid ${C.line}` }}>
+                <div style={{ flex: 1, width: 440, background: "rgba(10,10,10,.82)", borderRadius: 26, padding: "34px 20px", border: `2px solid ${C.line}` }}>
                   <div style={{ fontFamily: SANS, fontWeight: 900, fontSize: 96, color: C.accent, lineHeight: 1 }}>{s.top}</div>
                   <div style={{ fontFamily: SANS, fontWeight: 700, fontSize: 36, color: C.ink, marginTop: 14, minHeight: 92 }}>{s.sub}</div>
                   <div style={{ fontFamily: SANS, fontWeight: 900, fontSize: 92, marginTop: 10 }}>
@@ -163,7 +164,7 @@ function Visual({ b, t }: { b: TimedBeat; t: typeof i18n.es }) {
       return (
         <Center>
           <Pop><div style={{ fontFamily: SANS, fontWeight: 900, fontSize: 96, lineHeight: 1.05, color: C.ink, textShadow: SHADOW }}><Rich text={b.text} /></div></Pop>
-          <Pop delay={10}><div style={{ fontFamily: SANS, fontWeight: 800, fontSize: 58, color: C.accent, marginTop: 50, textShadow: SHADOW }}>{t.brand}</div></Pop>
+          <Pop delay={10}><Img src={staticFile("brand/logo-blanco.svg")} alt={t.brand} style={{ height: 110, marginTop: 60 }} /></Pop>
         </Center>
       );
   }
@@ -209,7 +210,7 @@ const Background: React.FC<{ props: BeatsProps }> = ({ props }) => {
             style={{ width: "100%", height: "100%", objectFit: "cover", filter: "saturate(0.7) brightness(0.8)" }} />
         </Loop>
       </AbsoluteFill>
-      <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(11,20,34,.85) 0%, rgba(11,20,34,.55) 25%, rgba(11,20,34,.55) 70%, rgba(11,20,34,.92) 100%)" }} />
+      <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(10,10,10,.85) 0%, rgba(10,10,10,.55) 25%, rgba(10,10,10,.55) 70%, rgba(10,10,10,.92) 100%)" }} />
     </AbsoluteFill>
   );
 };
@@ -228,12 +229,12 @@ const Chrome: React.FC<{ props: BeatsProps; t: typeof i18n.es }> = ({ props, t }
         <div style={{ width: `${(f / props.totalFrames) * 100}%`, height: "100%", background: C.accent }} />
       </div>
       <div style={{ position: "absolute", top: 110, left: 60, right: 60, display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: SANS }}>
-        <div style={{ fontWeight: 800, fontSize: 34, color: C.bg, background: C.accent, padding: "6px 16px", borderRadius: 10 }}>{props.story.series}</div>
-        <div style={{ fontWeight: 800, fontSize: 34, color: C.ink, opacity: 0.85, textShadow: SHADOW }}>{t.brand}</div>
+        <div style={{ fontWeight: 800, fontSize: 34, color: C.onAccent, background: C.accent, padding: "6px 16px", borderRadius: 10 }}>{props.story.series}</div>
+        <Img src={staticFile("brand/logo-blanco.svg")} alt={t.brand} style={{ height: 44, opacity: 0.95 }} />
       </div>
       {props.story.draft && <div style={{ position: "absolute", top: 180, left: 60, fontFamily: SANS, fontWeight: 700, fontSize: 26, color: C.bg, background: "#fff", padding: "4px 12px", borderRadius: 6 }}>{t.borrador}</div>}
       <div style={{ position: "absolute", bottom: 120, left: 60, right: 140, fontFamily: SANS, fontSize: 27, color: "#d5dce6", lineHeight: 1.3,
-        background: "rgba(11,20,34,.78)", padding: "12px 18px", borderRadius: 12 }}>
+        background: "rgba(10,10,10,.78)", padding: "12px 18px", borderRadius: 12 }}>
         {t.fuente}: {b.source}<br />
         <span style={{ opacity: 0.8 }}>{props.story.backgroundCredit ? `${props.story.backgroundCredit} · ` : ""}{t.avisoVoz}</span>
       </div>
