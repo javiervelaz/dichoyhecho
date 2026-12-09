@@ -12,7 +12,7 @@ import asyncpg
 
 from .config import load_settings
 from .http import PermanentFetchError, PoliteClient
-from .ingest import taquigrafia
+from .ingest import actas, taquigrafia
 from .ingest.votes import ingest_ckan_history, ingest_csv_history, probe_official
 from .ingest.youtube import poll_channel
 from .media.audio import SourceBlocked, fetch_audio
@@ -68,7 +68,21 @@ async def handle_probe_votaciones(conn, http, payload):
     return await probe_official(http, Path(settings.data_dir) / "probe_votaciones")
 
 
+async def handle_probe_actas(conn, http, payload):
+    return await actas.probe(http, int(payload.get("sample_id", 3814)))
+
+
+async def handle_ingest_actas(conn, http, payload):
+    r2 = R2(settings.r2_account_id, settings.r2_access_key_id, settings.r2_secret_access_key,
+            settings.r2_bucket)
+    return await actas.ingest_actas(conn, http, r2, min_id=int(payload.get("min_id", 0)),
+                                    limit=int(payload.get("limit", 200)),
+                                    refresh=bool(payload.get("refresh", False)))
+
+
 HANDLERS = {
+    "probe_actas": handle_probe_actas,
+    "ingest_actas": handle_ingest_actas,
     "poll_youtube": handle_poll_youtube,
     "ingest_ckan_history": handle_ingest_ckan_history,
     "ingest_csv_history": handle_ingest_csv_history,
