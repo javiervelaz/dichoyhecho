@@ -2,7 +2,7 @@
 
 Canal neutral de registro público sobre política argentina rumbo a las elecciones del 24/10/2027,
 más un producto de datos (buscador y alertas sobre lo que cada político dijo y votó).
-Formato estrella: "Dijo / Votó". Handles: YouTube `@dichoyhecho.ar`, TikTok e Instagram `dichoyhecho`.
+Formato estrella: "Dijo / Votó". Handles: YouTube `@dichoyhecho.argentina`, TikTok e Instagram `dichoyhecho`.
 Dominio: `dichoyhecho.ar`. Plan técnico completo: documento "Plan técnico: canal electoral 2027".
 
 ## Reglas no negociables

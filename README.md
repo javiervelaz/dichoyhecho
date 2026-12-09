@@ -4,7 +4,7 @@ Registro público de lo que la política argentina **dice** y lo que **hace**: d
 votaciones nominales y datos económicos, cruzados y con su fuente. Rumbo a las elecciones del
 24 de octubre de 2027 y después, como control de gestión.
 
-- YouTube: `@dichoyhecho.ar` · TikTok / Instagram: `dichoyhecho` · Web: dichoyhecho.ar
+- YouTube: `@dichoyhecho.argentina` · TikTok / Instagram: `dichoyhecho` · Web: dichoyhecho.ar
 
 ## Estructura
 
