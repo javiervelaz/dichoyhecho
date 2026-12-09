@@ -20,7 +20,8 @@ mkdirSync(path.dirname(path.resolve(outBase)), { recursive: true });
 const AUDIO_DIR = process.env.AUDIO_DIR;
 const VOICE = process.env.ESPEAK_VOICE ?? "mb-es2";
 const SPEED = process.env.ESPEAK_SPEED ?? "172";
-const PAD = Number(process.env.BEAT_PAD ?? 0.12); // aire entre beats: poco, para que no haya baches
+const PAD = Number(process.env.BEAT_PAD ?? 0.12);
+const QUOTE_MAX_S = 3; // regla editorial (9/12/2026): las citas duran como máximo 3 s // aire entre beats: poco, para que no haya baches
 const dur = (f) => Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]).toString().trim());
 
 function voice(key, text) {
@@ -46,7 +47,13 @@ gen("thump.wav", "sine=frequency=70:duration=0.35", "afade=t=out:st=0.02:d=0.33,
 let cursor = 0;
 const beats = story.beats.map((b, i) => {
   const v = voice(String(i + 1), b.narration);
-  const frames = Math.max(Math.ceil((b.minSeconds ?? 1.6) * FPS), v.audioFrames + Math.ceil(PAD * FPS));
+  let frames = Math.max(Math.ceil((b.minSeconds ?? 1.6) * FPS), v.audioFrames + Math.ceil(PAD * FPS));
+  // Citas: nunca más de 3 s en pantalla (un silencio largo corta el ritmo). La narración debe entrar.
+  if (b.kind === "quote") {
+    const max = Math.ceil((b.maxSeconds ?? QUOTE_MAX_S) * FPS);
+    if (v.audioFrames > max) throw new Error(`Beat ${i + 1} (cita): la narración dura ${(v.audioFrames / FPS).toFixed(1)} s y el máximo es ${max / FPS} s. Acortala.`);
+    frames = Math.min(frames, max);
+  }
   const t = { ...b, ...v, from: cursor, frames };
   cursor += frames;
   return t;
