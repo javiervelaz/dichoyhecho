@@ -11,7 +11,7 @@ def test_encabezado_y_totales():
     assert a.number == 27
     assert a.title.startswith("O.D. 515 - DIA NACIONAL EN HONOR AL ALMIRANTE GUILLERMO BROWN")
     assert a.meeting == "11° Reunión"
-    assert a.voted_at.isoformat() == "2026-11-27T05:14:00"
+    assert a.voted_at.isoformat() == "2026-11-27T05:14:00-03:00"
     assert a.majority_type == "Más de la mitad" and a.majority_base == "Votos Emitidos"
     assert a.result == "AFIRMATIVO" and a.president == "MENEM, MARTIN"
     assert a.totals == {"afirmativos": 200, "negativos": 0, "abstenciones": 0, "ausentes": 56}

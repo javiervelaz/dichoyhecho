@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
+from app.ingest.votes import AR_TZ
+
 VOTE_RE = re.compile(r"\s(AFIRMATIVO|NEGATIVO|ABSTENCI[OÓ]N|AUSENTE|PRESIDENTE)\s*$")
 HEADER_COLS_RE = re.compile(r"Apellido y Nombre\s+Bloque político\s+Distrito")
 
@@ -59,7 +61,7 @@ def parse_acta(text: str) -> Acta:
     a.number = int(m.group(1)) if m else None
     fecha, hora = _field(first, "Fecha"), _field(first, "Hora")
     if fecha and hora:
-        a.voted_at = datetime.strptime(f"{fecha} {hora}", "%d/%m/%Y %H:%M")
+        a.voted_at = datetime.strptime(f"{fecha} {hora}", "%d/%m/%Y %H:%M").replace(tzinfo=AR_TZ)
     a.majority_base = _field(first, "Base Mayoría")
     a.majority_type = _field(first, "Tipo Mayoría")
     a.result = _field(first, "Resultado de Votación")
