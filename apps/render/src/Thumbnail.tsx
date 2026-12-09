@@ -37,7 +37,7 @@ export const Thumbnail: React.FC<{ story: BeatsStory; lang: "es"; frameAt?: numb
               <><span style={{ color: C.favor }}>{a}</span><span style={{ color: C.ink, fontSize: bigSize * 0.38 }}> a </span><span style={{ color: C.contra }}>{b}</span></>
             ) : <span style={{ color: C.accent }}>{th.big}</span>}
           </div>
-          <div style={{ position: "absolute", right: vertical ? 60 : -10, bottom: vertical ? -170 : -105, transform: "rotate(-7deg)",
+          <div style={{ position: "absolute", right: vertical ? 60 : -10, bottom: vertical ? -150 : -62, transform: "rotate(-7deg)", whiteSpace: "nowrap",
             border: `12px solid ${C.contra}`, color: C.contra, fontWeight: 900, fontSize: stampSize, padding: "0 30px",
             borderRadius: 20, background: "rgba(10,10,10,.85)", letterSpacing: 4, boxShadow: "0 10px 40px rgba(0,0,0,.7)" }}>{th.stamp}</div>
         </div>

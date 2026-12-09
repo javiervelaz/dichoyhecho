@@ -1,13 +1,13 @@
 {
   "slug": "cambio-de-banca",
-  "draft": true,
+  "draft": false,
   "series": "Dijo / Votó",
   "question": "¿Cambiaron su voto sobre fondos universitarios los diputados que cambiaron de bloque?",
   "background": "media/recinto-hcdn.mp4",
   "backgroundCredit": "Imagen: HCDN",
   "thumbnail": {
     "kicker": "Dijo / Votó",
-    "big": "NO|SÍ",
+    "big": "NO ⇄ SÍ",
     "stamp": "OTRO BLOQUE",
     "line": "Cambiaron de banca. ¿Y de voto?"
   },
