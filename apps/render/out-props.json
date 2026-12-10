@@ -1,112 +1,307 @@
 {
   "story": {
-    "slug": "presupuesto-2027",
-    "editorialLine": "que_se_decidio",
-    "draft": true,
+    "slug": "dijo-voto-universidades",
+    "draft": false,
+    "series": "Dijo / Votó",
+    "question": "¿Cómo votaron los fondos para universidades dos diputados que los defendieron en el recinto?",
     "background": "media/recinto-hcdn.mp4",
     "backgroundCredit": "Imagen: HCDN",
-    "law": {
-      "title": "Presupuesto 2027",
-      "description": "Proyecto de ley del Presupuesto General de la Administración Nacional para el ejercicio 2027.",
-      "date": "Diputados · 26 de noviembre de 2026"
+    "thumbnail": {
+      "kicker": "Dijo / Votó",
+      "big": "UNIVERSIDAD",
+      "stamp": "¿Y EL VOTO?",
+      "line": "Los dos la defendieron en el recinto"
     },
-    "question": "¿Qué aprobó Diputados del Presupuesto 2027?",
-    "source": "Versión taquigráfica oficial, HCDN · 11ª reunión, 26/11/2026",
-    "result": {
-      "label": "Aprobado en general",
-      "yes": 137,
-      "no": 111,
-      "abstain": 3,
-      "page": 304
-    },
-    "detail": {
-      "text": "El capítulo II (artículo 11) fue rechazado: 121 a 130.",
-      "page": 309
-    },
-    "close": {
-      "text": "Tiene media sanción. Ahora lo trata el Senado.",
-      "page": 328
-    },
-    "quotes": [
+    "votesKey": [
       {
-        "claimId": 7,
-        "stance": "a_favor",
-        "name": "Darío Schneider",
-        "bloc": "UCR",
-        "district": "Entre Ríos",
-        "text": "Acompañamos este presupuesto con la convicción de que, entre todos, podamos lograr una Argentina donde cada ciudadano pueda proyectar su futuro y pueda construirlo con su esfuerzo y elegir quedarse en el país que lo vio nacer.",
-        "page": 218
+        "acta": 5306,
+        "label": "Ley 2024",
+        "date": "15/08/2024"
       },
       {
-        "claimId": 4,
-        "stance": "a_favor",
-        "name": "Cristian Ritondo",
-        "bloc": "PRO",
-        "district": "Buenos Aires",
-        "text": "Para nosotros, gobierne quien gobierne, la Argentina no puede volver a destruir la moneda, no puede imprimir irresponsablemente ni puede hipotecar el futuro vendiendo populismo de presente.",
-        "page": 274
+        "acta": 5702,
+        "label": "Ley 2025",
+        "date": "06/08/2025"
       },
       {
-        "claimId": 10,
-        "stance": "en_contra",
-        "name": "Itai Hagman",
-        "bloc": "Unión por la Patria",
-        "district": "CABA",
-        "text": "Este proyecto de presupuesto es un camino de suicidio para la economía argentina y por eso nosotros no lo vamos a acompañar.",
-        "page": 291
+        "acta": 5766,
+        "label": "Insistencia tras el veto",
+        "date": "17/09/2025"
       },
       {
-        "claimId": 14,
-        "stance": "en_contra",
-        "name": "Romina Del Plá",
-        "bloc": "Partido Obrero · FIT-U",
-        "district": "Buenos Aires",
-        "text": "Este también es un presupuesto que les da superpoderes no solo al jefe de Gabinete, sino también al presidente de la Nación, para reasignar las partidas como les vengan en gana.",
-        "page": 233
+        "acta": 6072,
+        "label": "11 billones (Presupuesto 2027)",
+        "date": "27/11/2026"
       }
     ],
-    "narration": {
-      "intro": "¿Qué aprobó Diputados del Presupuesto 2027? Esto es lo que dice el registro oficial de la sesión del 26 de noviembre.",
-      "result": "Se aprobó en general: 137 votos a favor, 111 en contra y 3 abstenciones.",
-      "detail": "El artículo 11 fue rechazado.",
-      "favor": "Dos voces a favor, de bloques distintos.",
-      "contra": "Y dos en contra, también de bloques distintos.",
-      "close": "Tiene media sanción. Ahora lo trata el Senado.",
-      "law": "Presupuesto 2027. El 26 de noviembre, Diputados votó el proyecto que fija los gastos y recursos del Estado nacional para el año que viene."
+    "beats": [
+      {
+        "kind": "headline",
+        "kicker": "Universidades",
+        "text": "Los dos **defendieron la universidad** en el recinto.",
+        "narration": "Los dos defendieron la universidad en el recinto. Ahora mirá cómo votaron.",
+        "source": "Versión taquigráfica, 11ª reunión (26/11/2026)",
+        "minSeconds": 3
+      },
+      {
+        "kind": "quote",
+        "claimId": 20,
+        "page": 139,
+        "person": "Álvaro Martínez",
+        "bloc": "La Libertad Avanza",
+        "quote": "nosotros defendemos la universidad pública.",
+        "narration": "Álvaro Martínez, La Libertad Avanza.",
+        "source": "11ª reunión (26/11/2026), pág. 139",
+        "maxSeconds": 3
+      },
+      {
+        "kind": "record",
+        "person": "Álvaro Martínez",
+        "bloc": "La Libertad Avanza",
+        "votes": [
+          {
+            "acta": 5306,
+            "value": "negativo"
+          },
+          {
+            "acta": 5702,
+            "value": "negativo"
+          },
+          {
+            "acta": 5766,
+            "value": "negativo"
+          },
+          {
+            "acta": 6072,
+            "value": "negativo"
+          }
+        ],
+        "summary": "4 votaciones · **4 en contra**",
+        "narration": "Votó en contra de la ley universitaria en 2024 y en 2025, en contra de insistir después del veto, y en contra de los once billones.",
+        "source": "Actas 5306, 5702, 5766 y 6072 (votaciones.hcdn.gob.ar)"
+      },
+      {
+        "kind": "headline",
+        "kicker": "Su argumento",
+        "text": "Que esos 7,3 billones no se manejen **“sin saber a dónde van a ir”**.",
+        "narration": "Su argumento: que las universidades no manejen esa plata sin control.",
+        "source": "Paráfrasis y cita parcial · 11ª reunión, pág. 139"
+      },
+      {
+        "kind": "quote",
+        "claimId": 22,
+        "page": 118,
+        "person": "Victoria Tolosa Paz",
+        "bloc": "Unión por la Patria",
+        "quote": "ver el intento de esta tarde de evitar que podamos votar por artículo",
+        "narration": "Victoria Tolosa Paz, Unión por la Patria.",
+        "source": "11ª reunión (26/11/2026), pág. 118",
+        "maxSeconds": 3
+      },
+      {
+        "kind": "record",
+        "person": "Victoria Tolosa Paz",
+        "bloc": "Unión por la Patria",
+        "votes": [
+          {
+            "acta": 5306,
+            "value": "afirmativo"
+          },
+          {
+            "acta": 5702,
+            "value": "afirmativo"
+          },
+          {
+            "acta": 5766,
+            "value": "afirmativo"
+          },
+          {
+            "acta": 6072,
+            "value": "ausente"
+          }
+        ],
+        "summary": "3 a favor · **ausente en la de 2026**",
+        "narration": "Reclamaba votar artículo por artículo. Votó a favor en 2024 y en 2025. Pero en esa votación, a las tres y veinticinco de la madrugada, figura ausente.",
+        "source": "Actas 5306, 5702, 5766, 6071 (03:25) y 6072 (03:27)"
+      },
+      {
+        "kind": "score",
+        "score": {
+          "label": "Los 11 billones",
+          "yes": 138,
+          "no": 109,
+          "abstain": 4,
+          "stamp": "APROBADO"
+        },
+        "narration": "Los once billones se aprobaron igual: ciento treinta y ocho a ciento nueve.",
+        "source": "Acta 6072 (27/11/2026) · 11ª reunión, pág. 311"
+      },
+      {
+        "kind": "end",
+        "text": "Lo que se dice queda escrito. **Lo que se vota, también.**",
+        "narration": "Lo que se dice en el recinto queda escrito. Lo que se vota, también. Acá los ponemos juntos.",
+        "source": "Versión taquigráfica y actas de votación de la HCDN",
+        "minSeconds": 3
+      }
+    ],
+    "publish": {
+      "tiktok": {
+        "text": "Los dos defendieron la universidad en el recinto. Mirá cómo votaron. 🏛️\n\nÁlvaro Martínez (La Libertad Avanza): “nosotros defendemos la universidad pública”. Votó en contra en las 4 votaciones sobre fondos universitarios: la ley de 2024, la de 2025, la insistencia tras el veto y los 11 billones del Presupuesto 2027. Su argumento: que esos fondos no se manejen “sin saber a dónde van a ir”.\n\nVictoria Tolosa Paz (Unión por la Patria): reclamó poder votar artículo por artículo. Votó a favor en 2024 y 2025; en esa votación, a las 03:25 del 27/11/2026, figura ausente.",
+        "sources": "Versión taquigráfica HCDN, 11ª reunión (26/11/2026), págs. 118 y 139 · actas 5306, 5702, 5766, 6071 y 6072 (votaciones.hcdn.gob.ar)",
+        "hashtags": [
+          "DijoVotó",
+          "Diputados",
+          "Universidades",
+          "Congreso",
+          "PolíticaArgentina",
+          "DichoYHecho"
+        ]
+      }
     }
   },
-  "segments": [
+  "beats": [
     {
-      "kind": "brand",
+      "kind": "headline",
+      "kicker": "Universidades",
+      "text": "Los dos **defendieron la universidad** en el recinto.",
+      "narration": "Los dos defendieron la universidad en el recinto. Ahora mirá cómo votaron.",
+      "source": "Versión taquigráfica, 11ª reunión (26/11/2026)",
+      "minSeconds": 3,
+      "audio": "tts/dijo-voto-universidades/1.wav",
+      "audioFrames": 130,
       "from": 0,
-      "frames": 39
+      "frames": 134
     },
     {
-      "kind": "law",
-      "audio": "tts/presupuesto-2027/law.wav",
-      "from": 39,
-      "frames": 248
+      "kind": "quote",
+      "claimId": 20,
+      "page": 139,
+      "person": "Álvaro Martínez",
+      "bloc": "La Libertad Avanza",
+      "quote": "nosotros defendemos la universidad pública.",
+      "narration": "Álvaro Martínez, La Libertad Avanza.",
+      "source": "11ª reunión (26/11/2026), pág. 139",
+      "maxSeconds": 3,
+      "audio": "tts/dijo-voto-universidades/2.wav",
+      "audioFrames": 78,
+      "from": 134,
+      "frames": 82
     },
     {
-      "kind": "result",
-      "audio": "tts/presupuesto-2027/result.wav",
-      "from": 287,
-      "frames": 170
+      "kind": "record",
+      "person": "Álvaro Martínez",
+      "bloc": "La Libertad Avanza",
+      "votes": [
+        {
+          "acta": 5306,
+          "value": "negativo"
+        },
+        {
+          "acta": 5702,
+          "value": "negativo"
+        },
+        {
+          "acta": 5766,
+          "value": "negativo"
+        },
+        {
+          "acta": 6072,
+          "value": "negativo"
+        }
+      ],
+      "summary": "4 votaciones · **4 en contra**",
+      "narration": "Votó en contra de la ley universitaria en 2024 y en 2025, en contra de insistir después del veto, y en contra de los once billones.",
+      "source": "Actas 5306, 5702, 5766 y 6072 (votaciones.hcdn.gob.ar)",
+      "audio": "tts/dijo-voto-universidades/3.wav",
+      "audioFrames": 262,
+      "from": 216,
+      "frames": 266
     },
     {
-      "kind": "detail",
-      "audio": "tts/presupuesto-2027/detail.wav",
-      "from": 457,
-      "frames": 90
+      "kind": "headline",
+      "kicker": "Su argumento",
+      "text": "Que esos 7,3 billones no se manejen **“sin saber a dónde van a ir”**.",
+      "narration": "Su argumento: que las universidades no manejen esa plata sin control.",
+      "source": "Paráfrasis y cita parcial · 11ª reunión, pág. 139",
+      "audio": "tts/dijo-voto-universidades/4.wav",
+      "audioFrames": 128,
+      "from": 482,
+      "frames": 132
     },
     {
-      "kind": "close",
-      "audio": "tts/presupuesto-2027/close.wav",
-      "from": 547,
-      "frames": 107
+      "kind": "quote",
+      "claimId": 22,
+      "page": 118,
+      "person": "Victoria Tolosa Paz",
+      "bloc": "Unión por la Patria",
+      "quote": "ver el intento de esta tarde de evitar que podamos votar por artículo",
+      "narration": "Victoria Tolosa Paz, Unión por la Patria.",
+      "source": "11ª reunión (26/11/2026), pág. 118",
+      "maxSeconds": 3,
+      "audio": "tts/dijo-voto-universidades/5.wav",
+      "audioFrames": 91,
+      "from": 614,
+      "frames": 91
+    },
+    {
+      "kind": "record",
+      "person": "Victoria Tolosa Paz",
+      "bloc": "Unión por la Patria",
+      "votes": [
+        {
+          "acta": 5306,
+          "value": "afirmativo"
+        },
+        {
+          "acta": 5702,
+          "value": "afirmativo"
+        },
+        {
+          "acta": 5766,
+          "value": "afirmativo"
+        },
+        {
+          "acta": 6072,
+          "value": "ausente"
+        }
+      ],
+      "summary": "3 a favor · **ausente en la de 2026**",
+      "narration": "Reclamaba votar artículo por artículo. Votó a favor en 2024 y en 2025. Pero en esa votación, a las tres y veinticinco de la madrugada, figura ausente.",
+      "source": "Actas 5306, 5702, 5766, 6071 (03:25) y 6072 (03:27)",
+      "audio": "tts/dijo-voto-universidades/6.wav",
+      "audioFrames": 322,
+      "from": 705,
+      "frames": 326
+    },
+    {
+      "kind": "score",
+      "score": {
+        "label": "Los 11 billones",
+        "yes": 138,
+        "no": 109,
+        "abstain": 4,
+        "stamp": "APROBADO"
+      },
+      "narration": "Los once billones se aprobaron igual: ciento treinta y ocho a ciento nueve.",
+      "source": "Acta 6072 (27/11/2026) · 11ª reunión, pág. 311",
+      "audio": "tts/dijo-voto-universidades/7.wav",
+      "audioFrames": 141,
+      "from": 1031,
+      "frames": 145
+    },
+    {
+      "kind": "end",
+      "text": "Lo que se dice queda escrito. **Lo que se vota, también.**",
+      "narration": "Lo que se dice en el recinto queda escrito. Lo que se vota, también. Acá los ponemos juntos.",
+      "source": "Versión taquigráfica y actas de votación de la HCDN",
+      "minSeconds": 3,
+      "audio": "tts/dijo-voto-universidades/8.wav",
+      "audioFrames": 190,
+      "from": 1176,
+      "frames": 194
     }
   ],
-  "lang": "es",
-  "totalFrames": 654,
-  "backgroundFrames": 315
+  "totalFrames": 1370,
+  "backgroundFrames": 315,
+  "lang": "es"
 }

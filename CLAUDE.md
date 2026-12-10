@@ -44,6 +44,17 @@ Dominio: `dichoyhecho.ar`. Plan técnico completo: documento "Plan técnico: can
 - Cada pieza responde una pregunta concreta (`stories.question`) y enlaza su evidencia (`story_evidence`).
 - Regla de avance: no se pasa de etapa por calendario, sino por criterios de calidad, operación y demanda.
 
+## Línea editorial "Dijo / Votó" (desde el 9/12/2026)
+
+- El gancho es el **contraste entre dos documentos oficiales** sobre la misma persona: dijo/votó, dijo/no votó
+  (ausente), votó/votó en años distintos, cambio de bloque y cambio de voto, acta/recinto. Narrar un resultado no es
+  un video de la serie: si todos votaron lo que dijeron, se busca otro tema.
+- Hechos sin calificativos ("contradicción", "hipócrita", "mintió" no se usan). El argumento de la persona va en el
+  video; no se especulan motivos; se muestra el historial completo del tema.
+- Resultados siempre desde el **acta electrónica** (votaciones.hcdn.gob.ar). Las citas se muestran como texto.
+- Guion → audios de ElevenLabs (uno por bloque) → recién después el render.
+- Detalle: documento "linea-editorial-dijo-voto" del proyecto.
+
 ## Stack
 
 - Orquestación: n8n (instancia existente), llama a los servicios por webhooks HTTPS con token.

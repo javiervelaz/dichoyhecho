@@ -9,6 +9,17 @@
     "fuente": "Fuente",
     "pagina": "pág.",
     "borrador": "BORRADOR · no publicar",
-    "avisoVoz": "Narración con voz sintética."
+    "avisoVoz": "Narración con voz sintética.",
+    "voto_afirmativo": "A favor",
+    "voto_negativo": "En contra",
+    "voto_abstencion": "Abstención",
+    "voto_ausente": "Ausente",
+    "voto_sin_votar": "Sin votar",
+    "voto_presidente": "Preside",
+    "acta": "Acta",
+    "pub_fuentes": "📄 Fuentes",
+    "pub_voz": "🤖 La narración usa voz sintética generada con IA. Las citas de los diputados se muestran como texto, sin recrear su voz.",
+    "pub_voz_proveedor": "Voz: ElevenLabs (elevenlabs.io)",
+    "pub_borrador": "⚠️ BORRADOR: no publicar hasta verificar las citas en el panel."
   }
 }

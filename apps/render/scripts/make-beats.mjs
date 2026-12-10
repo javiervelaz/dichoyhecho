@@ -3,7 +3,7 @@
 //   → out/<slug>.mp4, out/<slug>-thumb.png, out/<slug>-cover.png
 // Voz: AUDIO_DIR/<n>.mp3 (n = número de beat, desde 1) si existe; si no, eSpeak NG genérica (solo borradores).
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { bundle } from "@remotion/bundler";
 import { renderMedia, renderStill, selectComposition } from "@remotion/renderer";
@@ -21,12 +21,18 @@ const AUDIO_DIR = process.env.AUDIO_DIR;
 const VOICE = process.env.ESPEAK_VOICE ?? "mb-es2";
 const SPEED = process.env.ESPEAK_SPEED ?? "172";
 const PAD = Number(process.env.BEAT_PAD ?? 0.12); // aire entre beats: poco, para que no haya baches
+const QUOTE_MAX_S = 3; // regla editorial (9/12/2026): las citas duran como máximo 3 s
 const dur = (f) => Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]).toString().trim());
 
 function voice(key, text) {
   const rec = AUDIO_DIR && ["mp3", "wav"].map((e) => path.join(AUDIO_DIR, `${key}.${e}`)).find((f) => existsSync(f));
   let file;
-  if (rec) { file = path.join(ttsDir, `${key}${path.extname(rec)}`); copyFileSync(rec, file); }
+  if (rec) {
+    // silencio al principio y al final fuera: el ritmo lo marcan los beats, no los huecos del audio
+    file = path.join(ttsDir, `${key}.wav`);
+    const trim = "silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.05";
+    execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", rec, "-af", `${trim},areverse,${trim},areverse`, file]);
+  }
   else {
     if (AUDIO_DIR) console.warn(`Falta ${key}.mp3 en ${AUDIO_DIR}: uso voz genérica`);
     file = path.join(ttsDir, `${key}.wav`);
@@ -46,7 +52,13 @@ gen("thump.wav", "sine=frequency=70:duration=0.35", "afade=t=out:st=0.02:d=0.33,
 let cursor = 0;
 const beats = story.beats.map((b, i) => {
   const v = voice(String(i + 1), b.narration);
-  const frames = Math.max(Math.ceil((b.minSeconds ?? 1.6) * FPS), v.audioFrames + Math.ceil(PAD * FPS));
+  let frames = Math.max(Math.ceil((b.minSeconds ?? 1.6) * FPS), v.audioFrames + Math.ceil(PAD * FPS));
+  // Citas: nunca más de 3 s en pantalla (un silencio largo corta el ritmo). La narración debe entrar.
+  if (b.kind === "quote") {
+    const max = Math.ceil((b.maxSeconds ?? QUOTE_MAX_S) * FPS);
+    if (v.audioFrames > max + 3) throw new Error(`Beat ${i + 1} (cita): la narración dura ${(v.audioFrames / FPS).toFixed(1)} s y el máximo es ${max / FPS} s. Acortala.`);
+    frames = Math.min(frames, Math.max(max, v.audioFrames));
+  }
   const t = { ...b, ...v, from: cursor, frames };
   cursor += frames;
   return t;
@@ -56,6 +68,25 @@ const backgroundFrames = story.background ? Math.floor(dur(path.join(root, "publ
 const inputProps = { story, beats, totalFrames: cursor, backgroundFrames, lang: "es" };
 writeFileSync(path.join(root, "out-props.json"), JSON.stringify(inputProps, null, 2));
 console.log(`Duración: ${(cursor / FPS).toFixed(1)} s · ${beats.length} beats · promedio ${(cursor / FPS / beats.length).toFixed(1)} s/beat`);
+
+// Texto para publicar en TikTok (out/<slug>-tiktok.txt): el de la story + fuentes + aviso de voz sintética.
+const t = JSON.parse(readFileSync(path.join(root, "src", "i18n.json"), "utf8")).es;
+const pub = story.publish?.tiktok;
+if (pub) {
+  const lines = [
+    ...(story.draft ? [t.pub_borrador, ""] : []),
+    pub.text, "",
+    `${t.pub_fuentes}: ${pub.sources}`,
+    t.pub_voz,
+    ...(process.env.VOICE_CREDIT === "0" ? [] : [t.pub_voz_proveedor]),
+    "",
+    pub.hashtags.map((h) => `#${h}`).join(" "),
+  ];
+  const text = lines.join("\n");
+  if (text.length > 4000) throw new Error(`El texto de TikTok tiene ${text.length} caracteres (máximo 4000)`);
+  writeFileSync(`${outBase}-tiktok.txt`, text + "\n");
+  console.log(`Texto TikTok: ${outBase}-tiktok.txt (${text.length} caracteres)`);
+}
 
 const serveUrl = await bundle({ entryPoint: path.join(root, "src", "index.ts"), publicDir: path.join(root, "public") });
 const browserExecutable = process.env.CHROME_PATH ?? null;
