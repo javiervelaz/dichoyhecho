@@ -26,7 +26,7 @@ from bisect import bisect_left, bisect_right
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 
 import asyncpg
 
@@ -36,6 +36,10 @@ VALUE_LABEL = {
     "ausente": "ausente", "sin_votar": "sin votar", "presidente": "presidía",
 }
 EXCERPT = 320
+# Votó / Votó: dos votos del mismo expediente con al menos una semana de diferencia (una sesión que pasa
+# la medianoche no cuenta) y solo de quienes votaron en el período actual (desde el 10/12/2023).
+MIN_DAYS_APART = 7
+CURRENT_SINCE = date(2023, 12, 10)
 
 # --- lectura del texto -------------------------------------------------------------------------
 
@@ -51,11 +55,16 @@ RECT_RE = re.compile(
     re.IGNORECASE,
 )
 STANCE_RE = re.compile(
-    r"(?<![\w])(no\s+)?(?:vamos a|voy a|va a|van a)\s+(?:votar|acompañar)\b[^.;:]{0,50}"
-    r"|(?<![\w])(no\s+)?votar(?:emos|é|á|án)\b[^.;:]{0,50}"
-    r"|nuestro voto\s+(?:va a ser|será|es)\s+[^.;:]{0,30}",
+    # Solo primera persona (yo / nuestro bloque): "van a votar" suele hablar de otros.
+    r"(?<![\w])(no\s+)?(?:vamos a|voy a|nuestro bloque va a|nuestro interbloque va a)\s+(?:votar|acompañar)\b[^.;:?]{0,50}"
+    r"|(?<![\w])(no\s+)?(?:votaremos|votaré)\b[^.;:?]{0,50}"
+    r"|nuestro voto\s+(?:va a ser|será|es)\s+[^.;:?]{0,30}",
     re.IGNORECASE,
 )
+# "acompañar" cuenta como voto solo si lo que se acompaña es el proyecto (no "una idea", "a los jubilados")
+ACOMPANAR_OBJ = re.compile(
+    r"acompañar\s*(?:,|$|en general|en particular|(?:el|este|esta|la|los)\s+(?:proyecto|dictamen|ley|presupuesto|"
+    r"iniciativa|propuesta|moci[oó]n|art[ií]culo|cap[ií]tulo))", re.IGNORECASE)
 
 
 def clean(text: str) -> str:
@@ -111,10 +120,16 @@ def stated_value(text: str) -> tuple[str, str] | None:
     for m in STANCE_RE.finditer(t):
         span = m.group(0)
         negated = bool(m.group(1) or m.group(2))
-        v = _value_in(span)
-        if v is None and re.search(r"acompañ", span, re.IGNORECASE):
+        if re.search(r"acompañ", span, re.IGNORECASE) and not re.search(r"votar", span, re.IGNORECASE):
+            if not ACOMPANAR_OBJ.search(span):
+                continue
             v = "afirmativo"
+        else:
+            v = _value_in(span)
         if v is None:
+            continue
+        # "…a favor, pero…": el anuncio tiene condiciones; no se usa como contraste
+        if re.search(r"\bpero\b", span, re.IGNORECASE):
             continue
         if negated and v == "afirmativo":
             v = "negativo"
@@ -306,7 +321,7 @@ def detect_vote_changes(rows: Iterable[dict], names: dict[int, str]) -> list[Can
         rs.sort(key=lambda r: r["voted_at"])
         firm = [r for r in rs if r["value"] in ("afirmativo", "negativo")]
         flip = next(((a, b) for a in firm for b in firm
-                     if b["voted_at"].date() > a["voted_at"].date() and a["value"] != b["value"]), None)
+                     if (b["voted_at"] - a["voted_at"]).days >= MIN_DAYS_APART and a["value"] != b["value"]), None)
         if not flip:
             continue
         a, b = flip
@@ -338,7 +353,6 @@ ON CONFLICT (fingerprint) DO UPDATE SET
   missing_actas = EXCLUDED.missing_actas, updated_at = now(),
   status = CASE WHEN case_candidates.status IN ('nuevo', 'falta_datos') THEN EXCLUDED.status
                 ELSE case_candidates.status END
-RETURNING (xmax = 0) AS inserted
 """
 
 
@@ -388,22 +402,24 @@ async def detect_cases(conn: asyncpg.Connection) -> dict[str, object]:
                v.hcdn_acta_id AS acta, v.voted_at, v.description, vr.value::text AS value, vr.bloc
         FROM vote_records vr JOIN votes v ON v.id = vr.vote_id
         JOIN vote_bills vb ON vb.vote_id = v.id JOIN bills b ON b.id = vb.bill_id
-        WHERE vr.person_id IS NOT NULL""")]
+        WHERE vr.person_id IS NOT NULL
+          AND vr.person_id IN (SELECT vr2.person_id FROM vote_records vr2 JOIN votes v2 ON v2.id = vr2.vote_id
+                               WHERE v2.voted_at >= $1)""", CURRENT_SINCE)]
 
     cands = detect_from_speeches(sessions, speeches, records, names) + detect_vote_changes(rows, names)
-    new = 0
     async with conn.transaction():
-        for c in cands:
-            inserted = await conn.fetchval(
-                UPSERT, c.kind, c.fingerprint, c.person_id, c.title, c.detail, c.score,
-                json.dumps(c.evidence, ensure_ascii=False, default=str), c.status, c.missing_actas)
-            new += bool(inserted)
+        before = await conn.fetchval("SELECT count(*) FROM case_candidates")
+        await conn.executemany(UPSERT, [
+            (c.kind, c.fingerprint, c.person_id, c.title, c.detail, c.score,
+             json.dumps(c.evidence, ensure_ascii=False, default=str), c.status, c.missing_actas)
+            for c in cands])
         # Pistas sin revisar que ya no salen (p. ej. se cargó el CSV y el acta sí refleja el voto): fuera.
         stale = await conn.fetchval(
             """WITH d AS (DELETE FROM case_candidates
                           WHERE status IN ('nuevo', 'falta_datos') AND NOT (fingerprint = ANY($1::text[]))
                           RETURNING 1)
                SELECT count(*) FROM d""", [c.fingerprint for c in cands])
+        new = await conn.fetchval("SELECT count(*) FROM case_candidates") - before + stale
     by_kind: dict[str, int] = defaultdict(int)
     for c in cands:
         by_kind[c.kind if c.status == "nuevo" else f"{c.kind} (falta_datos)"] += 1

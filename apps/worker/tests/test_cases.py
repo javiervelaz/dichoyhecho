@@ -41,6 +41,10 @@ def test_stance():
     # el último anuncio manda
     assert stated_value("Íbamos a acompañar. Pero ahora vamos a votar en contra.")[0] == "negativo"
     assert stated_value("Este proyecto es importante para las provincias.") is None
+    # casos reales que daban falsos positivos
+    assert stated_value("¿Cuántos diputados van a votar a favor del Súper RIGI?") is None
+    assert stated_value("Vamos a acompañar esta idea porque creemos que el cupo es bajo.") is None
+    assert stated_value("Vamos a acompañar claramente lo que está hoy en el presupuesto, pero no el resto.") is None
 
 
 T = lambda h: datetime(2026, 11, 27, h, tzinfo=UTC)
