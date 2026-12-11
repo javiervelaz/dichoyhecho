@@ -213,3 +213,23 @@ export async function acceptQuote(form: FormData): Promise<void> {
 export async function discardQuote(form: FormData): Promise<void> {
   await reviewQuote(form, "rechazado");
 }
+
+/** Cola de casos: elegir (pasa a producción), descartar con motivo o volver a la cola. */
+export async function reviewCase(form: FormData): Promise<void> {
+  const to = String(form.get("to"));
+  const from = String(form.get("from") ?? "nuevo");
+  if (!["elegido", "descartado", "nuevo", "usado"].includes(to)) throw new Error("Estado inválido");
+  const user = await currentUser();
+  const id = intField(form, "id");
+  const note = String(form.get("note") ?? "").trim() || null;
+  if (to === "descartado" && !note) {
+    redirect(`/?tab=casos&status=${from}&error=${encodeURIComponent("Para descartar, escribí el motivo.")}`);
+  }
+  const slug = String(form.get("story_slug") ?? "").trim() || null;
+  await sql`
+    UPDATE case_candidates SET status = ${to}, note = COALESCE(${note}, note),
+      story_slug = COALESCE(${slug}, story_slug), reviewed_by = ${user}, reviewed_at = now()
+    WHERE id = ${id}`;
+  revalidatePath("/");
+  redirect(`/?tab=casos&status=${from}`);
+}
