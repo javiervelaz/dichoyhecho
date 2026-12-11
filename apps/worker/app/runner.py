@@ -11,6 +11,7 @@ from pathlib import Path
 import asyncpg
 
 from .config import load_settings
+from .detect.cases import detect_cases
 from .http import PermanentFetchError, PoliteClient
 from .ingest import actas, listado, taquigrafia
 from .ingest.votes import ingest_ckan_history, ingest_csv_history, probe_official
@@ -88,7 +89,12 @@ async def handle_import_votos(conn, http, payload):
     return await listado.import_votos(conn, Path(settings.data_dir) / "import" / "actas")
 
 
+async def handle_detect_cases(conn, http, payload):
+    return await detect_cases(conn)
+
+
 HANDLERS = {
+    "detect_cases": handle_detect_cases,
     "import_listado": handle_import_listado,
     "import_votos": handle_import_votos,
     "probe_actas": handle_probe_actas,

@@ -1,0 +1,420 @@
+"""Detectores de casos para la serie "Dijo / Votó" (línea editorial del 9/12/2026).
+
+Cruzan dos documentos oficiales sobre la misma persona y dejan candidatos en `case_candidates`:
+
+1. dijo_voto     anunció en el recinto cómo iba a votar y el acta registra otra cosa.
+2. dijo_no_voto  habló en el debate y en la votación siguiente figura ausente o se abstuvo.
+3. voto_voto     votó el mismo expediente a favor y en contra en fechas distintas.
+4. cambio_banca  lo mismo, pero con bloques distintos en cada votación.
+5. acta_recinto  rectificó su voto en voz alta y el acta no lo refleja.
+
+Cómo se ata un discurso a una votación: la versión taquigráfica no tiene hora, pero el secretario
+lee cada resultado ("Se han registrado 137 votos afirmativos, 111 negativos"). Ese total se busca
+entre las actas de la misma reunión que tienen votos individuales cargados. Si no está, el caso
+queda en `falta_datos` con las actas posibles, para saber qué CSV subir.
+
+Todo es SQL + expresiones regulares: sin IA y sin costo. Un candidato es una pista, no un hecho:
+siempre pasa por revisión humana en el panel (reglas 5 y 11).
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import unicodedata
+from bisect import bisect_left, bisect_right
+from collections import defaultdict
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+from datetime import datetime
+
+import asyncpg
+
+ACTA_URL = "https://votaciones.hcdn.gob.ar/votacion/{}"
+VALUE_LABEL = {
+    "afirmativo": "a favor", "negativo": "en contra", "abstencion": "abstención",
+    "ausente": "ausente", "sin_votar": "sin votar", "presidente": "presidía",
+}
+EXCERPT = 320
+
+# --- lectura del texto -------------------------------------------------------------------------
+
+RESULT_RE = re.compile(
+    r"se han registrado\s+(\d+)\s+votos?\s+afirmativos?"
+    r"(?:\s*,?\s*(?:y\s+)?(?:(\d+)|ning[uú]n\w*)\s+(?:votos?\s+)?negativos?)?",
+    re.IGNORECASE,
+)
+RECT_RE = re.compile(
+    r"(?:rectific\w*|corregir|correcci[oó]n)\b[^.]{0,50}\bvoto"
+    r"|\bmi voto (?:es|era|fue|ser[ií]a)\b"
+    r"|\bpor error,?\s+vot[eé]",
+    re.IGNORECASE,
+)
+STANCE_RE = re.compile(
+    r"(?<![\w])(no\s+)?(?:vamos a|voy a|va a|van a)\s+(?:votar|acompañar)\b[^.;:]{0,50}"
+    r"|(?<![\w])(no\s+)?votar(?:emos|é|á|án)\b[^.;:]{0,50}"
+    r"|nuestro voto\s+(?:va a ser|será|es)\s+[^.;:]{0,30}",
+    re.IGNORECASE,
+)
+
+
+def clean(text: str) -> str:
+    return re.sub(r"\s+", " ", text or "").strip()
+
+
+def fold(text: str) -> str:
+    """Minúsculas y sin tildes, para comparar bloques y frases."""
+    return "".join(c for c in unicodedata.normalize("NFD", text.lower()) if not unicodedata.combining(c))
+
+
+def parse_result(text: str) -> tuple[int, int | None] | None:
+    """Total leído por Secretaría: (afirmativos, negativos). Negativos None si no se leyó."""
+    m = RESULT_RE.search(clean(text))
+    if not m:
+        return None
+    neg = m.group(2)
+    if neg is None and re.search(r"ning[uú]n\w*\s+(?:votos?\s+)?negativ", m.group(0), re.IGNORECASE):
+        return int(m.group(1)), 0
+    return int(m.group(1)), int(neg) if neg is not None else None
+
+
+def _value_in(span: str) -> str | None:
+    s = fold(span)
+    if re.search(r"\bno (?:positiv|afirmativ)", s):
+        return "negativo"
+    if "abstenc" in s or "abstener" in s:
+        return "abstencion"
+    if re.search(r"negativ|en contra|rechaz", s):
+        return "negativo"
+    if re.search(r"afirmativ|positiv|a favor|aprobar|acompan", s):
+        return "afirmativo"
+    return None
+
+
+def rectified_value(text: str) -> str | None:
+    """Voto que la persona dice que emitió al rectificar. None si no es una rectificación."""
+    f = fold(clean(text))
+    start = RECT_RE.search(f)
+    if not start:
+        return None
+    # "por error, voté a favor" → su voto era en contra (y al revés)
+    m = re.search(r"por error,?\s+vote\s+(a favor|en contra|afirmativ\w*|negativ\w*)", f)
+    if m:
+        return {"afirmativo": "negativo", "negativo": "afirmativo"}.get(_value_in(m.group(1)) or "")
+    return _value_in(f[start.start():start.start() + 160])
+
+
+def stated_value(text: str) -> tuple[str, str] | None:
+    """Anuncio de voto en un discurso: (valor, frase). Toma el último anuncio del texto."""
+    t = clean(text)
+    found = None
+    for m in STANCE_RE.finditer(t):
+        span = m.group(0)
+        negated = bool(m.group(1) or m.group(2))
+        v = _value_in(span)
+        if v is None and re.search(r"acompañ", span, re.IGNORECASE):
+            v = "afirmativo"
+        if v is None:
+            continue
+        if negated and v == "afirmativo":
+            v = "negativo"
+        elif negated and v == "negativo":
+            continue  # "no vamos a votar en contra": ambiguo, no se usa
+        found = (v, span.strip())
+    return found
+
+
+# --- datos -------------------------------------------------------------------------------------
+
+@dataclass
+class Vote:
+    id: int
+    acta: int
+    voted_at: datetime
+    description: str
+    af: int | None = None
+    neg: int | None = None
+    has_records: bool = False
+
+
+@dataclass
+class Session:
+    key: str                                   # p144-r11
+    source_id: int
+    url: str | None
+    votes: list[Vote] = field(default_factory=list)                  # por hora
+    results: list[tuple[int, int, int | None]] = field(default_factory=list)  # (seq, af, neg)
+    anchors: dict[int, Vote | None] = field(default_factory=dict)    # seq del resultado → acta
+
+
+def session_key(external_id: str) -> tuple[int, int] | None:
+    m = re.fullmatch(r"p(\d+)-r(\d+)", external_id)
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def anchor_results(s: Session) -> None:
+    """Ata cada resultado leído a un acta con votos cargados (mismo total; si se repite, por orden)."""
+    seen: dict[tuple[int, int | None], int] = defaultdict(int)
+    for seq, af, neg in s.results:
+        k = (af, neg)
+        n = seen[k]
+        seen[k] += 1
+        matches = [v for v in s.votes if v.has_records and v.af == af and (neg is None or v.neg == neg)]
+        s.anchors[seq] = matches[n] if n < len(matches) else None
+
+
+def possible_actas(s: Session, seq: int) -> list[int]:
+    """Actas sin CSV que pueden corresponder a un resultado no atado, acotadas por los atados vecinos."""
+    seqs = [r[0] for r in s.results]
+    i = seqs.index(seq)
+    lo = next((s.anchors[q] for q in reversed(seqs[:i]) if s.anchors.get(q)), None)
+    hi = next((s.anchors[q] for q in seqs[i + 1:] if s.anchors.get(q)), None)
+    return [v.acta for v in s.votes if not v.has_records
+            and (lo is None or v.voted_at > lo.voted_at) and (hi is None or v.voted_at < hi.voted_at)]
+
+
+def result_before(s: Session, seq: int) -> int | None:
+    seqs = [r[0] for r in s.results]
+    i = bisect_left(seqs, seq)
+    return seqs[i - 1] if i else None
+
+
+def result_after(s: Session, seq: int) -> int | None:
+    seqs = [r[0] for r in s.results]
+    i = bisect_right(seqs, seq)
+    return seqs[i] if i < len(seqs) else None
+
+
+@dataclass
+class Candidate:
+    kind: str
+    fingerprint: str
+    person_id: int
+    title: str
+    detail: str
+    score: float
+    evidence: dict
+    status: str = "nuevo"
+    missing_actas: list[int] = field(default_factory=list)
+
+
+def acta_ev(v: Vote, rec: dict | None) -> dict:
+    return {"acta": v.acta, "vote_id": v.id, "fecha": v.voted_at.date().isoformat(),
+            "descripcion": v.description, "valor": rec["value"] if rec else None,
+            "bloque": rec["bloc"] if rec else None, "url": ACTA_URL.format(v.acta)}
+
+
+def speech_ev(sp: dict, s: Session) -> dict:
+    return {"speech_id": sp["id"], "sesion": s.key, "pagina": sp["page"],
+            "orador": sp["speaker_label"], "vinculo": sp["link_status"],
+            "texto": clean(sp["text"])[:EXCERPT], "url": s.url}
+
+
+# --- detectores --------------------------------------------------------------------------------
+
+def detect_from_speeches(sessions: dict[int, Session], speeches: Iterable[dict],
+                         records: dict[tuple[int, int], dict], names: dict[int, str]) -> list[Candidate]:
+    out: list[Candidate] = []
+    debated: dict[tuple[int, int], dict] = {}   # (source, persona) → primer discurso sustantivo
+    for sp in speeches:
+        s = sessions.get(sp["source_id"])
+        pid = sp["person_id"]
+        if not s or not pid or "presiden" in fold(sp["speaker_label"] or ""):
+            continue
+        name = names.get(pid, sp["speaker_label"])
+        text = clean(sp["text"])
+        bonus = 0.1 if sp["link_status"] == "verificado" else 0.0
+
+        # 5. Acta / Recinto
+        said = rectified_value(text) if len(text) < 400 else None
+        if said:
+            # "rectifico / corrijo / por error": se refiere a la votación que acaba de cerrar.
+            # "mi voto es…" sin eso suele ser un voto a viva voz (falla la máquina): va a la siguiente.
+            fixing = re.search(r"rectific|corregir|correcci|por error", fold(text))
+            rseq = result_before(s, sp["seq"]) if fixing else result_after(s, sp["seq"])
+            if rseq is None:
+                continue
+            v = s.anchors.get(rseq)
+            af, neg = next((a, n) for q, a, n in s.results if q == rseq)
+            fp = f"acta_recinto:{pid}:{sp['id']}"
+            if v is None:
+                out.append(Candidate(
+                    "acta_recinto", fp, pid, f"{name} dijo en el recinto que su voto era {VALUE_LABEL[said]}",
+                    f"Resultado leído: {af} a {neg if neg is not None else '?'}. Falta el CSV del acta "
+                    "para saber qué registró.", 0.5 + bonus,
+                    {"speeches": [speech_ev(sp, s)], "anunciado": {"afirmativos": af, "negativos": neg}},
+                    status="falta_datos", missing_actas=possible_actas(s, rseq)))
+                continue
+            rec = records.get((v.id, pid))
+            if rec and rec["value"] != said:
+                out.append(Candidate(
+                    "acta_recinto", fp, pid,
+                    f"{name}: el acta dice {VALUE_LABEL[rec['value']]}, en el recinto dijo {VALUE_LABEL[said]}",
+                    f"Acta {v.acta} ({v.description[:90]}).", 0.9 + bonus,
+                    {"actas": [acta_ev(v, rec)], "speeches": [speech_ev(sp, s)],
+                     "anunciado": {"afirmativos": af, "negativos": neg}}))
+            continue
+
+        if len(text) < 200:
+            continue
+        debated.setdefault((sp["source_id"], pid), sp)
+
+        # 1. Dijo / Votó
+        st = stated_value(text)
+        if st:
+            rseq = result_after(s, sp["seq"])
+            v = s.anchors.get(rseq) if rseq is not None else None
+            rec = records.get((v.id, pid)) if v else None
+            if rec and rec["value"] in ("afirmativo", "negativo", "abstencion") and rec["value"] != st[0]:
+                out.append(Candidate(
+                    "dijo_voto", f"dijo_voto:{pid}:{sp['id']}", pid,
+                    f"{name}: anunció {VALUE_LABEL[st[0]]} y votó {VALUE_LABEL[rec['value']]}",
+                    f"Frase: \"{st[1]}\". Acta {v.acta} ({v.description[:90]}). Revisar si el anuncio "
+                    "se refería a esta votación o a otra parte del proyecto.", 0.7 + bonus,
+                    {"actas": [acta_ev(v, rec)], "speeches": [speech_ev(sp, s)], "frase": st[1]}))
+
+    # 2. Dijo / No votó
+    for (source_id, pid), sp in debated.items():
+        s = sessions[source_id]
+        rseq = result_after(s, sp["seq"])
+        v = s.anchors.get(rseq) if rseq is not None else None
+        rec = records.get((v.id, pid)) if v else None
+        if not rec or rec["value"] not in ("ausente", "sin_votar", "abstencion"):
+            continue
+        st = stated_value(sp["text"])
+        if rec["value"] == "abstencion" and st and st[0] == "abstencion":
+            continue  # anunció que se abstenía: no hay contraste
+        name = names.get(pid, sp["speaker_label"])
+        out.append(Candidate(
+            "dijo_no_voto", f"dijo_no_voto:{pid}:{v.id}", pid,
+            f"{name}: habló en el debate y figura {VALUE_LABEL[rec['value']]} en la votación",
+            f"Acta {v.acta} ({v.description[:90]}). Incluir su argumento si explicó la ausencia o la abstención.",
+            (0.8 if rec["value"] != "abstencion" else 0.5) + (0.1 if sp["link_status"] == "verificado" else 0),
+            {"actas": [acta_ev(v, rec)], "speeches": [speech_ev(sp, s)]}))
+    return out
+
+
+def detect_vote_changes(rows: Iterable[dict], names: dict[int, str]) -> list[Candidate]:
+    """3 y 4. Mismo expediente votado a favor y en contra en fechas distintas."""
+    by: dict[tuple[int, int], list[dict]] = defaultdict(list)
+    bill_title: dict[int, str] = {}
+    for r in rows:
+        by[(r["person_id"], r["bill_id"])].append(r)
+        bill_title[r["bill_id"]] = r["bill_title"] or r["expediente"]
+    out: list[Candidate] = []
+    for (pid, bill), rs in by.items():
+        rs.sort(key=lambda r: r["voted_at"])
+        firm = [r for r in rs if r["value"] in ("afirmativo", "negativo")]
+        flip = next(((a, b) for a in firm for b in firm
+                     if b["voted_at"].date() > a["voted_at"].date() and a["value"] != b["value"]), None)
+        if not flip:
+            continue
+        a, b = flip
+        bloc_change = fold(a["bloc"] or "") != fold(b["bloc"] or "")
+        kind = "cambio_banca" if bloc_change else "voto_voto"
+        name = names.get(pid, str(pid))
+        title = (f"{name}: {VALUE_LABEL[a['value']]} ({a['voted_at']:%Y}, {a['bloc']}) → "
+                 f"{VALUE_LABEL[b['value']]} ({b['voted_at']:%Y}, {b['bloc']})" if bloc_change else
+                 f"{name}: {VALUE_LABEL[a['value']]} en {a['voted_at']:%d/%m/%Y} y "
+                 f"{VALUE_LABEL[b['value']]} en {b['voted_at']:%d/%m/%Y}")
+        out.append(Candidate(
+            kind, f"{kind}:{pid}:{bill}", pid, title,
+            f"Expediente: {bill_title[bill][:120]}. Se muestra el historial completo sobre el expediente.",
+            0.8 if bloc_change else 0.6,
+            {"actas": [{"acta": r["acta"], "vote_id": r["vote_id"], "fecha": r["voted_at"].date().isoformat(),
+                        "descripcion": r["description"], "valor": r["value"], "bloque": r["bloc"],
+                        "url": ACTA_URL.format(r["acta"])} for r in rs],
+             "expediente": rs[0]["expediente"]}))
+    return out
+
+
+# --- orquestación ------------------------------------------------------------------------------
+
+UPSERT = """
+INSERT INTO case_candidates (kind, fingerprint, person_id, title, detail, score, evidence, status, missing_actas)
+VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9)
+ON CONFLICT (fingerprint) DO UPDATE SET
+  title = EXCLUDED.title, detail = EXCLUDED.detail, score = EXCLUDED.score, evidence = EXCLUDED.evidence,
+  missing_actas = EXCLUDED.missing_actas, updated_at = now(),
+  status = CASE WHEN case_candidates.status IN ('nuevo', 'falta_datos') THEN EXCLUDED.status
+                ELSE case_candidates.status END
+RETURNING (xmax = 0) AS inserted
+"""
+
+
+async def load_sessions(conn: asyncpg.Connection) -> dict[int, Session]:
+    sessions: dict[int, Session] = {}
+    keys: dict[tuple[int, int], Session] = {}
+    for r in await conn.fetch("SELECT id, external_id, url FROM sources WHERE external_id ~ '^p\\d+-r\\d+$'"):
+        k = session_key(r["external_id"])
+        s = Session(r["external_id"], r["id"], r["url"])
+        sessions[r["id"]] = s
+        keys[k] = s
+    for r in await conn.fetch("""
+        SELECT v.id, v.hcdn_acta_id, v.period, v.reunion, v.voted_at, v.description,
+               count(*) FILTER (WHERE vr.value = 'afirmativo') AS af,
+               count(*) FILTER (WHERE vr.value = 'negativo') AS neg,
+               count(vr.vote_id) > 0 AS has_records
+        FROM votes v LEFT JOIN vote_records vr ON vr.vote_id = v.id
+        WHERE v.period IS NOT NULL AND v.hcdn_acta_id IS NOT NULL
+        GROUP BY v.id ORDER BY v.voted_at"""):
+        s = keys.get((r["period"], r["reunion"]))
+        if s:
+            s.votes.append(Vote(r["id"], r["hcdn_acta_id"], r["voted_at"], r["description"] or "",
+                                r["af"] if r["has_records"] else None,
+                                r["neg"] if r["has_records"] else None, r["has_records"]))
+    for r in await conn.fetch("""
+        SELECT source_id, seq, text FROM speeches
+        WHERE text ~* 'se han registrado\\s+\\d+\\s+votos?' ORDER BY source_id, seq"""):
+        s = sessions.get(r["source_id"])
+        parsed = parse_result(r["text"])
+        if s and parsed:
+            s.results.append((r["seq"], *parsed))
+    for s in sessions.values():
+        anchor_results(s)
+    return sessions
+
+
+async def detect_cases(conn: asyncpg.Connection) -> dict[str, object]:
+    sessions = await load_sessions(conn)
+    names = {r["id"]: r["full_name"] for r in await conn.fetch("SELECT id, full_name FROM persons")}
+    records = {(r["vote_id"], r["person_id"]): dict(r) for r in await conn.fetch(
+        "SELECT vote_id, person_id, value::text AS value, bloc FROM vote_records WHERE person_id IS NOT NULL")}
+    speeches = [dict(r) for r in await conn.fetch("""
+        SELECT id, source_id, seq, page, person_id, speaker_label, link_status, text
+        FROM speeches WHERE person_id IS NOT NULL ORDER BY source_id, seq""")]
+    rows = [dict(r) for r in await conn.fetch("""
+        SELECT vr.person_id, vb.bill_id, b.expediente, b.title AS bill_title, v.id AS vote_id,
+               v.hcdn_acta_id AS acta, v.voted_at, v.description, vr.value::text AS value, vr.bloc
+        FROM vote_records vr JOIN votes v ON v.id = vr.vote_id
+        JOIN vote_bills vb ON vb.vote_id = v.id JOIN bills b ON b.id = vb.bill_id
+        WHERE vr.person_id IS NOT NULL""")]
+
+    cands = detect_from_speeches(sessions, speeches, records, names) + detect_vote_changes(rows, names)
+    new = 0
+    async with conn.transaction():
+        for c in cands:
+            inserted = await conn.fetchval(
+                UPSERT, c.kind, c.fingerprint, c.person_id, c.title, c.detail, c.score,
+                json.dumps(c.evidence, ensure_ascii=False, default=str), c.status, c.missing_actas)
+            new += bool(inserted)
+        # Pistas sin revisar que ya no salen (p. ej. se cargó el CSV y el acta sí refleja el voto): fuera.
+        stale = await conn.fetchval(
+            """WITH d AS (DELETE FROM case_candidates
+                          WHERE status IN ('nuevo', 'falta_datos') AND NOT (fingerprint = ANY($1::text[]))
+                          RETURNING 1)
+               SELECT count(*) FROM d""", [c.fingerprint for c in cands])
+    by_kind: dict[str, int] = defaultdict(int)
+    for c in cands:
+        by_kind[c.kind if c.status == "nuevo" else f"{c.kind} (falta_datos)"] += 1
+    results = [r for s in sessions.values() for r in s.results]
+    anchored = sum(1 for s in sessions.values() for v in s.anchors.values() if v)
+    gaps: dict[int, int] = defaultdict(int)
+    for c in cands:
+        for a in c.missing_actas:
+            gaps[a] += 1
+    return {
+        "candidatos": len(cands), "nuevos": new, "retirados": stale, "por_tipo": dict(by_kind),
+        "resultados_leidos": len(results), "resultados_atados_a_acta": anchored,
+        "actas_que_faltan": sorted(gaps, key=lambda a: -gaps[a])[:20],
+    }

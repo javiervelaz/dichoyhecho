@@ -1,7 +1,10 @@
 import {
   acceptQuote, addMember, addQuote, assignSpeaker, confirmProposal, discardQuote, markNotDeputy,
-  rejectProposal, removeQuote,
+  rejectProposal, removeQuote, reviewCase,
 } from "./actions";
+import {
+  CASE_KINDS, CASE_STATUSES, caseCounts, caseList, missingActas, type CaseKind, type CaseStatus,
+} from "@/lib/cases";
 import { MAX_QUOTE } from "@/lib/quotes";
 import { topicBySlug } from "@/lib/topics";
 import { listedSurnameKey, speakerSurnameKey } from "@/lib/names";
@@ -20,14 +23,14 @@ function reunion(externalId: string): string {
 
 type Props = {
   searchParams: Promise<{
-    tab?: string; period?: string; error?: string; ok?: string; topic?: string;
+    tab?: string; period?: string; error?: string; ok?: string; topic?: string; status?: string; kind?: string;
   }>;
 };
 
 export default async function Page({ searchParams }: Props) {
   const params = await searchParams;
   const period = PERIOD.test(params.period ?? "") ? params.period! : "p144";
-  const tabs = ["propuestos", "nomina", "citas"] as const;
+  const tabs = ["propuestos", "nomina", "citas", "casos"] as const;
   const tab = tabs.find((t) => t === params.tab) ?? "pendientes";
   const c = await counts(period);
   const total = Object.values(c).reduce((a, b) => a + b, 0);
@@ -54,6 +57,9 @@ export default async function Page({ searchParams }: Props) {
           <a className={tab === "citas" ? "on" : ""} href="/?tab=citas">
             Citas
           </a>
+          <a className={tab === "casos" ? "on" : ""} href="/?tab=casos">
+            Casos
+          </a>
         </nav>
         <p className="rule">
           Un vínculo automático es una propuesta. Solo pasa a verificado cuando alguien lo confirma acá.
@@ -65,6 +71,12 @@ export default async function Page({ searchParams }: Props) {
       {params.ok && <p className="alert ok">Agregado a la nómina: {params.ok}</p>}
       {tab === "nomina" && <Nomina period={period} />}
       {tab === "citas" && <Citas topicSlug={params.topic} />}
+      {tab === "casos" && (
+        <Casos
+          status={CASE_STATUSES.find((x) => x === params.status) ?? "nuevo"}
+          kind={(Object.keys(CASE_KINDS) as CaseKind[]).find((k) => k === params.kind) ?? null}
+        />
+      )}
     </main>
   );
 }
@@ -365,6 +377,126 @@ async function Citas({ topicSlug }: { topicSlug?: string }) {
                 </form>
               </div>
             ))}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+const VALOR: Record<string, string> = {
+  afirmativo: "A favor", negativo: "En contra", abstencion: "Abstención", ausente: "Ausente",
+  sin_votar: "Sin votar", presidente: "Preside",
+};
+const STATUS_LABEL: Record<CaseStatus, string> = {
+  nuevo: "Nuevos", falta_datos: "Falta CSV", elegido: "Elegidos", descartado: "Descartados", usado: "Usados",
+};
+
+async function Casos({ status, kind }: { status: CaseStatus; kind: CaseKind | null }) {
+  const [c, rows, gaps] = await Promise.all([caseCounts(), caseList(status, kind), missingActas()]);
+  const q = (st: CaseStatus, k: CaseKind | null) => `/?tab=casos&status=${st}${k ? `&kind=${k}` : ""}`;
+  return (
+    <>
+      <p className="rule">
+        Un caso es una pista, no un hecho: el detector cruza la versión taquigráfica con el acta. Antes de
+        elegirlo, abrí el acta y la página. Si todos votaron lo que dijeron, no hay video (línea editorial).
+      </p>
+      <nav className="sub">
+        {CASE_STATUSES.map((st) => (
+          <a key={st} className={st === status ? "on" : ""} href={q(st, kind)}>
+            {STATUS_LABEL[st]} ({c[st] ?? 0})
+          </a>
+        ))}
+      </nav>
+      <nav className="sub">
+        <a className={!kind ? "on" : ""} href={q(status, null)}>Todos</a>
+        {(Object.entries(CASE_KINDS) as [CaseKind, string][]).map(([k, label]) => (
+          <a key={k} className={k === kind ? "on" : ""} href={q(status, k)}>{label}</a>
+        ))}
+      </nav>
+      {status === "falta_datos" && gaps.length > 0 && (
+        <section className="howto">
+          <b>Actas que conviene bajar</b> (CSV desde votaciones.hcdn.gob.ar → data/import/actas/votos):{" "}
+          {gaps.map((g) => (
+            <a key={g.acta} className="src" href={`https://votaciones.hcdn.gob.ar/votacion/${g.acta}`}
+              target="_blank" rel="noreferrer"> {g.acta} ({g.n})</a>
+          ))}
+        </section>
+      )}
+      {!rows.length && <p className="empty">No hay casos en esta lista. Corré el job detect_cases.</p>}
+      <ul className="cards">
+        {rows.map((r) => (
+          <li key={r.id} className="card">
+            <div className="head">
+              <b>{r.title}</b>
+              <span>{CASE_KINDS[r.kind]} · {r.bloc ?? "—"} · puntaje {r.score.toFixed(1)}</span>
+            </div>
+            {r.detail && <p className="note">{r.detail}</p>}
+            {r.evidence.actas && r.evidence.actas.length > 0 && (
+              <table>
+                <tbody>
+                  {r.evidence.actas.map((a) => (
+                    <tr key={a.acta}>
+                      <td><a className="src" href={a.url} target="_blank" rel="noreferrer">Acta {a.acta}</a></td>
+                      <td>{a.fecha}</td>
+                      <td className="frag">{a.descripcion}</td>
+                      <td><b>{a.valor ? VALOR[a.valor] ?? a.valor : "—"}</b></td>
+                      <td>{a.bloque ?? ""}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            {(r.evidence.speeches ?? []).map((sp) => (
+              <div key={`${sp.sesion}-${sp.pagina}`} className="sample">
+                <div className="where">
+                  {sp.orador} · {sp.sesion} · pág. {sp.pagina}
+                  {sp.vinculo !== "verificado" && " · orador sin verificar"}
+                </div>
+                <blockquote>{sp.texto}</blockquote>
+                {sp.url && <a className="src" href={sp.url} target="_blank" rel="noreferrer">Versión taquigráfica</a>}
+              </div>
+            ))}
+            {r.missing_actas.length > 0 && (
+              <p className="note">Falta el CSV de alguna de estas actas: {r.missing_actas.join(", ")}</p>
+            )}
+            {r.note && <p className="note">Nota: {r.note} {r.reviewed_by ? `(${r.reviewed_by})` : ""}</p>}
+            <div className="actions">
+              {status !== "elegido" && status !== "usado" && (
+                <form action={reviewCase}>
+                  <input type="hidden" name="id" value={r.id} />
+                  <input type="hidden" name="from" value={status} />
+                  <input type="hidden" name="to" value="elegido" />
+                  <button type="submit">Elegir para un Short</button>
+                </form>
+              )}
+              {status === "elegido" && (
+                <form action={reviewCase} className="row">
+                  <input type="hidden" name="id" value={r.id} />
+                  <input type="hidden" name="from" value={status} />
+                  <input type="hidden" name="to" value="usado" />
+                  <input name="story_slug" placeholder="slug del Short (ej. acta-recinto)" required />
+                  <button type="submit">Marcar usado</button>
+                </form>
+              )}
+              {status !== "descartado" && (
+                <form action={reviewCase} className="row">
+                  <input type="hidden" name="id" value={r.id} />
+                  <input type="hidden" name="from" value={status} />
+                  <input type="hidden" name="to" value="descartado" />
+                  <input name="note" placeholder="Motivo del descarte" />
+                  <button type="submit" className="ghost">Descartar</button>
+                </form>
+              )}
+              {(status === "descartado" || status === "elegido") && (
+                <form action={reviewCase}>
+                  <input type="hidden" name="id" value={r.id} />
+                  <input type="hidden" name="from" value={status} />
+                  <input type="hidden" name="to" value="nuevo" />
+                  <button type="submit" className="ghost">Volver a la cola</button>
+                </form>
+              )}
+            </div>
           </li>
         ))}
       </ul>

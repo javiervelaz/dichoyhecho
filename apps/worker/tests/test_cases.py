@@ -1,0 +1,104 @@
+from datetime import UTC, datetime
+
+from app.detect.cases import (
+    Session,
+    Vote,
+    anchor_results,
+    detect_from_speeches,
+    detect_vote_changes,
+    parse_result,
+    possible_actas,
+    rectified_value,
+    stated_value,
+)
+
+
+def test_parse_result():
+    assert parse_result("Se han registrado 137 votos afirmativos, 111 negativos, tres abstenciones.") == (137, 111)
+    assert parse_result("Se han registrado 138 votos afirmativos, 109 negativos y 4 abstenciones.") == (138, 109)
+    assert parse_result("Se han registrado 238 votos afirmativos y ningún voto negativo.") == (238, 0)
+    assert parse_result("Se han registrado 249 votos afirmativos.") == (249, None)
+    assert parse_result("Tiene la palabra el señor diputado") is None
+
+
+def test_rectifications_reales():
+    assert rectified_value("Señor presidente: quiero corregir el sentido de mi voto: es negativo.") == "negativo"
+    assert rectified_value("Para rectificar mi voto, era negativo.") == "negativo"
+    assert rectified_value("Quiero rectificar mi voto, que es negativo.") == "negativo"
+    assert rectified_value("Señor presidente: por error, voté a favor. Solicito que se corrija por auditoría.") == "negativo"
+    assert rectified_value("Tuve un problema con la huella. Mi voto es negativo.") == "negativo"
+    assert rectified_value("La máquina no quiere que salga, pero mi voto es afirmativo.") == "afirmativo"
+    assert rectified_value("Mi voto es no positivo.") == "negativo"
+    assert rectified_value("Señor presidente: pido la palabra para una aclaración.") is None
+
+
+def test_stance():
+    assert stated_value("Por eso, señor presidente, vamos a votar en contra de este presupuesto.")[0] == "negativo"
+    assert stated_value("Desde nuestro bloque vamos a acompañar el proyecto en general.")[0] == "afirmativo"
+    assert stated_value("No vamos a acompañar este dictamen.")[0] == "negativo"
+    assert stated_value("Nuestro voto será la abstención.")[0] == "abstencion"
+    assert stated_value("Votaremos afirmativamente.")[0] == "afirmativo"
+    # el último anuncio manda
+    assert stated_value("Íbamos a acompañar. Pero ahora vamos a votar en contra.")[0] == "negativo"
+    assert stated_value("Este proyecto es importante para las provincias.") is None
+
+
+T = lambda h: datetime(2026, 11, 27, h, tzinfo=UTC)
+
+
+def _session():
+    s = Session("p144-r11", 1, "https://example")
+    s.votes = [Vote(10, 6068, T(6), "PRESUPUESTO EN GRAL", 137, 111, True),
+               Vote(11, 6069, T(7), "CAP I"),
+               Vote(12, 6072, T(8), "CAP II", 138, 109, True)]
+    s.results = [(100, 137, 111), (150, 140, 111), (200, 138, 109)]
+    anchor_results(s)
+    return s
+
+
+def test_anchor_y_actas_posibles():
+    s = _session()
+    assert s.anchors[100].acta == 6068 and s.anchors[200].acta == 6072 and s.anchors[150] is None
+    assert possible_actas(s, 150) == [6069]
+
+
+def _speech(i, seq, pid, text, label="Sr. X"):
+    return {"id": i, "source_id": 1, "seq": seq, "page": 300, "person_id": pid, "speaker_label": label,
+            "link_status": "verificado", "text": text}
+
+
+def test_detectores_sobre_sesion():
+    s = _session()
+    records = {(10, 1): {"value": "afirmativo", "bloc": "UxP"}, (12, 2): {"value": "afirmativo", "bloc": "LLA"},
+               (10, 3): {"value": "ausente", "bloc": "UxP"}, (10, 4): {"value": "afirmativo", "bloc": "PRO"}}
+    names = {1: "CISNEROS", 2: "CHICONI", 3: "PEREZ", 4: "GOMEZ"}
+    largo = "Señor presidente: " + "este presupuesto recorta fondos. " * 10
+    speeches = [
+        _speech(1, 101, 1, "Quiero corregir el sentido de mi voto: es negativo."),
+        _speech(2, 201, 2, "Para rectificar mi voto, era negativo."),
+        _speech(3, 151, 1, "Quiero rectificar mi voto: es negativo."),  # resultado sin acta cargada
+        _speech(7, 190, 4, "Falla la huella. Mi voto es negativo."),     # a viva voz: va a la votación siguiente
+        _speech(4, 50, 3, largo),                                         # habló y estuvo ausente
+        _speech(5, 60, 4, largo + " Por eso vamos a votar en contra."),   # anunció en contra, votó a favor
+        _speech(6, 70, 5, "Presidencia", label="Sr. Presidente (Menem)"),
+    ]
+    out = {(c.kind, c.person_id): c for c in detect_from_speeches({1: s}, speeches, records, names)}
+    assert out[("acta_recinto", 1)].status in ("nuevo", "falta_datos")
+    assert out[("acta_recinto", 2)].status == "nuevo"
+    assert ("dijo_no_voto", 3) in out
+    assert ("acta_recinto", 4) not in out  # GOMEZ no tiene voto cargado en 6072: no hay contraste
+    assert out[("dijo_voto", 4)].title.startswith("GOMEZ: anunció en contra y votó a favor")
+    falta = [c for c in out.values() if c.status == "falta_datos"]
+    assert falta and falta[0].missing_actas == [6069]
+
+
+def test_cambio_de_voto_y_de_banca():
+    def r(pid, vid, y, val, bloc):
+        return {"person_id": pid, "bill_id": 9, "expediente": "1-PE-2024", "bill_title": "Universidades",
+                "vote_id": vid, "acta": vid, "voted_at": datetime(y, 8, 1, tzinfo=UTC),
+                "description": "x", "value": val, "bloc": bloc}
+    rows = [r(1, 1, 2024, "negativo", "PRO"), r(1, 2, 2026, "afirmativo", "Provincias Unidas"),
+            r(2, 1, 2024, "afirmativo", "UxP"), r(2, 2, 2026, "negativo", "UxP"),
+            r(3, 1, 2024, "afirmativo", "UxP"), r(3, 2, 2026, "afirmativo", "UxP")]
+    kinds = {c.person_id: c.kind for c in detect_vote_changes(rows, {})}
+    assert kinds == {1: "cambio_banca", 2: "voto_voto"}

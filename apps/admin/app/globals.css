@@ -45,3 +45,6 @@ tr.short td { background: #f9eeda; }
 textarea { flex: 1; padding: 6px; font: inherit; border: 1px solid var(--line); border-radius: 4px; }
 details summary { cursor: pointer; color: var(--accent); font-size: 13px; }
 .speech { white-space: pre-wrap; font-size: 14px; max-height: 320px; overflow: auto; background: #faf9f6; padding: 8px; border-radius: 4px; }
+nav.sub { margin-top: 10px; flex-wrap: wrap; }
+nav.sub a { font-size: 13px; padding: 4px 10px; }
+.row input { flex: 1; padding: 6px; border: 1px solid var(--line); border-radius: 4px; }
