@@ -1,16 +1,16 @@
 {
   "story": {
-    "slug": "dijo-voto-universidades",
+    "slug": "cambio-de-banca",
     "draft": false,
     "series": "Dijo / Votó",
-    "question": "¿Cómo votaron los fondos para universidades dos diputados que los defendieron en el recinto?",
+    "question": "¿Cambiaron su voto sobre fondos universitarios los diputados que cambiaron de bloque?",
     "background": "media/recinto-hcdn.mp4",
     "backgroundCredit": "Imagen: HCDN",
     "thumbnail": {
       "kicker": "Dijo / Votó",
-      "big": "UNIVERSIDAD",
-      "stamp": "¿Y EL VOTO?",
-      "line": "Los dos la defendieron en el recinto"
+      "big": "NO ⇄ SÍ",
+      "stamp": "OTRO BLOQUE",
+      "line": "Cambiaron de banca. ¿Y de voto?"
     },
     "votesKey": [
       {
@@ -37,117 +37,126 @@
     "beats": [
       {
         "kind": "headline",
-        "kicker": "Universidades",
-        "text": "Los dos **defendieron la universidad** en el recinto.",
-        "narration": "Los dos defendieron la universidad en el recinto. Ahora mirá cómo votaron.",
-        "source": "Versión taquigráfica, 11ª reunión (26/11/2026)",
-        "minSeconds": 3
-      },
-      {
-        "kind": "quote",
-        "claimId": 20,
-        "page": 139,
-        "person": "Álvaro Martínez",
-        "bloc": "La Libertad Avanza",
-        "quote": "nosotros defendemos la universidad pública.",
-        "narration": "Álvaro Martínez, La Libertad Avanza.",
-        "source": "11ª reunión (26/11/2026), pág. 139",
-        "maxSeconds": 3
-      },
-      {
-        "kind": "record",
-        "person": "Álvaro Martínez",
-        "bloc": "La Libertad Avanza",
-        "votes": [
-          {
-            "acta": 5306,
-            "value": "negativo"
-          },
-          {
-            "acta": 5702,
-            "value": "negativo"
-          },
-          {
-            "acta": 5766,
-            "value": "negativo"
-          },
-          {
-            "acta": 6072,
-            "value": "negativo"
-          }
-        ],
-        "summary": "4 votaciones · **4 en contra**",
-        "narration": "Votó en contra de la ley universitaria en 2024 y en 2025, en contra de insistir después del veto, y en contra de los once billones.",
-        "source": "Actas 5306, 5702, 5766 y 6072 (votaciones.hcdn.gob.ar)"
+        "kicker": "Universidades 2024–2026",
+        "text": "Cambiaron de bloque. **Y cambiaron de voto.**",
+        "narration": "Cambiaron de bloque. Y cambiaron de voto.",
+        "source": "Actas 5306, 5702, 5766 y 6072 (votaciones.hcdn.gob.ar)",
+        "minSeconds": 2.6
       },
       {
         "kind": "headline",
-        "kicker": "Su argumento",
-        "text": "Que esos 7,3 billones no se manejen **“sin saber a dónde van a ir”**.",
-        "narration": "Su argumento: que las universidades no manejen esa plata sin control.",
-        "source": "Paráfrasis y cita parcial · 11ª reunión, pág. 139"
-      },
-      {
-        "kind": "quote",
-        "claimId": 22,
-        "page": 118,
-        "person": "Victoria Tolosa Paz",
-        "bloc": "Unión por la Patria",
-        "quote": "ver el intento de esta tarde de evitar que podamos votar por artículo",
-        "narration": "Victoria Tolosa Paz, Unión por la Patria.",
-        "source": "11ª reunión (26/11/2026), pág. 118",
-        "maxSeconds": 3
+        "text": "Fondos para las universidades: **4 votaciones** entre 2024 y 2026",
+        "narration": "El tema: fondos para las universidades. Cuatro votaciones entre 2024 y 2026.",
+        "source": "Actas 5306, 5702, 5766 y 6072"
       },
       {
         "kind": "record",
-        "person": "Victoria Tolosa Paz",
-        "bloc": "Unión por la Patria",
+        "person": "Sergio Capozzi",
+        "bloc": "PRO → Provincias Unidas",
         "votes": [
           {
             "acta": 5306,
-            "value": "afirmativo"
+            "value": "negativo",
+            "bloc": "PRO"
           },
           {
             "acta": 5702,
-            "value": "afirmativo"
+            "value": "negativo",
+            "bloc": "PRO"
           },
           {
             "acta": 5766,
-            "value": "afirmativo"
+            "value": "negativo",
+            "bloc": "PRO"
           },
           {
             "acta": 6072,
-            "value": "ausente"
+            "value": "afirmativo",
+            "bloc": "Provincias Unidas"
           }
         ],
-        "summary": "3 a favor · **ausente en la de 2026**",
-        "narration": "Reclamaba votar artículo por artículo. Votó a favor en 2024 y en 2025. Pero en esa votación, a las tres y veinticinco de la madrugada, figura ausente.",
-        "source": "Actas 5306, 5702, 5766, 6071 (03:25) y 6072 (03:27)"
+        "summary": "3 en contra en el PRO · **a favor en Provincias Unidas**",
+        "narration": "Sergio Capozzi votó tres veces en contra como diputado del PRO. En 2026, ya en Provincias Unidas, votó a favor.",
+        "source": "Actas 5306, 5702, 5766 y 6072 (bloque al momento de cada votación)"
       },
       {
-        "kind": "score",
-        "score": {
-          "label": "Los 11 billones",
-          "yes": 138,
-          "no": 109,
-          "abstain": 4,
-          "stamp": "APROBADO"
-        },
-        "narration": "Los once billones se aprobaron igual: ciento treinta y ocho a ciento nueve.",
-        "source": "Acta 6072 (27/11/2026) · 11ª reunión, pág. 311"
+        "kind": "record",
+        "person": "José Núñez",
+        "bloc": "PRO → Provincias Unidas",
+        "votes": [
+          {
+            "acta": 5306,
+            "value": "negativo",
+            "bloc": "PRO"
+          },
+          {
+            "acta": 5702,
+            "value": "negativo",
+            "bloc": "PRO"
+          },
+          {
+            "acta": 5766,
+            "value": "ausente",
+            "bloc": "PRO"
+          },
+          {
+            "acta": 6072,
+            "value": "afirmativo",
+            "bloc": "Provincias Unidas"
+          }
+        ],
+        "summary": "2 en contra en el PRO · **a favor en Provincias Unidas**",
+        "narration": "José Núñez hizo el mismo camino: del PRO a Provincias Unidas, y del no al sí.",
+        "source": "Actas 5306, 5702, 5766 y 6072 (bloque al momento de cada votación)"
+      },
+      {
+        "kind": "record",
+        "person": "Francisco Morchio",
+        "bloc": "Encuentro Federal → La Libertad Avanza",
+        "votes": [
+          {
+            "acta": 5306,
+            "value": "afirmativo",
+            "bloc": "Encuentro Federal"
+          },
+          {
+            "acta": 5702,
+            "value": "abstencion",
+            "bloc": "Encuentro Federal"
+          },
+          {
+            "acta": 5766,
+            "value": "ausente",
+            "bloc": "Encuentro Federal"
+          },
+          {
+            "acta": 6072,
+            "value": "negativo",
+            "bloc": "La Libertad Avanza"
+          }
+        ],
+        "summary": "A favor en Encuentro Federal · **en contra en La Libertad Avanza**",
+        "narration": "Y al revés: Francisco Morchio votó a favor en 2024, en Encuentro Federal. En 2026, ya en La Libertad Avanza, votó en contra.",
+        "source": "Actas 5306, 5702, 5766 y 6072 (bloque al momento de cada votación)"
+      },
+      {
+        "kind": "headline",
+        "text": "Tres diputados. **Tres cambios de bloque. Tres cambios de voto.**",
+        "narration": "Tres diputados, tres cambios de bloque, tres cambios de voto.",
+        "source": "Actas 5306, 5702, 5766 y 6072"
       },
       {
         "kind": "end",
-        "text": "Lo que se dice queda escrito. **Lo que se vota, también.**",
-        "narration": "Lo que se dice en el recinto queda escrito. Lo que se vota, también. Acá los ponemos juntos.",
-        "source": "Versión taquigráfica y actas de votación de la HCDN",
+        "text": "¿Vota la persona **o vota el bloque?**",
+        "narration": "¿Vota la persona, o vota el bloque? En Dicho y Hecho seguimos el voto de cada uno.",
+        "source": "votaciones.hcdn.gob.ar",
         "minSeconds": 3
       }
     ],
     "publish": {
       "tiktok": {
-        "text": "Los dos defendieron la universidad en el recinto. Mirá cómo votaron. 🏛️\n\nÁlvaro Martínez (La Libertad Avanza): “nosotros defendemos la universidad pública”. Votó en contra en las 4 votaciones sobre fondos universitarios: la ley de 2024, la de 2025, la insistencia tras el veto y los 11 billones del Presupuesto 2027. Su argumento: que esos fondos no se manejen “sin saber a dónde van a ir”.\n\nVictoria Tolosa Paz (Unión por la Patria): reclamó poder votar artículo por artículo. Votó a favor en 2024 y 2025; en esa votación, a las 03:25 del 27/11/2026, figura ausente.",
-        "sources": "Versión taquigráfica HCDN, 11ª reunión (26/11/2026), págs. 118 y 139 · actas 5306, 5702, 5766, 6071 y 6072 (votaciones.hcdn.gob.ar)",
+        "text": "Cambiaron de bloque. Y cambiaron de voto. 🔁\n\nFondos para las universidades, 4 votaciones entre 2024 y 2026:\n\nSergio Capozzi: en contra 3 veces como diputado del PRO; en 2026, ya en Provincias Unidas, a favor.\nJosé Núñez: en contra en el PRO; en 2026, en Provincias Unidas, a favor.\nFrancisco Morchio: a favor en 2024 en Encuentro Federal; en 2026, ya en La Libertad Avanza, en contra.\n\n¿Vota la persona o vota el bloque?",
+        "sources": "Actas 5306 (15/08/2024), 5702 (06/08/2025), 5766 (17/09/2025) y 6072 (27/11/2026), votaciones.hcdn.gob.ar. Bloque al momento de cada votación",
         "hashtags": [
           "DijoVotó",
           "Diputados",
@@ -162,146 +171,151 @@
   "beats": [
     {
       "kind": "headline",
-      "kicker": "Universidades",
-      "text": "Los dos **defendieron la universidad** en el recinto.",
-      "narration": "Los dos defendieron la universidad en el recinto. Ahora mirá cómo votaron.",
-      "source": "Versión taquigráfica, 11ª reunión (26/11/2026)",
-      "minSeconds": 3,
-      "audio": "tts/dijo-voto-universidades/1.wav",
-      "audioFrames": 130,
-      "from": 0,
-      "frames": 134
-    },
-    {
-      "kind": "quote",
-      "claimId": 20,
-      "page": 139,
-      "person": "Álvaro Martínez",
-      "bloc": "La Libertad Avanza",
-      "quote": "nosotros defendemos la universidad pública.",
-      "narration": "Álvaro Martínez, La Libertad Avanza.",
-      "source": "11ª reunión (26/11/2026), pág. 139",
-      "maxSeconds": 3,
-      "audio": "tts/dijo-voto-universidades/2.wav",
-      "audioFrames": 78,
-      "from": 134,
-      "frames": 82
-    },
-    {
-      "kind": "record",
-      "person": "Álvaro Martínez",
-      "bloc": "La Libertad Avanza",
-      "votes": [
-        {
-          "acta": 5306,
-          "value": "negativo"
-        },
-        {
-          "acta": 5702,
-          "value": "negativo"
-        },
-        {
-          "acta": 5766,
-          "value": "negativo"
-        },
-        {
-          "acta": 6072,
-          "value": "negativo"
-        }
-      ],
-      "summary": "4 votaciones · **4 en contra**",
-      "narration": "Votó en contra de la ley universitaria en 2024 y en 2025, en contra de insistir después del veto, y en contra de los once billones.",
+      "kicker": "Universidades 2024–2026",
+      "text": "Cambiaron de bloque. **Y cambiaron de voto.**",
+      "narration": "Cambiaron de bloque. Y cambiaron de voto.",
       "source": "Actas 5306, 5702, 5766 y 6072 (votaciones.hcdn.gob.ar)",
-      "audio": "tts/dijo-voto-universidades/3.wav",
-      "audioFrames": 262,
-      "from": 216,
-      "frames": 266
+      "minSeconds": 2.6,
+      "audio": "tts/cambio-de-banca/1.wav",
+      "audioFrames": 76,
+      "from": 0,
+      "frames": 80
     },
     {
       "kind": "headline",
-      "kicker": "Su argumento",
-      "text": "Que esos 7,3 billones no se manejen **“sin saber a dónde van a ir”**.",
-      "narration": "Su argumento: que las universidades no manejen esa plata sin control.",
-      "source": "Paráfrasis y cita parcial · 11ª reunión, pág. 139",
-      "audio": "tts/dijo-voto-universidades/4.wav",
-      "audioFrames": 128,
-      "from": 482,
-      "frames": 132
-    },
-    {
-      "kind": "quote",
-      "claimId": 22,
-      "page": 118,
-      "person": "Victoria Tolosa Paz",
-      "bloc": "Unión por la Patria",
-      "quote": "ver el intento de esta tarde de evitar que podamos votar por artículo",
-      "narration": "Victoria Tolosa Paz, Unión por la Patria.",
-      "source": "11ª reunión (26/11/2026), pág. 118",
-      "maxSeconds": 3,
-      "audio": "tts/dijo-voto-universidades/5.wav",
-      "audioFrames": 91,
-      "from": 614,
-      "frames": 91
+      "text": "Fondos para las universidades: **4 votaciones** entre 2024 y 2026",
+      "narration": "El tema: fondos para las universidades. Cuatro votaciones entre 2024 y 2026.",
+      "source": "Actas 5306, 5702, 5766 y 6072",
+      "audio": "tts/cambio-de-banca/2.wav",
+      "audioFrames": 196,
+      "from": 80,
+      "frames": 200
     },
     {
       "kind": "record",
-      "person": "Victoria Tolosa Paz",
-      "bloc": "Unión por la Patria",
+      "person": "Sergio Capozzi",
+      "bloc": "PRO → Provincias Unidas",
       "votes": [
         {
           "acta": 5306,
-          "value": "afirmativo"
+          "value": "negativo",
+          "bloc": "PRO"
         },
         {
           "acta": 5702,
-          "value": "afirmativo"
+          "value": "negativo",
+          "bloc": "PRO"
         },
         {
           "acta": 5766,
-          "value": "afirmativo"
+          "value": "negativo",
+          "bloc": "PRO"
         },
         {
           "acta": 6072,
-          "value": "ausente"
+          "value": "afirmativo",
+          "bloc": "Provincias Unidas"
         }
       ],
-      "summary": "3 a favor · **ausente en la de 2026**",
-      "narration": "Reclamaba votar artículo por artículo. Votó a favor en 2024 y en 2025. Pero en esa votación, a las tres y veinticinco de la madrugada, figura ausente.",
-      "source": "Actas 5306, 5702, 5766, 6071 (03:25) y 6072 (03:27)",
-      "audio": "tts/dijo-voto-universidades/6.wav",
-      "audioFrames": 322,
-      "from": 705,
-      "frames": 326
+      "summary": "3 en contra en el PRO · **a favor en Provincias Unidas**",
+      "narration": "Sergio Capozzi votó tres veces en contra como diputado del PRO. En 2026, ya en Provincias Unidas, votó a favor.",
+      "source": "Actas 5306, 5702, 5766 y 6072 (bloque al momento de cada votación)",
+      "audio": "tts/cambio-de-banca/3.wav",
+      "audioFrames": 227,
+      "from": 280,
+      "frames": 231
     },
     {
-      "kind": "score",
-      "score": {
-        "label": "Los 11 billones",
-        "yes": 138,
-        "no": 109,
-        "abstain": 4,
-        "stamp": "APROBADO"
-      },
-      "narration": "Los once billones se aprobaron igual: ciento treinta y ocho a ciento nueve.",
-      "source": "Acta 6072 (27/11/2026) · 11ª reunión, pág. 311",
-      "audio": "tts/dijo-voto-universidades/7.wav",
-      "audioFrames": 141,
-      "from": 1031,
-      "frames": 145
+      "kind": "record",
+      "person": "José Núñez",
+      "bloc": "PRO → Provincias Unidas",
+      "votes": [
+        {
+          "acta": 5306,
+          "value": "negativo",
+          "bloc": "PRO"
+        },
+        {
+          "acta": 5702,
+          "value": "negativo",
+          "bloc": "PRO"
+        },
+        {
+          "acta": 5766,
+          "value": "ausente",
+          "bloc": "PRO"
+        },
+        {
+          "acta": 6072,
+          "value": "afirmativo",
+          "bloc": "Provincias Unidas"
+        }
+      ],
+      "summary": "2 en contra en el PRO · **a favor en Provincias Unidas**",
+      "narration": "José Núñez hizo el mismo camino: del PRO a Provincias Unidas, y del no al sí.",
+      "source": "Actas 5306, 5702, 5766 y 6072 (bloque al momento de cada votación)",
+      "audio": "tts/cambio-de-banca/4.wav",
+      "audioFrames": 168,
+      "from": 511,
+      "frames": 172
+    },
+    {
+      "kind": "record",
+      "person": "Francisco Morchio",
+      "bloc": "Encuentro Federal → La Libertad Avanza",
+      "votes": [
+        {
+          "acta": 5306,
+          "value": "afirmativo",
+          "bloc": "Encuentro Federal"
+        },
+        {
+          "acta": 5702,
+          "value": "abstencion",
+          "bloc": "Encuentro Federal"
+        },
+        {
+          "acta": 5766,
+          "value": "ausente",
+          "bloc": "Encuentro Federal"
+        },
+        {
+          "acta": 6072,
+          "value": "negativo",
+          "bloc": "La Libertad Avanza"
+        }
+      ],
+      "summary": "A favor en Encuentro Federal · **en contra en La Libertad Avanza**",
+      "narration": "Y al revés: Francisco Morchio votó a favor en 2024, en Encuentro Federal. En 2026, ya en La Libertad Avanza, votó en contra.",
+      "source": "Actas 5306, 5702, 5766 y 6072 (bloque al momento de cada votación)",
+      "audio": "tts/cambio-de-banca/5.wav",
+      "audioFrames": 264,
+      "from": 683,
+      "frames": 268
+    },
+    {
+      "kind": "headline",
+      "text": "Tres diputados. **Tres cambios de bloque. Tres cambios de voto.**",
+      "narration": "Tres diputados, tres cambios de bloque, tres cambios de voto.",
+      "source": "Actas 5306, 5702, 5766 y 6072",
+      "audio": "tts/cambio-de-banca/6.wav",
+      "audioFrames": 114,
+      "from": 951,
+      "frames": 118
     },
     {
       "kind": "end",
-      "text": "Lo que se dice queda escrito. **Lo que se vota, también.**",
-      "narration": "Lo que se dice en el recinto queda escrito. Lo que se vota, también. Acá los ponemos juntos.",
-      "source": "Versión taquigráfica y actas de votación de la HCDN",
+      "text": "¿Vota la persona **o vota el bloque?**",
+      "narration": "¿Vota la persona, o vota el bloque? En Dicho y Hecho seguimos el voto de cada uno.",
+      "source": "votaciones.hcdn.gob.ar",
       "minSeconds": 3,
-      "audio": "tts/dijo-voto-universidades/8.wav",
-      "audioFrames": 190,
-      "from": 1176,
-      "frames": 194
+      "audio": "tts/cambio-de-banca/7.wav",
+      "audioFrames": 157,
+      "from": 1069,
+      "frames": 161
     }
   ],
-  "totalFrames": 1370,
+  "totalFrames": 1230,
   "backgroundFrames": 315,
   "lang": "es"
 }
