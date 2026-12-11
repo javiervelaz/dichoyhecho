@@ -2,7 +2,7 @@
 
 Canal neutral de registro público sobre política argentina rumbo a las elecciones del 24/10/2027,
 más un producto de datos (buscador y alertas sobre lo que cada político dijo y votó).
-Formato estrella: "Dijo / Votó". Handles: YouTube `@dichoyhecho.ar`, TikTok e Instagram `dichoyhecho`.
+Formato estrella: "Dijo / Votó". Handles: YouTube `@dichoyhecho.argentina`, TikTok `@dichoyhecho.ar`, Instagram `dichoyhecho`.
 Dominio: `dichoyhecho.ar`. Plan técnico completo: documento "Plan técnico: canal electoral 2027".
 
 ## Reglas no negociables
@@ -53,7 +53,10 @@ Dominio: `dichoyhecho.ar`. Plan técnico completo: documento "Plan técnico: can
   video; no se especulan motivos; se muestra el historial completo del tema.
 - Resultados siempre desde el **acta electrónica** (votaciones.hcdn.gob.ar). Las citas se muestran como texto.
 - Guion → audios de ElevenLabs (uno por bloque) → recién después el render.
-- Detalle: documento "linea-editorial-dijo-voto" del proyecto.
+- Gancho: el contraste (cita + voto) en el segundo 0, sin frase introductoria. Un número grande en lugar de muchas
+  tarjetas. Citas de 3 s como máximo; preferir el clip oficial de la HCDN del diputado diciendo la frase.
+- Publicación: un Short cada 24 h, nunca dos juntos. Un formato nuevo se prueba con un caso nuevo, no resubiendo.
+- Detalle: documentos "linea-editorial-dijo-voto" y "aprendizajes-metricas" del proyecto.
 
 ## Stack
 

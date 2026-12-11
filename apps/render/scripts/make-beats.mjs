@@ -54,7 +54,7 @@ const beats = story.beats.map((b, i) => {
   const v = voice(String(i + 1), b.narration);
   let frames = Math.max(Math.ceil((b.minSeconds ?? 1.6) * FPS), v.audioFrames + Math.ceil(PAD * FPS));
   // Citas: nunca más de 3 s en pantalla (un silencio largo corta el ritmo). La narración debe entrar.
-  if (b.kind === "quote") {
+  if (b.kind === "quote" || (b.kind === "contrast" && b.person)) {
     const max = Math.ceil((b.maxSeconds ?? QUOTE_MAX_S) * FPS);
     if (v.audioFrames > max + 3) throw new Error(`Beat ${i + 1} (cita): la narración dura ${(v.audioFrames / FPS).toFixed(1)} s y el máximo es ${max / FPS} s. Acortala.`);
     frames = Math.min(frames, Math.max(max, v.audioFrames));

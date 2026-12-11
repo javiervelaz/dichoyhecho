@@ -208,6 +208,35 @@ function Visual({ b, t, story }: { b: TimedBeat; t: typeof i18n.es; story: Beats
         </Center>
       );
     }
+    case "contrast": {
+      const vc = b.vote === "afirmativo" ? C.favor : b.vote === "negativo" ? C.contra : C.muted;
+      const card = { background: "rgba(10,10,10,.85)", borderRadius: 26, padding: "30px 40px", textAlign: "left" as const };
+      const label = { fontFamily: SANS, fontWeight: 800, fontSize: 40, color: C.muted, textTransform: "uppercase" as const, letterSpacing: 2 };
+      return (
+        <Center top={230}>
+          <Pop from={0.8}>
+            <div style={{ ...card, border: `4px solid ${vc}` }}>
+              <div style={label}>{t.contraste_acta} · {b.acta}</div>
+              <div style={{ fontFamily: SANS, fontWeight: 900, fontSize: 130, lineHeight: 1, color: vc, textTransform: "uppercase", letterSpacing: -3, marginTop: 6 }}>
+                {t[`voto_${b.vote}` as keyof typeof t]}
+              </div>
+            </div>
+          </Pop>
+          <Pop delay={6} from={0.8}>
+            <div style={{ ...card, marginTop: 26, borderTop: `10px solid ${C.accent}` }}>
+              <div style={label}>{b.person ? t.contraste_recinto : t.contraste_recinto_plural}</div>
+              <div style={{ fontFamily: SANS, fontWeight: 900, fontSize: b.said.length > 40 ? 70 : 96, lineHeight: 1.08, color: C.ink, letterSpacing: -1, marginTop: 10 }}>
+                “<Rich text={b.said} />”
+              </div>
+              {b.person && <div style={{ marginTop: 26, display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap" }}>
+                <span style={{ fontFamily: SANS, fontWeight: 900, fontSize: 46, color: C.ink }}>{b.person}</span>
+                {b.bloc && <span style={{ fontFamily: SANS, fontWeight: 800, fontSize: 32, color: C.onAccent, background: C.accent, padding: "6px 16px", borderRadius: 10 }}>{b.bloc}</span>}
+              </div>}
+            </div>
+          </Pop>
+        </Center>
+      );
+    }
     case "end":
       return (
         <Center>
@@ -301,7 +330,7 @@ export const ShortBeats: React.FC<BeatsProps> = (props) => {
           {i > 0 && <Flash />}
           {b.audio && <Audio src={staticFile(b.audio)} />}
           {i > 0 && <Audio src={staticFile("sfx/tick.wav")} volume={0.35} />}
-          {b.kind === "stamp" && b.score.stamp && <Sequence from={20}><Audio src={staticFile("sfx/thump.wav")} volume={0.6} /></Sequence>}
+          {((b.kind === "stamp" && b.score.stamp) || b.kind === "contrast") && <Sequence from={b.kind === "contrast" ? 6 : 20}><Audio src={staticFile("sfx/thump.wav")} volume={0.6} /></Sequence>}
         </Sequence>
       ))}
       <Chrome props={props} t={t} />
