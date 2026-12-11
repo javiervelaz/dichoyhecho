@@ -20,6 +20,9 @@
     "pub_fuentes": "📄 Fuentes",
     "pub_voz": "🤖 La narración usa voz sintética generada con IA. Las citas de los diputados se muestran como texto, sin recrear su voz.",
     "pub_voz_proveedor": "Voz: ElevenLabs (elevenlabs.io)",
-    "pub_borrador": "⚠️ BORRADOR: no publicar hasta verificar las citas en el panel."
+    "pub_borrador": "⚠️ BORRADOR: no publicar hasta verificar las citas en el panel.",
+    "contraste_acta": "El acta dice",
+    "contraste_recinto": "En el recinto dijo",
+    "contraste_recinto_plural": "En el recinto dijeron"
   }
 }

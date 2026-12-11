@@ -1,0 +1,88 @@
+{
+  "slug": "acta-recinto",
+  "draft": false,
+  "series": "Dijo / Votó",
+  "question": "¿Coincide lo que registra el acta electrónica con lo que los diputados dijeron en el recinto sobre su voto en el Presupuesto 2027?",
+  "background": "media/recinto-hcdn.mp4",
+  "backgroundCredit": "Imagen: HCDN",
+  "thumbnail": {
+    "kicker": "Dijo / Votó",
+    "big": "3 VOTOS",
+    "stamp": "ACTA ≠ RECINTO",
+    "line": "Dijeron negativo. El acta dice a favor."
+  },
+  "beats": [
+    {
+      "kind": "contrast",
+      "acta": "Presupuesto 2027",
+      "vote": "afirmativo",
+      "said": "**Negativo.**",
+      "narration": "El acta dice a favor. Ellos dijeron: negativo.",
+      "source": "Actas 6068 y 6072 (votaciones.hcdn.gob.ar) · Versión taquigráfica, págs. 304 y 311",
+      "minSeconds": 2.4
+    },
+    {
+      "kind": "contrast",
+      "acta": "Acta 6068",
+      "vote": "afirmativo",
+      "said": "Quiero corregir el sentido de mi voto: **es negativo.**",
+      "person": "Carlos Cisneros",
+      "bloc": "Unión por la Patria",
+      "page": 304,
+      "claimId": 23,
+      "narration": "Carlos Cisneros, Unión por la Patria.",
+      "source": "Acta 6068 · Versión taquigráfica, Presupuesto 2027, pág. 304"
+    },
+    {
+      "kind": "score",
+      "score": { "label": "Presupuesto 2027 · en general", "yes": 137, "no": 111, "abstain": 3 },
+      "narration": "Presupuesto 2027, votación en general: ciento treinta y siete a ciento once. El acta lo cuenta a favor.",
+      "source": "Acta 6068 (votaciones.hcdn.gob.ar)"
+    },
+    {
+      "kind": "contrast",
+      "acta": "Acta 6072",
+      "vote": "afirmativo",
+      "said": "Para rectificar mi voto, **era negativo.**",
+      "person": "Abel Chiconi",
+      "bloc": "La Libertad Avanza",
+      "page": 311,
+      "claimId": 24,
+      "narration": "Abel Chiconi, La Libertad Avanza.",
+      "source": "Acta 6072 · Versión taquigráfica, Presupuesto 2027, pág. 311"
+    },
+    {
+      "kind": "contrast",
+      "acta": "Acta 6072",
+      "vote": "afirmativo",
+      "said": "Quiero rectificar mi voto, **que es negativo.**",
+      "person": "Lilia Lemoine",
+      "bloc": "La Libertad Avanza",
+      "page": 311,
+      "claimId": 25,
+      "narration": "Lilia Lemoine, La Libertad Avanza.",
+      "source": "Acta 6072 · Versión taquigráfica, Presupuesto 2027, pág. 311"
+    },
+    {
+      "kind": "stat",
+      "big": 3,
+      "caption": "votos rectificados en el recinto · **siguen a favor en el acta**",
+      "narration": "Tres votos que, según quienes los emitieron, eran en contra. En el acta publicada siguen figurando a favor.",
+      "source": "Actas 6068 y 6072 · Versión taquigráfica, págs. 304 y 311"
+    },
+    {
+      "kind": "end",
+      "text": "Cuando el botón y la palabra no coinciden, **¿cuál es el voto?**",
+      "narration": "Ningún resultado cambió. Pero queda una pregunta: cuando el botón y la palabra no coinciden, ¿cuál es el voto?",
+      "source": "Actas 6068 (137-111) y 6072 (138-109): ambas aprobadas también con las rectificaciones",
+      "minSeconds": 3
+    }
+  ],
+  "publish": {
+    "tiktok": {
+      "text": "El acta dice a favor. Ellos dijeron: negativo. 🗳️\n\nPresupuesto 2027:\n\nCarlos Cisneros (Unión por la Patria): el acta 6068 (votación en general) lo registra a favor. En el recinto dijo: \"quiero corregir el sentido de mi voto: es negativo\".\nAbel Chiconi y Lilia Lemoine (La Libertad Avanza): el acta 6072 los registra a favor. En el recinto, los dos rectificaron: \"era negativo\" / \"que es negativo\".\n\nEl presidente dejó constancia de las rectificaciones de Chiconi y Lemoine \"por auditoría\". En el acta publicada, los tres siguen figurando a favor.\n\nNingún resultado cambió: 137-111 y 138-109 se aprueban igual.\n\nCuando el botón y la palabra no coinciden, ¿cuál es el voto?",
+      "sources": "Actas 6068 y 6072 (votaciones.hcdn.gob.ar). Versión taquigráfica de la sesión del Presupuesto 2027, págs. 304 y 311",
+      "hashtags": ["DijoVotó", "Diputados", "Presupuesto2027", "Congreso", "PolíticaArgentina", "DichoYHecho"]
+    }
+  }
+}

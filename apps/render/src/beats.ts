@@ -14,7 +14,9 @@ export type Beat =
   | { kind: "split"; left: Side; right: Side; footer?: string }
   | { kind: "end"; text: string }
   | { kind: "quote"; quote: string; person: string; bloc: string; page: number; claimId?: number }   // cita textual (máx. 3 s)
-  | { kind: "record"; person: string; bloc: string; votes: RecordVote[]; summary?: string };        // historial de votos
+  | { kind: "record"; person: string; bloc: string; votes: RecordVote[]; summary?: string }         // historial de votos
+  // contraste en un solo cuadro: lo que registra el acta contra lo que la persona dijo (cita, máx. 3 s)
+  | { kind: "contrast"; acta: string; vote: VoteValue; said: string; person?: string; bloc?: string; page?: number; claimId?: number };
 
 export type VoteValue = "afirmativo" | "negativo" | "abstencion" | "ausente" | "sin_votar" | "presidente";
 export type RecordVote = { acta: number; value: VoteValue; bloc?: string };
