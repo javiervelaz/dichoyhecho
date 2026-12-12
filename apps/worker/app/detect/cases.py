@@ -120,6 +120,10 @@ def stated_value(text: str) -> tuple[str, str] | None:
     found = None
     for m in STANCE_RE.finditer(t):
         span = m.group(0)
+        # anuncio condicional ("si no aceptan los cambios, no vamos a acompañar"): no es una postura
+        sentence = t[max(t.rfind(".", 0, m.start()), 0):m.start()]
+        if re.search(r"(?:^|[\s,;])si\s", sentence, re.IGNORECASE):
+            continue
         negated = bool(m.group(1) or m.group(2))
         if re.search(r"acompañ", span, re.IGNORECASE) and not re.search(r"votar", span, re.IGNORECASE):
             if not ACOMPANAR_OBJ.search(span):
