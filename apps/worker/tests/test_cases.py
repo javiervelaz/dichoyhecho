@@ -19,6 +19,10 @@ def test_parse_result():
     assert parse_result("Se han registrado 238 votos afirmativos y ningún voto negativo.") == (238, 0)
     assert parse_result("Se han registrado 249 votos afirmativos.") == (249, None)
     assert parse_result("Tiene la palabra el señor diputado") is None
+    assert parse_result("Se registraron 122 votos afirmativos, 121 negativos y 2 abstenciones.") == (122, 121)
+    assert parse_result("Hay 124 votos afirmativos, 121 negativos y ninguna abstención.") == (124, 121)
+    assert parse_result("Se han registrado 152 votos por la afirmativa, 96 por la negativa y cero abstenciones.") == (152, 96)
+    assert parse_result("Se registraron 200 votos afirmativos; no hay votos negativos ni abstenciones.") == (200, 0)
 
 
 def test_rectifications_reales():
@@ -60,9 +64,19 @@ def _session():
     return s
 
 
-def test_anchor_y_actas_posibles():
+def test_anchor_por_orden_cuando_coinciden_las_cantidades():
     s = _session()
-    assert s.anchors[100].acta == 6068 and s.anchors[200].acta == 6072 and s.anchors[150] is None
+    assert [s.anchors[q].acta for q in (100, 150, 200)] == [6068, 6069, 6072]
+
+
+def test_anchor_por_total_si_el_orden_no_cierra():
+    s = _session()
+    s.results = [(100, 137, 111), (200, 138, 109)]   # falta leer un resultado: no se ata por orden
+    s.anchors = {}
+    anchor_results(s)
+    assert s.anchors[100].acta == 6068 and s.anchors[200].acta == 6072
+    s.results.insert(1, (150, 140, 111))
+    s.anchors = {100: s.anchors[100], 150: None, 200: s.anchors[200]}
     assert possible_actas(s, 150) == [6069]
 
 
@@ -106,3 +120,13 @@ def test_cambio_de_voto_y_de_banca():
             r(3, 1, 2024, "afirmativo", "UxP"), r(3, 2, 2026, "afirmativo", "UxP")]
     kinds = {c.person_id: c.kind for c in detect_vote_changes(rows, {})}
     assert kinds == {1: "cambio_banca", 2: "voto_voto"}
+
+
+def test_cambio_masivo_queda_abajo():
+    def r(pid, vid, y, val):
+        return {"person_id": pid, "bill_id": 9, "expediente": "1-PE-2016", "bill_title": "Ganancias",
+                "vote_id": vid, "acta": vid, "voted_at": datetime(y, 8, 1, tzinfo=UTC),
+                "description": "x", "value": val, "bloc": "UxP"}
+    rows = [x for pid in range(12) for x in (r(pid, 1, 2016, "negativo"), r(pid, 2, 2017, "afirmativo"))]
+    cs = detect_vote_changes(rows, {})
+    assert len(cs) == 12 and all(c.score < 0.3 and "12 diputados" in c.detail for c in cs)

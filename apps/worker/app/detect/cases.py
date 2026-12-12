@@ -39,13 +39,14 @@ EXCERPT = 320
 # Votó / Votó: dos votos del mismo expediente con al menos una semana de diferencia (una sesión que pasa
 # la medianoche no cuenta) y solo de quienes votaron en el período actual (desde el 10/12/2023).
 MIN_DAYS_APART = 7
+CROWD = 10  # cambios iguales entre las mismas dos actas a partir de los cuales se sospecha otro texto
 CURRENT_SINCE = date(2023, 12, 10)
 
 # --- lectura del texto -------------------------------------------------------------------------
 
 RESULT_RE = re.compile(
-    r"se han registrado\s+(\d+)\s+votos?\s+afirmativos?"
-    r"(?:\s*,?\s*(?:y\s+)?(?:(\d+)|ning[uú]n\w*)\s+(?:votos?\s+)?negativos?)?",
+    r"(?:se han registrado|se registraron|hay)\s+(\d+)\s+votos?\s+(?:afirmativos?|por la afirmativa)"
+    r"(?:\s*[,;]?\s*(?:y\s+)?(?:(\d+)|ning[uú]n\w*|no hay votos)\s+(?:votos?\s+)?(?:negativos?|por la negativa))?",
     re.IGNORECASE,
 )
 RECT_RE = re.compile(
@@ -82,7 +83,7 @@ def parse_result(text: str) -> tuple[int, int | None] | None:
     if not m:
         return None
     neg = m.group(2)
-    if neg is None and re.search(r"ning[uú]n\w*\s+(?:votos?\s+)?negativ", m.group(0), re.IGNORECASE):
+    if neg is None and re.search(r"ning[uú]n|no hay votos", m.group(0), re.IGNORECASE):
         return int(m.group(1)), 0
     return int(m.group(1)), int(neg) if neg is not None else None
 
@@ -168,7 +169,17 @@ def session_key(external_id: str) -> tuple[int, int] | None:
 
 
 def anchor_results(s: Session) -> None:
-    """Ata cada resultado leído a un acta con votos cargados (mismo total; si se repite, por orden)."""
+    """Ata cada resultado leído a su acta.
+
+    Si Secretaría leyó tantos resultados como actas tiene la reunión, se atan por orden (es lo normal:
+    cada votación nominal se lee). El orden se confirma con los totales de las actas que tienen votos
+    cargados; si alguno no coincide, se vuelve a atar solo por total.
+    """
+    if s.results and len(s.results) == len(s.votes):
+        pairs = list(zip(s.results, s.votes, strict=True))
+        if all(not v.has_records or (v.af == af and (neg is None or v.neg == neg)) for (_, af, neg), v in pairs):
+            s.anchors = {seq: v for (seq, _, _), v in pairs}
+            return
     seen: dict[tuple[int, int | None], int] = defaultdict(int)
     for seq, af, neg in s.results:
         k = (af, neg)
@@ -252,13 +263,13 @@ def detect_from_speeches(sessions: dict[int, Session], speeches: Iterable[dict],
             v = s.anchors.get(rseq)
             af, neg = next((a, n) for q, a, n in s.results if q == rseq)
             fp = f"acta_recinto:{pid}:{sp['id']}"
-            if v is None:
+            if v is None or not v.has_records:
                 out.append(Candidate(
                     "acta_recinto", fp, pid, f"{name} dijo en el recinto que su voto era {VALUE_LABEL[said]}",
                     f"Resultado leído: {af} a {neg if neg is not None else '?'}. Falta el CSV del acta "
                     "para saber qué registró.", 0.5 + bonus,
                     {"speeches": [speech_ev(sp, s)], "anunciado": {"afirmativos": af, "negativos": neg}},
-                    status="falta_datos", missing_actas=possible_actas(s, rseq)))
+                    status="falta_datos", missing_actas=[v.acta] if v else possible_actas(s, rseq)))
                 continue
             rec = records.get((v.id, pid))
             if rec and rec["value"] != said:
@@ -317,6 +328,7 @@ def detect_vote_changes(rows: Iterable[dict], names: dict[int, str]) -> list[Can
         by[(r["person_id"], r["bill_id"])].append(r)
         bill_title[r["bill_id"]] = r["bill_title"] or r["expediente"]
     out: list[Candidate] = []
+    flips: list[tuple[int, list[dict], dict, dict]] = []
     for (pid, bill), rs in by.items():
         rs.sort(key=lambda r: r["voted_at"])
         firm = [r for r in rs if r["value"] in ("afirmativo", "negativo")]
@@ -324,7 +336,15 @@ def detect_vote_changes(rows: Iterable[dict], names: dict[int, str]) -> list[Can
                      if (b["voted_at"] - a["voted_at"]).days >= MIN_DAYS_APART and a["value"] != b["value"]), None)
         if not flip:
             continue
-        a, b = flip
+        flips.append((pid, rs, *flip))
+    # Si muchos cambian igual entre las mismas dos actas, suele ser otro texto (vuelta del Senado,
+    # otro artículo) y no una historia personal: queda abajo en la cola.
+    crowd: dict[tuple[int, int, str], int] = defaultdict(int)
+    for _, _, a, b in flips:
+        crowd[(a["acta"], b["acta"], b["value"])] += 1
+    for pid, rs, a, b in flips:
+        bill = rs[0]["bill_id"]
+        same = crowd[(a["acta"], b["acta"], b["value"])]
         bloc_change = fold(a["bloc"] or "") != fold(b["bloc"] or "")
         kind = "cambio_banca" if bloc_change else "voto_voto"
         name = names.get(pid, str(pid))
@@ -334,8 +354,10 @@ def detect_vote_changes(rows: Iterable[dict], names: dict[int, str]) -> list[Can
                  f"{VALUE_LABEL[b['value']]} en {b['voted_at']:%d/%m/%Y}")
         out.append(Candidate(
             kind, f"{kind}:{pid}:{bill}", pid, title,
-            f"Expediente: {bill_title[bill][:120]}. Se muestra el historial completo sobre el expediente.",
-            0.8 if bloc_change else 0.6,
+            f"Expediente: {bill_title[bill][:120]}. Se muestra el historial completo sobre el expediente."
+            + (f" Ojo: {same} diputados cambiaron igual entre esas dos actas; revisar si se votó otro texto."
+               if same >= CROWD else ""),
+            (0.8 if bloc_change else 0.6) * (0.4 if same >= CROWD else 1),
             {"actas": [{"acta": r["acta"], "vote_id": r["vote_id"], "fecha": r["voted_at"].date().isoformat(),
                         "descripcion": r["description"], "valor": r["value"], "bloque": r["bloc"],
                         "url": ACTA_URL.format(r["acta"])} for r in rs],
@@ -379,7 +401,7 @@ async def load_sessions(conn: asyncpg.Connection) -> dict[int, Session]:
                                 r["neg"] if r["has_records"] else None, r["has_records"]))
     for r in await conn.fetch("""
         SELECT source_id, seq, text FROM speeches
-        WHERE text ~* 'se han registrado\\s+\\d+\\s+votos?' ORDER BY source_id, seq"""):
+        WHERE text ~* '(se han registrado|se registraron|hay)\\s+\\d+\\s+votos?' ORDER BY source_id, seq"""):
         s = sessions.get(r["source_id"])
         parsed = parse_result(r["text"])
         if s and parsed:
@@ -425,12 +447,13 @@ async def detect_cases(conn: asyncpg.Connection) -> dict[str, object]:
         by_kind[c.kind if c.status == "nuevo" else f"{c.kind} (falta_datos)"] += 1
     results = [r for s in sessions.values() for r in s.results]
     anchored = sum(1 for s in sessions.values() for v in s.anchors.values() if v)
+    with_csv = sum(1 for s in sessions.values() for v in s.anchors.values() if v and v.has_records)
     gaps: dict[int, int] = defaultdict(int)
     for c in cands:
         for a in c.missing_actas:
             gaps[a] += 1
     return {
         "candidatos": len(cands), "nuevos": new, "retirados": stale, "por_tipo": dict(by_kind),
-        "resultados_leidos": len(results), "resultados_atados_a_acta": anchored,
+        "resultados_leidos": len(results), "resultados_atados_a_acta": anchored, "atados_con_csv": with_csv,
         "actas_que_faltan": sorted(gaps, key=lambda a: -gaps[a])[:20],
     }
