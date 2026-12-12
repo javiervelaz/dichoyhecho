@@ -142,3 +142,13 @@ def test_debate_se_ata_a_la_votacion_en_general():
     anchor_results(s)
     from app.detect.cases import debate_vote_after
     assert debate_vote_after(s, 50).acta == 5902
+
+
+def test_votacion_en_particular_corta_el_salto():
+    s = Session("p144-r11", 1, None)
+    s.votes = [Vote(1, 6082, T(5), "PRESUPUESTO. TÍTULO I. CAP. XI."),
+               Vote(2, 6087, T(6), "ACUERDO EFTA. VOT. EN GRAL. Y PART.")]
+    s.results = [(100, 120, 125), (200, 137, 111)]
+    anchor_results(s)
+    from app.detect.cases import debate_vote_after
+    assert debate_vote_after(s, 50).acta == 6082

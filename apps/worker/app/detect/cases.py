@@ -215,6 +215,11 @@ def result_after(s: Session, seq: int) -> int | None:
     return seqs[i] if i < len(seqs) else None
 
 
+PROCEDURAL_RE = re.compile(r"^\s*(MOCI[OÓ]N|APARTAMIENTO|CUESTI[OÓ]N DE PRIVILEGIO|PREFERENCIA|EMPLAZAMIENTO)",
+                           re.IGNORECASE)
+# intervenciones que no son parte del debate del proyecto
+OFF_DEBATE_RE = re.compile(r"cuesti[oó]n de privilegio|apartamiento del reglamento|moci[oó]n de (?:orden|preferencia)",
+                           re.IGNORECASE)
 GENERAL_RE = re.compile(r"\bEN\s+GRAL\b|\bEN\s+GENERAL\b", re.IGNORECASE)
 
 
@@ -226,6 +231,8 @@ def debate_vote_after(s: Session, seq: int) -> Vote | None:
         v = s.anchors.get(q)
         if v and GENERAL_RE.search(v.description):
             return v
+        if v and not PROCEDURAL_RE.search(v.description):
+            return v  # una votación en particular (capítulo, artículo) cierra este tramo del debate
     return s.anchors.get(after[0]) if after else None
 
 
@@ -299,7 +306,7 @@ def detect_from_speeches(sessions: dict[int, Session], speeches: Iterable[dict],
                      "anunciado": {"afirmativos": af, "negativos": neg}}))
             continue
 
-        if len(text) < 200:
+        if len(text) < 200 or OFF_DEBATE_RE.search(text[:400]):
             continue
         debated.setdefault((sp["source_id"], pid), sp)
 
