@@ -45,8 +45,8 @@ CURRENT_SINCE = date(2023, 12, 10)
 # --- lectura del texto -------------------------------------------------------------------------
 
 RESULT_RE = re.compile(
-    r"se han registrado\s+(\d+)\s+votos?\s+afirmativos?"
-    r"(?:\s*,?\s*(?:y\s+)?(?:(\d+)|ning[uú]n\w*)\s+(?:votos?\s+)?negativos?)?",
+    r"(?:se han registrado|se registraron|hay)\s+(\d+)\s+votos?\s+(?:afirmativos?|por la afirmativa)"
+    r"(?:\s*[,;]?\s*(?:y\s+)?(?:(\d+)|ning[uú]n\w*|no hay votos)\s+(?:votos?\s+)?(?:negativos?|por la negativa))?",
     re.IGNORECASE,
 )
 RECT_RE = re.compile(
@@ -83,7 +83,7 @@ def parse_result(text: str) -> tuple[int, int | None] | None:
     if not m:
         return None
     neg = m.group(2)
-    if neg is None and re.search(r"ning[uú]n\w*\s+(?:votos?\s+)?negativ", m.group(0), re.IGNORECASE):
+    if neg is None and re.search(r"ning[uú]n|no hay votos", m.group(0), re.IGNORECASE):
         return int(m.group(1)), 0
     return int(m.group(1)), int(neg) if neg is not None else None
 
@@ -169,7 +169,17 @@ def session_key(external_id: str) -> tuple[int, int] | None:
 
 
 def anchor_results(s: Session) -> None:
-    """Ata cada resultado leído a un acta con votos cargados (mismo total; si se repite, por orden)."""
+    """Ata cada resultado leído a su acta.
+
+    Si Secretaría leyó tantos resultados como actas tiene la reunión, se atan por orden (es lo normal:
+    cada votación nominal se lee). El orden se confirma con los totales de las actas que tienen votos
+    cargados; si alguno no coincide, se vuelve a atar solo por total.
+    """
+    if s.results and len(s.results) == len(s.votes):
+        pairs = list(zip(s.results, s.votes, strict=True))
+        if all(not v.has_records or (v.af == af and (neg is None or v.neg == neg)) for (_, af, neg), v in pairs):
+            s.anchors = {seq: v for (seq, _, _), v in pairs}
+            return
     seen: dict[tuple[int, int | None], int] = defaultdict(int)
     for seq, af, neg in s.results:
         k = (af, neg)
@@ -253,13 +263,13 @@ def detect_from_speeches(sessions: dict[int, Session], speeches: Iterable[dict],
             v = s.anchors.get(rseq)
             af, neg = next((a, n) for q, a, n in s.results if q == rseq)
             fp = f"acta_recinto:{pid}:{sp['id']}"
-            if v is None:
+            if v is None or not v.has_records:
                 out.append(Candidate(
                     "acta_recinto", fp, pid, f"{name} dijo en el recinto que su voto era {VALUE_LABEL[said]}",
                     f"Resultado leído: {af} a {neg if neg is not None else '?'}. Falta el CSV del acta "
                     "para saber qué registró.", 0.5 + bonus,
                     {"speeches": [speech_ev(sp, s)], "anunciado": {"afirmativos": af, "negativos": neg}},
-                    status="falta_datos", missing_actas=possible_actas(s, rseq)))
+                    status="falta_datos", missing_actas=[v.acta] if v else possible_actas(s, rseq)))
                 continue
             rec = records.get((v.id, pid))
             if rec and rec["value"] != said:
@@ -391,7 +401,7 @@ async def load_sessions(conn: asyncpg.Connection) -> dict[int, Session]:
                                 r["neg"] if r["has_records"] else None, r["has_records"]))
     for r in await conn.fetch("""
         SELECT source_id, seq, text FROM speeches
-        WHERE text ~* 'se han registrado\\s+\\d+\\s+votos?' ORDER BY source_id, seq"""):
+        WHERE text ~* '(se han registrado|se registraron|hay)\\s+\\d+\\s+votos?' ORDER BY source_id, seq"""):
         s = sessions.get(r["source_id"])
         parsed = parse_result(r["text"])
         if s and parsed:
@@ -437,12 +447,13 @@ async def detect_cases(conn: asyncpg.Connection) -> dict[str, object]:
         by_kind[c.kind if c.status == "nuevo" else f"{c.kind} (falta_datos)"] += 1
     results = [r for s in sessions.values() for r in s.results]
     anchored = sum(1 for s in sessions.values() for v in s.anchors.values() if v)
+    with_csv = sum(1 for s in sessions.values() for v in s.anchors.values() if v and v.has_records)
     gaps: dict[int, int] = defaultdict(int)
     for c in cands:
         for a in c.missing_actas:
             gaps[a] += 1
     return {
         "candidatos": len(cands), "nuevos": new, "retirados": stale, "por_tipo": dict(by_kind),
-        "resultados_leidos": len(results), "resultados_atados_a_acta": anchored,
+        "resultados_leidos": len(results), "resultados_atados_a_acta": anchored, "atados_con_csv": with_csv,
         "actas_que_faltan": sorted(gaps, key=lambda a: -gaps[a])[:20],
     }
