@@ -39,6 +39,7 @@ EXCERPT = 320
 # Votó / Votó: dos votos del mismo expediente con al menos una semana de diferencia (una sesión que pasa
 # la medianoche no cuenta) y solo de quienes votaron en el período actual (desde el 10/12/2023).
 MIN_DAYS_APART = 7
+CROWD = 10  # cambios iguales entre las mismas dos actas a partir de los cuales se sospecha otro texto
 CURRENT_SINCE = date(2023, 12, 10)
 
 # --- lectura del texto -------------------------------------------------------------------------
@@ -317,6 +318,7 @@ def detect_vote_changes(rows: Iterable[dict], names: dict[int, str]) -> list[Can
         by[(r["person_id"], r["bill_id"])].append(r)
         bill_title[r["bill_id"]] = r["bill_title"] or r["expediente"]
     out: list[Candidate] = []
+    flips: list[tuple[int, list[dict], dict, dict]] = []
     for (pid, bill), rs in by.items():
         rs.sort(key=lambda r: r["voted_at"])
         firm = [r for r in rs if r["value"] in ("afirmativo", "negativo")]
@@ -324,7 +326,15 @@ def detect_vote_changes(rows: Iterable[dict], names: dict[int, str]) -> list[Can
                      if (b["voted_at"] - a["voted_at"]).days >= MIN_DAYS_APART and a["value"] != b["value"]), None)
         if not flip:
             continue
-        a, b = flip
+        flips.append((pid, rs, *flip))
+    # Si muchos cambian igual entre las mismas dos actas, suele ser otro texto (vuelta del Senado,
+    # otro artículo) y no una historia personal: queda abajo en la cola.
+    crowd: dict[tuple[int, int, str], int] = defaultdict(int)
+    for _, _, a, b in flips:
+        crowd[(a["acta"], b["acta"], b["value"])] += 1
+    for pid, rs, a, b in flips:
+        bill = rs[0]["bill_id"]
+        same = crowd[(a["acta"], b["acta"], b["value"])]
         bloc_change = fold(a["bloc"] or "") != fold(b["bloc"] or "")
         kind = "cambio_banca" if bloc_change else "voto_voto"
         name = names.get(pid, str(pid))
@@ -334,8 +344,10 @@ def detect_vote_changes(rows: Iterable[dict], names: dict[int, str]) -> list[Can
                  f"{VALUE_LABEL[b['value']]} en {b['voted_at']:%d/%m/%Y}")
         out.append(Candidate(
             kind, f"{kind}:{pid}:{bill}", pid, title,
-            f"Expediente: {bill_title[bill][:120]}. Se muestra el historial completo sobre el expediente.",
-            0.8 if bloc_change else 0.6,
+            f"Expediente: {bill_title[bill][:120]}. Se muestra el historial completo sobre el expediente."
+            + (f" Ojo: {same} diputados cambiaron igual entre esas dos actas; revisar si se votó otro texto."
+               if same >= CROWD else ""),
+            (0.8 if bloc_change else 0.6) * (0.4 if same >= CROWD else 1),
             {"actas": [{"acta": r["acta"], "vote_id": r["vote_id"], "fecha": r["voted_at"].date().isoformat(),
                         "descripcion": r["description"], "valor": r["value"], "bloque": r["bloc"],
                         "url": ACTA_URL.format(r["acta"])} for r in rs],

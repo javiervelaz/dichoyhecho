@@ -106,3 +106,13 @@ def test_cambio_de_voto_y_de_banca():
             r(3, 1, 2024, "afirmativo", "UxP"), r(3, 2, 2026, "afirmativo", "UxP")]
     kinds = {c.person_id: c.kind for c in detect_vote_changes(rows, {})}
     assert kinds == {1: "cambio_banca", 2: "voto_voto"}
+
+
+def test_cambio_masivo_queda_abajo():
+    def r(pid, vid, y, val):
+        return {"person_id": pid, "bill_id": 9, "expediente": "1-PE-2016", "bill_title": "Ganancias",
+                "vote_id": vid, "acta": vid, "voted_at": datetime(y, 8, 1, tzinfo=UTC),
+                "description": "x", "value": val, "bloc": "UxP"}
+    rows = [x for pid in range(12) for x in (r(pid, 1, 2016, "negativo"), r(pid, 2, 2017, "afirmativo"))]
+    cs = detect_vote_changes(rows, {})
+    assert len(cs) == 12 and all(c.score < 0.3 and "12 diputados" in c.detail for c in cs)
