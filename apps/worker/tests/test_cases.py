@@ -58,7 +58,7 @@ T = lambda h: datetime(2026, 11, 27, h, tzinfo=UTC)
 
 def _session():
     s = Session("p144-r11", 1, "https://example")
-    s.votes = [Vote(10, 6068, T(6), "PRESUPUESTO EN GRAL", 137, 111, True),
+    s.votes = [Vote(10, 6068, T(6), "PRESUPUESTO. VOT. EN GRAL.", 137, 111, True),
                Vote(11, 6069, T(7), "CAP I"),
                Vote(12, 6072, T(8), "CAP II", 138, 109, True)]
     s.results = [(100, 137, 111), (150, 140, 111), (200, 138, 109)]
@@ -132,3 +132,13 @@ def test_cambio_masivo_queda_abajo():
     rows = [x for pid in range(12) for x in (r(pid, 1, 2016, "negativo"), r(pid, 2, 2017, "afirmativo"))]
     cs = detect_vote_changes(rows, {})
     assert len(cs) == 12 and all(c.score < 0.3 and "12 diputados" in c.detail for c in cs)
+
+
+def test_debate_se_ata_a_la_votacion_en_general():
+    s = Session("p144-r01", 1, None)
+    s.votes = [Vote(1, 5901, T(5), "MOCIÓN SOLICITADA POR EL DIP. MAYORAZ"),
+               Vote(2, 5902, T(6), "O.D. 7 - GLACIARES. VOT. EN GRAL.", 137, 111, True)]
+    s.results = [(100, 120, 125), (200, 137, 111)]
+    anchor_results(s)
+    from app.detect.cases import debate_vote_after
+    assert debate_vote_after(s, 50).acta == 5902

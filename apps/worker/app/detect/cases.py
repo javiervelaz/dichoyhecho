@@ -215,6 +215,20 @@ def result_after(s: Session, seq: int) -> int | None:
     return seqs[i] if i < len(seqs) else None
 
 
+GENERAL_RE = re.compile(r"\bEN\s+GRAL\b|\bEN\s+GENERAL\b", re.IGNORECASE)
+
+
+def debate_vote_after(s: Session, seq: int) -> Vote | None:
+    """Votación que cierra un debate: la próxima "en general" de la reunión (las mociones y
+    apartamientos que se votan antes no son lo que se estaba debatiendo). Si no hay, la siguiente."""
+    after = [q for q, _, _ in s.results if q > seq]
+    for q in after:
+        v = s.anchors.get(q)
+        if v and GENERAL_RE.search(v.description):
+            return v
+    return s.anchors.get(after[0]) if after else None
+
+
 @dataclass
 class Candidate:
     kind: str
@@ -292,8 +306,7 @@ def detect_from_speeches(sessions: dict[int, Session], speeches: Iterable[dict],
         # 1. Dijo / Votó
         st = stated_value(text)
         if st:
-            rseq = result_after(s, sp["seq"])
-            v = s.anchors.get(rseq) if rseq is not None else None
+            v = debate_vote_after(s, sp["seq"])
             rec = records.get((v.id, pid)) if v else None
             if rec and rec["value"] in ("afirmativo", "negativo", "abstencion") and rec["value"] != st[0]:
                 out.append(Candidate(
@@ -306,8 +319,7 @@ def detect_from_speeches(sessions: dict[int, Session], speeches: Iterable[dict],
     # 2. Dijo / No votó
     for (source_id, pid), sp in debated.items():
         s = sessions[source_id]
-        rseq = result_after(s, sp["seq"])
-        v = s.anchors.get(rseq) if rseq is not None else None
+        v = debate_vote_after(s, sp["seq"])
         rec = records.get((v.id, pid)) if v else None
         if not rec or rec["value"] not in ("ausente", "sin_votar", "abstencion"):
             continue
