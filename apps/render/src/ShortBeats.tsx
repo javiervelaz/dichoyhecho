@@ -7,6 +7,7 @@ import {
   AbsoluteFill, Audio, Img, Loop, OffthreadVideo, Sequence, interpolate, spring, staticFile,
   useCurrentFrame, useVideoConfig,
 } from "remotion";
+import { createContext, useContext } from "react";
 import i18n from "./i18n.json";
 import type { BeatsProps, BeatsStory, RecordVote, Score, Side, TimedBeat, Tone } from "./beats";
 
@@ -27,8 +28,13 @@ function usePop(delay = 0, stiff = false) {
   return spring({ frame: frame - delay, fps, config: stiff ? { damping: 9, stiffness: 220 } : { damping: 14, stiffness: 180 } });
 }
 
+// El primer bloque se dibuja sin animación: el cuadro 0 es la vista previa del feed y tiene que
+// mostrar el gancho completo (aprendizaje del 13/12: la mitad desliza en el primer segundo).
+const Instant = createContext(false);
+
 const Pop: React.FC<{ children: React.ReactNode; delay?: number; from?: number }> = ({ children, delay = 0, from = 0.6 }) => {
-  const p = usePop(delay);
+  const instant = useContext(Instant);
+  const p = usePop(instant ? -1000 : delay);
   return (
     <div style={{ opacity: interpolate(p, [0, 0.4], [0, 1], { extrapolateRight: "clamp" }),
       transform: `scale(${interpolate(p, [0, 1], [from, 1])})` }}>{children}</div>
@@ -208,8 +214,23 @@ function Visual({ b, t, story }: { b: TimedBeat; t: typeof i18n.es; story: Beats
         </Center>
       );
     }
+    case "hook":
+      return (
+        <AbsoluteFill style={{ padding: "200px 60px 520px", justifyContent: "center", alignItems: "center", textAlign: "center" }}>
+          {b.photo && <Img src={staticFile(b.photo)} alt="" style={{ width: 300, height: 300, borderRadius: "50%", objectFit: "cover",
+            border: `8px solid ${C.accent}`, marginBottom: 30 }} />}
+          <div style={{ fontFamily: SANS, fontWeight: 800, fontSize: 46, color: C.ink, textTransform: "uppercase", letterSpacing: 2,
+            textShadow: SHADOW }}>{b.top}</div>
+          <div style={{ fontFamily: SANS, fontWeight: 900, fontSize: 150, lineHeight: 0.98, color: C.ink, textTransform: "uppercase",
+            letterSpacing: -5, marginTop: 18, textShadow: SHADOW }}>{b.big}</div>
+          <div style={{ display: "inline-block", marginTop: 28, background: C.accent, color: C.onAccent, padding: "10px 34px",
+            borderRadius: 18, fontFamily: SANS, fontWeight: 900, fontSize: b.versus.length > 9 ? 118 : 150, lineHeight: 1,
+            textTransform: "uppercase", letterSpacing: -4, whiteSpace: "nowrap" }}>{b.versus}</div>
+          {b.foot && <div style={{ fontFamily: SANS, fontWeight: 700, fontSize: 40, color: C.muted, marginTop: 30, textShadow: SHADOW }}>{b.foot}</div>}
+        </AbsoluteFill>
+      );
     case "contrast": {
-      const vc = b.vote === "afirmativo" ? C.favor : b.vote === "negativo" ? C.contra : C.muted;
+      const vc = b.vote === "afirmativo" ? C.favor : b.vote === "negativo" || b.vote === "ausente" ? C.contra : C.muted;
       const card = { background: "rgba(10,10,10,.85)", borderRadius: 26, padding: "30px 40px", textAlign: "left" as const };
       const label = { fontFamily: SANS, fontWeight: 800, fontSize: 40, color: C.muted, textTransform: "uppercase" as const, letterSpacing: 2 };
       return (
@@ -217,8 +238,9 @@ function Visual({ b, t, story }: { b: TimedBeat; t: typeof i18n.es; story: Beats
           <Pop from={0.8}>
             <div style={{ ...card, border: `4px solid ${vc}` }}>
               <div style={label}>{t.contraste_acta} · {b.acta}</div>
-              <div style={{ fontFamily: SANS, fontWeight: 900, fontSize: 130, lineHeight: 1, color: vc, textTransform: "uppercase", letterSpacing: -3, marginTop: 6 }}>
-                {t[`voto_${b.vote}` as keyof typeof t]}
+              <div style={{ fontFamily: SANS, fontWeight: 900, fontSize: (b.voteLabel ?? "").length > 9 ? 104 : 130, lineHeight: 1, color: vc,
+                textTransform: "uppercase", letterSpacing: -3, marginTop: 6, whiteSpace: "nowrap" }}>
+                {b.voteLabel ?? t[`voto_${b.vote}` as keyof typeof t]}
               </div>
             </div>
           </Pop>
@@ -229,6 +251,7 @@ function Visual({ b, t, story }: { b: TimedBeat; t: typeof i18n.es; story: Beats
                 “<Rich text={b.said} />”
               </div>
               {b.person && <div style={{ marginTop: 26, display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap" }}>
+                {b.photo && <Img src={staticFile(b.photo)} alt="" style={{ width: 110, height: 110, borderRadius: "50%", objectFit: "cover" }} />}
                 <span style={{ fontFamily: SANS, fontWeight: 900, fontSize: 46, color: C.ink }}>{b.person}</span>
                 {b.bloc && <span style={{ fontFamily: SANS, fontWeight: 800, fontSize: 32, color: C.onAccent, background: C.accent, padding: "6px 16px", borderRadius: 10 }}>{b.bloc}</span>}
               </div>}
@@ -325,12 +348,15 @@ export const ShortBeats: React.FC<BeatsProps> = (props) => {
       <Background props={props} />
       {props.beats.map((b, i) => (
         <Sequence key={i} from={b.from} durationInFrames={b.frames}>
-          <Visual b={b} t={t} story={props.story} />
-          <Captions text={b.narration} frames={Math.max(1, b.audioFrames)} />
+          {b.kind === "hook" && <AbsoluteFill style={{ background: "rgba(10,10,10,.55)" }} />}
+          <Instant.Provider value={i === 0}>
+            <Visual b={b} t={t} story={props.story} />
+          </Instant.Provider>
+          {b.kind !== "hook" && <Captions text={b.narration} frames={Math.max(1, b.audioFrames)} />}
           {i > 0 && <Flash />}
           {b.audio && <Audio src={staticFile(b.audio)} />}
           {i > 0 && <Audio src={staticFile("sfx/tick.wav")} volume={0.35} />}
-          {((b.kind === "stamp" && b.score.stamp) || b.kind === "contrast") && <Sequence from={b.kind === "contrast" ? 6 : 20}><Audio src={staticFile("sfx/thump.wav")} volume={0.6} /></Sequence>}
+          {((b.kind === "stamp" && b.score.stamp) || b.kind === "contrast" || b.kind === "hook") && <Sequence from={b.kind === "stamp" ? 20 : i === 0 ? 0 : 6}><Audio src={staticFile("sfx/thump.wav")} volume={0.6} /></Sequence>}
         </Sequence>
       ))}
       <Chrome props={props} t={t} />

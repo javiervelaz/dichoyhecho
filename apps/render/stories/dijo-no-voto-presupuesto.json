@@ -1,0 +1,66 @@
+{
+  "slug": "dijo-no-voto-presupuesto",
+  "draft": false,
+  "series": "Dijo / Votó",
+  "question": "¿Votó en el Presupuesto 2027 la diputada que en el debate pidió votarlo por artículo?",
+  "background": "media/recinto-hcdn.mp4",
+  "backgroundCredit": "Imagen: HCDN",
+  "thumbnail": {
+    "kicker": "Dijo / Votó",
+    "big": "AUSENTE ×12",
+    "stamp": "PIDIÓ VOTAR",
+    "line": "Pidió votar por partes. No votó ninguna."
+  },
+  "beats": [
+    {
+      "kind": "hook",
+      "top": "Presupuesto 2027",
+      "big": "Pidió votar",
+      "versus": "Ausente ×12",
+      "foot": "Victoria Tolosa Paz · Unión por la Patria",
+      "narration": "Pidió votar el Presupuesto por partes. Figura ausente en las doce votaciones.",
+      "source": "Versión taquigráfica, Presupuesto 2027, pág. 118 · Actas 6068 a 6082 (votaciones.hcdn.gob.ar)"
+    },
+    {
+      "kind": "contrast",
+      "acta": "Presupuesto 2027",
+      "vote": "ausente",
+      "voteLabel": "Ausente ×12",
+      "said": "…evitar que podamos **votar por artículo**.",
+      "person": "Victoria Tolosa Paz",
+      "bloc": "Unión por la Patria",
+      "page": 118,
+      "claimId": 22,
+      "narration": "Victoria Tolosa Paz, Unión por la Patria.",
+      "source": "Versión taquigráfica, Presupuesto 2027, pág. 118"
+    },
+    {
+      "kind": "stat",
+      "big": 12,
+      "caption": "votaciones del Presupuesto: en general, por capítulo y modificaciones · **ausente en las 12**",
+      "narration": "Hubo doce votaciones: en general, por capítulo y modificaciones. En las doce, el acta la registra ausente.",
+      "source": "Actas 6068, 6069, 6071, 6072, 6074 a 6078, 6080 a 6082 (votaciones.hcdn.gob.ar)"
+    },
+    {
+      "kind": "stat",
+      "big": 5,
+      "caption": "de 257 diputados, ausentes en las 12 · **solo ella había hablado en el debate**",
+      "narration": "Solo cinco diputados faltaron a las doce. De esos cinco, ella fue la única que había hablado en el debate.",
+      "source": "Actas 6068 a 6082 · Versión taquigráfica, Presupuesto 2027"
+    },
+    {
+      "kind": "end",
+      "text": "Pidió votar por partes. **¿Dónde estaba su voto?**",
+      "narration": "Pidió votar por partes. ¿Dónde estaba su voto?",
+      "source": "Actas 6068 a 6082 (votaciones.hcdn.gob.ar) · Versión taquigráfica, pág. 118",
+      "minSeconds": 2.5
+    }
+  ],
+  "publish": {
+    "tiktok": {
+      "text": "Pidió votar por partes. Figura ausente en las 12 votaciones. 🗳️\n\nPresupuesto 2027. En el debate, Victoria Tolosa Paz (Unión por la Patria) reclamó por \"el intento de esta tarde de evitar que podamos votar por artículo\" (versión taquigráfica, pág. 118).\n\nEl Presupuesto se votó en 12 votaciones nominales: en general, por capítulo y modificaciones, desde las 3:10 de la madrugada del 27/11. En las 12, el acta la registra ausente. Ese día había votado dos veces por la tarde (BCRA y PyMEs).\n\nSolo 5 de 257 diputados figuran ausentes en las 12. De esos 5, fue la única que había hablado en el debate.\n\nPidió votar por partes. ¿Dónde estaba su voto?",
+      "sources": "Actas 6068, 6069, 6071, 6072, 6074–6078 y 6080–6082 (votaciones.hcdn.gob.ar). Versión taquigráfica de la sesión del Presupuesto 2027, pág. 118",
+      "hashtags": ["DijoVotó", "Diputados", "Presupuesto2027", "Congreso", "PolíticaArgentina", "DichoYHecho"]
+    }
+  }
+}
