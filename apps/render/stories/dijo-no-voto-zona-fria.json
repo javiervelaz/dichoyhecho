@@ -1,6 +1,6 @@
 {
   "slug": "dijo-no-voto-zona-fria",
-  "draft": true,
+  "draft": false,
   "series": "Dijo / Votó",
   "question": "¿Votó la ley de Zona Fría el diputado que en el debate dijo que se oponía?",
   "background": "media/recinto-hcdn.mp4",
@@ -45,10 +45,10 @@
     },
     {
       "kind": "stat",
-      "big": 0,
-      "caption": "PENDIENTE: votos registrados ese día, con las 20 actas de la sesión",
-      "narration": "PENDIENTE",
-      "source": "Actas 5918 a 5939 (votaciones.hcdn.gob.ar)"
+      "big": 1,
+      "caption": "voto registrado ese día (11:46, moción de orden) · **ausente en las 19 votaciones siguientes**",
+      "narration": "Ese día votó una sola vez, a la mañana. Después figura ausente en las diecinueve votaciones siguientes.",
+      "source": "Actas 5918 a 5939, 20/05/2026 (votaciones.hcdn.gob.ar)"
     },
     {
       "kind": "end",
@@ -57,5 +57,19 @@
       "source": "Actas 5931 a 5939 · Versión taquigráfica, 20/05/2026, pág. 130",
       "minSeconds": 2.5
     }
-  ]
+  ],
+  "publish": {
+    "tiktok": {
+      "text": "Se opuso en el debate. Ausente en las 7 votaciones. 🗳️\n\nZona Fría, 20/05/2026. En el recinto, Miguel Ángel Pichetto (Encuentro Federal) dijo: \"nos oponemos a cualquier calificación que fije esta ley\" (versión taquigráfica, pág. 130).\n\nLa ley se votó 7 veces: en general y por capítulo. En las 7, el acta lo registra ausente.\n\nEse día votó una sola vez, a las 11:46 (una moción de orden). En las 19 votaciones siguientes figura ausente.\n\nSe opuso en el debate. ¿Y el voto?",
+      "sources": "Actas 5918 a 5939 (votaciones.hcdn.gob.ar). Versión taquigráfica de la sesión del 20/05/2026, pág. 130. Foto: HCDN",
+      "hashtags": [
+        "DijoVotó",
+        "Diputados",
+        "ZonaFría",
+        "Congreso",
+        "PolíticaArgentina",
+        "DichoYHecho"
+      ]
+    }
+  }
 }
