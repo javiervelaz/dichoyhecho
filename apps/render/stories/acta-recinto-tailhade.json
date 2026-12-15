@@ -1,0 +1,67 @@
+{
+  "slug": "acta-recinto-tailhade",
+  "draft": false,
+  "series": "Dijo / Votó",
+  "question": "¿Se corrigió en el acta el voto que un diputado rectificó en el recinto?",
+  "background": "media/recinto-hcdn.mp4",
+  "backgroundCredit": "Imagen y foto: HCDN",
+  "thumbnail": {
+    "kicker": "Acta / Recinto",
+    "big": "A FAVOR",
+    "stamp": "DIJO: NEGATIVO",
+    "line": "Pidió corregir su voto. El acta sigue igual."
+  },
+  "beats": [
+    {
+      "kind": "hook",
+      "photo": "media/retratos/tailhade.png",
+      "top": "Acuerdo Bainbridge · 24/06/2026",
+      "big": "Dijo: negativo",
+      "versus": "Acta: a favor",
+      "foot": "Rodolfo Tailhade · Unión por la Patria",
+      "narration": "Dijo que su voto era negativo. El acta todavía dice a favor.",
+      "source": "Versión taquigráfica, 24/06/2026, pág. 150 · Acta 5955 (votaciones.hcdn.gob.ar)"
+    },
+    {
+      "kind": "contrast",
+      "acta": "Acta 5955",
+      "vote": "afirmativo",
+      "said": "Por error, voté a favor… **mi voto es negativo**.",
+      "person": "Rodolfo Tailhade",
+      "bloc": "Unión por la Patria",
+      "photo": "media/retratos/tailhade.png",
+      "page": 150,
+      "claimId": 27,
+      "narration": "Rodolfo Tailhade, Unión por la Patria.",
+      "source": "Versión taquigráfica, 24/06/2026, pág. 150"
+    },
+    {
+      "kind": "stat",
+      "big": 1,
+      "caption": "de 93 diputados de su bloque figura a favor · **él**. Otros 87, en contra.",
+      "narration": "En su bloque, ochenta y siete votaron en contra. En el acta, él es el único a favor.",
+      "source": "Acta 5955 (votaciones.hcdn.gob.ar)"
+    },
+    {
+      "kind": "stat",
+      "big": 6,
+      "caption": "meses después, el acta publicada **sigue diciendo a favor**",
+      "narration": "La Presidencia respondió que se corregiría por auditoría. Seis meses después, el acta publicada sigue diciendo a favor.",
+      "source": "Versión taquigráfica, pág. 150 · Acta 5955 consultada el 11/12/2026"
+    },
+    {
+      "kind": "end",
+      "text": "Lo dijo en voz alta. **¿Cuál es el voto que queda?**",
+      "narration": "Lo dijo en voz alta. ¿Cuál es el voto que queda?",
+      "source": "Acta 5955 (139 a 97; también aprobada con la corrección) · Versión taquigráfica, pág. 150",
+      "minSeconds": 2.5
+    }
+  ],
+  "publish": {
+    "tiktok": {
+      "text": "Dijo que su voto era negativo. El acta todavía dice a favor. 🗳️\n\n24/06/2026, acuerdo con Bainbridge (O.D. 148). Después de la votación, Rodolfo Tailhade (Unión por la Patria) dijo en el recinto: \"por error, voté a favor del proyecto, pero en realidad mi voto es negativo\" y pidió que se corrija por auditoría. La Presidencia respondió que se haría la corrección (versión taquigráfica, pág. 150).\n\nEn el acta 5955, de los 93 diputados de su bloque, 87 figuran en contra y uno solo a favor: él. Consultada el 11/12/2026, el acta sigue así.\n\nEl resultado no cambia: 139 a 97, aprobada también con la corrección.\n\nLo dijo en voz alta. ¿Cuál es el voto que queda?",
+      "sources": "Acta 5955 (votaciones.hcdn.gob.ar). Versión taquigráfica de la sesión del 24/06/2026, pág. 150. Foto: HCDN",
+      "hashtags": ["DijoVotó", "Diputados", "Congreso", "PolíticaArgentina", "DichoYHecho"]
+    }
+  }
+}
