@@ -1,0 +1,75 @@
+{
+  "slug": "dijo-no-voto-zona-fria",
+  "draft": false,
+  "series": "Dijo / Votó",
+  "question": "¿Votó la ley de Zona Fría el diputado que en el debate dijo que se oponía?",
+  "background": "media/recinto-hcdn.mp4",
+  "backgroundCredit": "Imagen y foto: HCDN",
+  "thumbnail": {
+    "kicker": "Dijo / Votó",
+    "big": "AUSENTE ×7",
+    "stamp": "SE OPUSO",
+    "line": "Se opuso en el debate. No votó."
+  },
+  "beats": [
+    {
+      "kind": "hook",
+      "photo": "media/retratos/pichetto.png",
+      "top": "Zona Fría · 20/05/2026",
+      "big": "Se opuso",
+      "versus": "Ausente ×7",
+      "foot": "Miguel Ángel Pichetto · Encuentro Federal",
+      "narration": "Se opuso a la ley de Zona Fría en el recinto. En las siete votaciones, figura ausente.",
+      "source": "Versión taquigráfica, 20/05/2026, pág. 130 · Actas 5931 a 5939 (votaciones.hcdn.gob.ar)"
+    },
+    {
+      "kind": "contrast",
+      "acta": "Zona Fría",
+      "vote": "ausente",
+      "voteLabel": "Ausente ×7",
+      "said": "Nos oponemos a cualquier calificación que fije **esta ley**.",
+      "person": "Miguel Ángel Pichetto",
+      "bloc": "Encuentro Federal",
+      "photo": "media/retratos/pichetto.png",
+      "page": 130,
+      "claimId": 26,
+      "narration": "Miguel Ángel Pichetto, Encuentro Federal.",
+      "source": "Versión taquigráfica, 20/05/2026, pág. 130"
+    },
+    {
+      "kind": "stat",
+      "big": 7,
+      "caption": "votaciones de Zona Fría: en general y 6 capítulos · **ausente en las 7**",
+      "narration": "La ley se votó siete veces: en general y por capítulo. En las siete, el acta lo registra ausente.",
+      "source": "Actas 5931, 5932, 5933, 5934, 5935, 5939 y 5937 (votaciones.hcdn.gob.ar)"
+    },
+    {
+      "kind": "stat",
+      "big": 1,
+      "caption": "voto registrado ese día (11:46, moción de orden) · **ausente en las 19 votaciones siguientes**",
+      "narration": "Ese día votó una sola vez, a la mañana. Después figura ausente en las diecinueve votaciones siguientes.",
+      "source": "Actas 5918 a 5939, 20/05/2026 (votaciones.hcdn.gob.ar)"
+    },
+    {
+      "kind": "end",
+      "text": "Se opuso en el debate. **¿Y el voto?**",
+      "narration": "Se opuso en el debate. ¿Y el voto?",
+      "source": "Actas 5931 a 5939 · Versión taquigráfica, 20/05/2026, pág. 130",
+      "minSeconds": 2.5
+    }
+  ],
+  "publish": {
+    "tiktok": {
+      "text": "Se opuso en el debate. Ausente en las 7 votaciones. 🗳️\n\nZona Fría, 20/05/2026. En el recinto, Miguel Ángel Pichetto (Encuentro Federal) dijo: \"nos oponemos a cualquier calificación que fije esta ley\" (versión taquigráfica, pág. 130).\n\nLa ley se votó 7 veces: en general y por capítulo. En las 7, el acta lo registra ausente.\n\nEse día votó una sola vez, a las 11:46 (una moción de orden). En las 19 votaciones siguientes figura ausente.\n\nSe opuso en el debate. ¿Y el voto?",
+      "sources": "Actas 5918 a 5939 (votaciones.hcdn.gob.ar). Versión taquigráfica de la sesión del 20/05/2026, pág. 130. Foto: HCDN",
+      "hashtags": [
+        "DijoVotó",
+        "Diputados",
+        "ZonaFría",
+        "Congreso",
+        "PolíticaArgentina",
+        "DichoYHecho"
+      ]
+    }
+  }
+}
