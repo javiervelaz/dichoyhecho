@@ -443,13 +443,15 @@ async def detect_cases(conn: asyncpg.Connection) -> dict[str, object]:
         SELECT id, source_id, seq, page, person_id, speaker_label, link_status, text
         FROM speeches WHERE person_id IS NOT NULL ORDER BY source_id, seq""")]
     rows = [dict(r) for r in await conn.fetch("""
-        SELECT vr.person_id, vb.bill_id, b.expediente, b.title AS bill_title, v.id AS vote_id,
-               v.hcdn_acta_id AS acta, v.voted_at, v.description, vr.value::text AS value, vr.bloc
-        FROM vote_records vr JOIN votes v ON v.id = vr.vote_id
+        SELECT COALESCE(p.canonical_id, vr.person_id) AS person_id, vb.bill_id, b.expediente,
+               b.title AS bill_title, v.id AS vote_id, v.hcdn_acta_id AS acta, v.voted_at, v.description,
+               vr.value::text AS value, vr.bloc
+        FROM vote_records vr JOIN persons p ON p.id = vr.person_id JOIN votes v ON v.id = vr.vote_id
         JOIN vote_bills vb ON vb.vote_id = v.id JOIN bills b ON b.id = vb.bill_id
-        WHERE vr.person_id IS NOT NULL
-          AND vr.person_id IN (SELECT vr2.person_id FROM vote_records vr2 JOIN votes v2 ON v2.id = vr2.vote_id
-                               WHERE v2.voted_at >= $1)""", CURRENT_SINCE)]
+        WHERE COALESCE(p.canonical_id, vr.person_id) IN (
+          SELECT COALESCE(p2.canonical_id, vr2.person_id) FROM vote_records vr2
+          JOIN persons p2 ON p2.id = vr2.person_id JOIN votes v2 ON v2.id = vr2.vote_id
+          WHERE v2.voted_at >= $1)""", CURRENT_SINCE)]
 
     cands = detect_from_speeches(sessions, speeches, records, names) + detect_vote_changes(rows, names)
     async with conn.transaction():
