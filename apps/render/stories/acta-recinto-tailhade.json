@@ -44,9 +44,9 @@
     },
     {
       "kind": "stat",
-      "big": 6,
-      "caption": "meses después, el acta publicada **sigue diciendo a favor**",
-      "narration": "La Presidencia respondió que se corregiría por auditoría. Seis meses después, el acta publicada sigue diciendo a favor.",
+      "big": 170,
+      "caption": "días después (al 11/12/2026), el acta publicada **sigue diciendo a favor**",
+      "narration": "La Presidencia respondió que se corregiría por auditoría. Ciento setenta días después, el acta publicada sigue diciendo a favor.",
       "source": "Versión taquigráfica, pág. 150 · Acta 5955 consultada el 11/12/2026"
     },
     {
@@ -61,7 +61,13 @@
     "tiktok": {
       "text": "Dijo que su voto era negativo. El acta todavía dice a favor. 🗳️\n\n24/06/2026, acuerdo con Bainbridge (O.D. 148). Después de la votación, Rodolfo Tailhade (Unión por la Patria) dijo en el recinto: \"por error, voté a favor del proyecto, pero en realidad mi voto es negativo\" y pidió que se corrija por auditoría. La Presidencia respondió que se haría la corrección (versión taquigráfica, pág. 150).\n\nEn el acta 5955, de los 93 diputados de su bloque, 87 figuran en contra y uno solo a favor: él. Consultada el 11/12/2026, el acta sigue así.\n\nEl resultado no cambia: 139 a 97, aprobada también con la corrección.\n\nLo dijo en voz alta. ¿Cuál es el voto que queda?",
       "sources": "Acta 5955 (votaciones.hcdn.gob.ar). Versión taquigráfica de la sesión del 24/06/2026, pág. 150. Foto: HCDN",
-      "hashtags": ["DijoVotó", "Diputados", "Congreso", "PolíticaArgentina", "DichoYHecho"]
+      "hashtags": [
+        "DijoVotó",
+        "Diputados",
+        "Congreso",
+        "PolíticaArgentina",
+        "DichoYHecho"
+      ]
     }
   }
 }
