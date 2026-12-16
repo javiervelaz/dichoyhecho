@@ -172,3 +172,15 @@ def test_voto_por_tema_entre_anios():
             r(3, 2024, "afirmativo"), r(3, 2024, "negativo", desc="MOCIÓN DE X. VOT. EN GRAL.")]
     cs = detect_topic_changes(rows, {1: "A"})
     assert [c.person_id for c in cs] == [1] and "Cambió de bloque" in cs[0].detail
+
+
+def test_voto_por_tema_masivo_se_agrupa():
+    from app.detect.cases import detect_topic_changes
+
+    def r(pid, y, val):
+        return {"person_id": pid, "topic": "discapacidad", "vote_id": y, "acta": y,
+                "voted_at": datetime(y, 6, 1, tzinfo=UTC), "description": "X. VOT. EN GRAL.", "value": val,
+                "bloc": "LLA"}
+    rows = [x for pid in range(12) for x in (r(pid, 2025, "negativo"), r(pid, 2026, "afirmativo"))]
+    cs = detect_topic_changes(rows, {})
+    assert len(cs) == 1 and cs[0].fingerprint.startswith("voto_tema_grupo:") and "12 diputados" in cs[0].title

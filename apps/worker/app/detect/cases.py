@@ -19,6 +19,7 @@ siempre pasa por revisión humana en el panel (reglas 5 y 11).
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import unicodedata
@@ -400,11 +401,41 @@ def detect_topic_changes(rows: Iterable[dict], names: dict[int, str]) -> list[Ca
         if FINAL_VOTE_RE.search(r["description"] or "") and not PROCEDURAL_RE.search(r["description"] or ""):
             by[(r["person_id"], r["topic"])].append(r)
     out: list[Candidate] = []
+    flips: dict[tuple[int, str], list[dict]] = {}
     for (pid, topic), rs in by.items():
         rs.sort(key=lambda r: r["voted_at"])
         years = {r["voted_at"].year for r in rs if r["value"] in ("afirmativo", "negativo")}
         values = {r["value"] for r in rs}
-        if len(years) < 2 or not {"afirmativo", "negativo"} <= values:
+        if len(years) >= 2 and {"afirmativo", "negativo"} <= values:
+            flips[(pid, topic)] = rs
+    # Si muchos tienen exactamente el mismo recorrido, es una postura de bloque y no una historia
+    # personal: va un solo candidato de grupo (material para "El dato que nadie contó").
+    pattern = {k: (k[1], tuple((r["acta"], r["value"]) for r in rs)) for k, rs in flips.items()}
+    groups: dict[tuple, list[int]] = defaultdict(list)
+    for (pid, _), pat in pattern.items():
+        groups[pat].append(pid)
+    for pat, pids in groups.items():
+        if len(pids) < CROWD:
+            continue
+        topic, seq = pat
+        rs = flips[(pids[0], topic)]
+        bloc_count: dict[str, int] = defaultdict(int)
+        for p_ in pids:
+            bloc_count[flips[(p_, topic)][-1]["bloc"] or "?"] += 1
+        main = max(bloc_count, key=bloc_count.get)
+        out.append(Candidate(
+            "voto_voto", f"voto_tema_grupo:{topic}:{hashlib.md5(repr(seq).encode()).hexdigest()[:12]}", pids[0],
+            f"{len(pids)} diputados con el mismo recorrido en {topic.replace('_', ' ')} "
+            f"({rs[0]['voted_at']:%Y}–{rs[-1]['voted_at']:%Y}); mayoría: {main}",
+            "Postura de bloque, no individual. Sirve para un dato de bloque, no para un caso personal. "
+            f"Integrantes: {', '.join(names.get(p_, str(p_)) for p_ in pids[:30])}"
+            + ("…" if len(pids) > 30 else ""),
+            0.4,
+            {"tema": topic, "personas": pids, "actas": [{"acta": r["acta"], "vote_id": r["vote_id"],
+             "fecha": r["voted_at"].date().isoformat(), "descripcion": r["description"], "valor": r["value"],
+             "url": ACTA_URL.format(r["acta"])} for r in rs]}))
+    for (pid, topic), rs in flips.items():
+        if len(groups[pattern[(pid, topic)]]) >= CROWD:
             continue
         firsts = [r for r in rs if r["value"] in ("afirmativo", "negativo")]
         a, b = firsts[0], firsts[-1]
