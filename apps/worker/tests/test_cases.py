@@ -152,3 +152,23 @@ def test_votacion_en_particular_corta_el_salto():
     anchor_results(s)
     from app.detect.cases import debate_vote_after
     assert debate_vote_after(s, 50).acta == 6082
+
+
+def test_topics_por_palabras_clave():
+    from app.detect.topics import topics_for
+    assert topics_for("MOVILIDAD DE LAS PRESTACIONES PREVISIONALES") == ["jubilaciones"]
+    assert "universidades" in topics_for("Financiamiento universitario. VOT. EN GRAL.")
+    assert topics_for("Día nacional del almirante Brown") == []
+
+
+def test_voto_por_tema_entre_anios():
+    from app.detect.cases import detect_topic_changes
+
+    def r(pid, y, val, desc="X. VOT. EN GRAL.", bloc="PRO"):
+        return {"person_id": pid, "topic": "jubilaciones", "vote_id": y, "acta": y,
+                "voted_at": datetime(y, 6, 1, tzinfo=UTC), "description": desc, "value": val, "bloc": bloc}
+    rows = [r(1, 2017, "afirmativo"), r(1, 2024, "negativo", bloc="LLA"),
+            r(2, 2017, "afirmativo"), r(2, 2024, "afirmativo"),
+            r(3, 2024, "afirmativo"), r(3, 2024, "negativo", desc="MOCIÓN DE X. VOT. EN GRAL.")]
+    cs = detect_topic_changes(rows, {1: "A"})
+    assert [c.person_id for c in cs] == [1] and "Cambió de bloque" in cs[0].detail

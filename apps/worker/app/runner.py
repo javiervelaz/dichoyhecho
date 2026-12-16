@@ -13,6 +13,7 @@ import asyncpg
 from .config import load_settings
 from .detect.cases import detect_cases
 from .detect.persons import link_persons
+from .detect.topics import tag_topics
 from .http import PermanentFetchError, PoliteClient
 from .ingest import actas, listado, taquigrafia
 from .ingest.votes import ingest_ckan_history, ingest_csv_history, probe_official
@@ -98,7 +99,12 @@ async def handle_link_persons(conn, http, payload):
     return await link_persons(conn)
 
 
+async def handle_tag_topics(conn, http, payload):
+    return await tag_topics(conn)
+
+
 HANDLERS = {
+    "tag_topics": handle_tag_topics,
     "link_persons": handle_link_persons,
     "detect_cases": handle_detect_cases,
     "import_listado": handle_import_listado,

@@ -388,6 +388,41 @@ def detect_vote_changes(rows: Iterable[dict], names: dict[int, str]) -> list[Can
     return out
 
 
+FINAL_VOTE_RE = re.compile(r"\bEN\s+GRAL\b|\bEN\s+GENERAL\b|VOTACI[OÓ]N EN GENERAL|INSISTENCIA", re.IGNORECASE)
+
+
+def detect_topic_changes(rows: Iterable[dict], names: dict[int, str]) -> list[Candidate]:
+    """Votó / Votó por tema: la misma persona votó a favor y en contra de proyectos del mismo tema en
+    años distintos (votaciones en general). No dice si es contradictorio: cada ley puede ir en otra
+    dirección. Lo decide una persona leyendo el historial completo que queda en la evidencia."""
+    by: dict[tuple[int, str], list[dict]] = defaultdict(list)
+    for r in rows:
+        if FINAL_VOTE_RE.search(r["description"] or "") and not PROCEDURAL_RE.search(r["description"] or ""):
+            by[(r["person_id"], r["topic"])].append(r)
+    out: list[Candidate] = []
+    for (pid, topic), rs in by.items():
+        rs.sort(key=lambda r: r["voted_at"])
+        years = {r["voted_at"].year for r in rs if r["value"] in ("afirmativo", "negativo")}
+        values = {r["value"] for r in rs}
+        if len(years) < 2 or not {"afirmativo", "negativo"} <= values:
+            continue
+        firsts = [r for r in rs if r["value"] in ("afirmativo", "negativo")]
+        a, b = firsts[0], firsts[-1]
+        blocs = {fold(r["bloc"] or "") for r in rs}
+        name = names.get(pid, str(pid))
+        out.append(Candidate(
+            "voto_voto", f"voto_tema:{pid}:{topic}", pid,
+            f"{name}: {topic.replace('_', ' ')}, {len(rs)} votaciones entre {a['voted_at']:%Y} y {b['voted_at']:%Y}"
+            f" (a favor y en contra)",
+            "Historial por tema: leyes distintas del mismo tema. Revisar qué proponía cada una antes de hablar de "
+            "cambio de postura." + (" Cambió de bloque en el período." if len(blocs) > 1 else ""),
+            0.7 + (0.05 if len(blocs) > 1 else 0),
+            {"tema": topic, "actas": [{"acta": r["acta"], "vote_id": r["vote_id"], "fecha": r["voted_at"].date().isoformat(),
+                                        "descripcion": r["description"], "valor": r["value"], "bloque": r["bloc"],
+                                        "url": ACTA_URL.format(r["acta"])} for r in rs]}))
+    return out
+
+
 # --- orquestación ------------------------------------------------------------------------------
 
 UPSERT = """
@@ -453,7 +488,18 @@ async def detect_cases(conn: asyncpg.Connection) -> dict[str, object]:
           JOIN persons p2 ON p2.id = vr2.person_id JOIN votes v2 ON v2.id = vr2.vote_id
           WHERE v2.voted_at >= $1)""", CURRENT_SINCE)]
 
-    cands = detect_from_speeches(sessions, speeches, records, names) + detect_vote_changes(rows, names)
+    topic_rows = [dict(r) for r in await conn.fetch("""
+        SELECT COALESCE(p.canonical_id, vr.person_id) AS person_id, vt.topic_slug AS topic, v.id AS vote_id,
+               v.hcdn_acta_id AS acta, v.voted_at, v.description, vr.value::text AS value, vr.bloc
+        FROM vote_records vr JOIN persons p ON p.id = vr.person_id JOIN votes v ON v.id = vr.vote_id
+        JOIN vote_topics vt ON vt.vote_id = v.id
+        WHERE COALESCE(p.canonical_id, vr.person_id) IN (
+          SELECT COALESCE(p2.canonical_id, vr2.person_id) FROM vote_records vr2
+          JOIN persons p2 ON p2.id = vr2.person_id JOIN votes v2 ON v2.id = vr2.vote_id
+          WHERE v2.voted_at >= $1)""", CURRENT_SINCE)]
+
+    cands = (detect_from_speeches(sessions, speeches, records, names) + detect_vote_changes(rows, names)
+             + detect_topic_changes(topic_rows, names))
     async with conn.transaction():
         before = await conn.fetchval("SELECT count(*) FROM case_candidates")
         await conn.executemany(UPSERT, [
