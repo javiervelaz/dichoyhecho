@@ -224,7 +224,7 @@ function Visual({ b, t, story }: { b: TimedBeat; t: typeof i18n.es; story: Beats
           <div style={{ fontFamily: SANS, fontWeight: 900, fontSize: 150, lineHeight: 0.98, color: C.ink, textTransform: "uppercase",
             letterSpacing: -5, marginTop: 18, textShadow: SHADOW }}>{b.big}</div>
           <div style={{ display: "inline-block", marginTop: 28, background: C.accent, color: C.onAccent, padding: "10px 34px",
-            borderRadius: 18, fontFamily: SANS, fontWeight: 900, fontSize: b.versus.length > 9 ? 118 : 150, lineHeight: 1,
+            borderRadius: 18, fontFamily: SANS, fontWeight: 900, fontSize: Math.min(150, Math.floor(900 / (0.64 * b.versus.length))), lineHeight: 1,
             textTransform: "uppercase", letterSpacing: -4, whiteSpace: "nowrap" }}>{b.versus}</div>
           {b.foot && <div style={{ fontFamily: SANS, fontWeight: 700, fontSize: 40, color: C.muted, marginTop: 30, textShadow: SHADOW }}>{b.foot}</div>}
         </AbsoluteFill>
