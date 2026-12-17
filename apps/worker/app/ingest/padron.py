@@ -42,7 +42,7 @@ def _d(s: str) -> date | None:
 class Padron:
     names: dict[str, tuple[str, str]] = field(default_factory=dict)          # id -> (apellido, nombres)
     terms: dict[tuple[str, date], dict] = field(default_factory=dict)
-    blocs: set[tuple[str, str, date, date | None]] = field(default_factory=set)
+    blocs: dict[tuple[str, str, date], date | None] = field(default_factory=dict)   # (id, bloque, inicio) -> fin
     districts: dict[str, set[str]] = field(default_factory=lambda: defaultdict(set))
     by_surname: dict[str, list[str]] = field(default_factory=lambda: defaultdict(list))
 
@@ -63,7 +63,13 @@ def read_padron(path: Path) -> Padron:
                                          "district": r["DISTRITO"].strip(), "end": _d(r["FIN"]),
                                          "sworn": _d(r["JURAMENTO"]), "ceased": _d(r["CESE"])}
             if r.get("BLOQUE") and _d(r.get("BLOQUE_INICIO", "")):
-                p.blocs.add((pid, r["BLOQUE"].strip(), _d(r["BLOQUE_INICIO"]), _d(r["BLOQUE_FIN"])))
+                key, end = (pid, r["BLOQUE"].strip(), _d(r["BLOQUE_INICIO"])), _d(r["BLOQUE_FIN"])
+                # el padrón repite el bloque al cambiar de mandato con un fin anterior al inicio
+                # (10/12/2025 -> 09/12/2025): se queda la fecha de fin más tardía, sin fin = abierto
+                if key in p.blocs:
+                    prev = p.blocs[key]
+                    end = None if prev is None or end is None else max(prev, end)
+                p.blocs[key] = end
     return p
 
 
@@ -113,7 +119,7 @@ async def import_padron(conn: asyncpg.Connection, folder: Path) -> dict[str, obj
              for (pid, start), t in p.terms.items()])
         await conn.executemany(
             "INSERT INTO padron_blocs (hcdn_person_id, bloc, bloc_start, bloc_end) VALUES ($1,$2,$3,$4)",
-            sorted(p.blocs, key=lambda b: (b[0], b[2])))
+            sorted(((*k, e) for k, e in p.blocs.items()), key=lambda b: (b[0], b[2])))
 
         people = await conn.fetch("""
             SELECT p.id, p.full_name, p.hcdn_person_id,
@@ -251,8 +257,12 @@ async def import_legislador(conn: asyncpg.Connection, folder: Path) -> dict[str,
               INSERT INTO vote_records (vote_id, person_id, value, bloc, district)
               SELECT v, p, val::vote_value, b, d FROM unnest($1::bigint[], $2::bigint[], $3::text[], $4::text[], $5::text[])
                 AS t(v, p, val, b, d)
-              ON CONFLICT (vote_id, person_id) DO NOTHING RETURNING 1)
-            SELECT count(*) FROM ins""",
+              ON CONFLICT (vote_id, person_id) DO UPDATE   -- nunca cambia el voto; solo completa bloque y distrito
+                SET bloc = COALESCE(vote_records.bloc, EXCLUDED.bloc),
+                    district = COALESCE(vote_records.district, EXCLUDED.district)
+                WHERE vote_records.bloc IS NULL OR vote_records.district IS NULL
+              RETURNING (xmax = 0) AS inserted)
+            SELECT count(*) FILTER (WHERE inserted) FROM ins""",
             [r[0] for r in recs], [r[1] for r in recs], [r[2] for r in recs], [r[3] for r in recs], [r[4] for r in recs])
         report.append({"archivo": path.name, "votos_en_archivo": len(rows), "atados": len(recs), "nuevos": added,
                        "sin_acta_en_listado": len(missing), "ejemplos_sin_acta": missing[:5]})

@@ -219,7 +219,7 @@ def result_after(s: Session, seq: int) -> int | None:
 PROCEDURAL_RE = re.compile(r"^\s*(MOCI[OÓ]N|APARTAMIENTO|CUESTI[OÓ]N DE PRIVILEGIO|PREFERENCIA|EMPLAZAMIENTO)",
                            re.IGNORECASE)
 # intervenciones que no son parte del debate del proyecto
-OFF_DEBATE_RE = re.compile(r"cuesti[oó]n de privilegio|apartamiento del reglamento|moci[oó]n de (?:orden|preferencia)",
+OFF_DEBATE_RE = re.compile(r"cuesti[oó]n de privilegio|apartamiento(?: del reglamento)?|moci[oó]n de (?:orden|preferencia)",
                            re.IGNORECASE)
 GENERAL_RE = re.compile(r"\bEN\s+GRAL\b|\bEN\s+GENERAL\b", re.IGNORECASE)
 
