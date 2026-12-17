@@ -59,3 +59,9 @@ def test_bloque_repetido_al_cambiar_de_mandato(tmp_path):
                  + "HCDN9,X,Y,F,BA,2025-12-10,2029-12-09,,,UXP,2025-12-10,2029-12-09\n", encoding="utf-8")
     p = read_padron(f)
     assert p.blocs == {("HCDN9", "UXP", date(2025, 12, 10)): date(2029, 12, 9)}
+
+
+def test_particulas_y_apostrofos():
+    assert split_name("Del CERRO Gonzalo Pedro Antonio") == ("del cerro", ["gonzalo", "pedro", "antonio"])
+    assert split_name("di TULLIO Juliana") == ("di tullio", ["juliana"])
+    assert split_name("D'ALESSANDRO Marcelo Silvio") == ("d alessandro", ["marcelo", "silvio"])
