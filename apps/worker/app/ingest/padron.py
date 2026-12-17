@@ -104,15 +104,15 @@ async def import_padron(conn: asyncpg.Connection, folder: Path) -> dict[str, obj
         return {"error": f"No hay diputados*.csv en {folder}"}
     p = read_padron(files[-1])
     async with conn.transaction():
-        await conn.execute("DELETE FROM person_terms")
-        await conn.execute("DELETE FROM person_blocs")
+        await conn.execute("DELETE FROM padron_terms")
+        await conn.execute("DELETE FROM padron_blocs")
         await conn.executemany(
-            """INSERT INTO person_terms (hcdn_person_id, surname, given_names, gender, district, term_start,
+            """INSERT INTO padron_terms (hcdn_person_id, surname, given_names, gender, district, term_start,
                                          term_end, sworn, ceased) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)""",
             [(pid, t["surname"], t["given"], t["gender"], t["district"], start, t["end"], t["sworn"], t["ceased"])
              for (pid, start), t in p.terms.items()])
         await conn.executemany(
-            "INSERT INTO person_blocs (hcdn_person_id, bloc, bloc_start, bloc_end) VALUES ($1,$2,$3,$4)",
+            "INSERT INTO padron_blocs (hcdn_person_id, bloc, bloc_start, bloc_end) VALUES ($1,$2,$3,$4)",
             sorted(p.blocs, key=lambda b: (b[0], b[2])))
 
         people = await conn.fetch("""
@@ -226,9 +226,9 @@ async def import_legislador(conn: asyncpg.Connection, folder: Path) -> dict[str,
         if not person:
             report.append({"archivo": path.name, "error": "persona no encontrada (correr import_padron o import_votos)"})
             continue
-        terms = await conn.fetch("SELECT district, term_start, term_end FROM person_terms WHERE hcdn_person_id = $1",
+        terms = await conn.fetch("SELECT district, term_start, term_end FROM padron_terms WHERE hcdn_person_id = $1",
                                  person["hcdn_person_id"])
-        blocs = await conn.fetch("SELECT bloc, bloc_start, bloc_end FROM person_blocs WHERE hcdn_person_id = $1",
+        blocs = await conn.fetch("SELECT bloc, bloc_start, bloc_end FROM padron_blocs WHERE hcdn_person_id = $1",
                                  person["hcdn_person_id"])
 
         def at(when: date, items, start, end, key):

@@ -4,7 +4,7 @@
 ALTER TABLE persons ADD COLUMN hcdn_person_id text;
 CREATE INDEX persons_hcdn_person ON persons (hcdn_person_id);
 
-CREATE TABLE person_terms (
+CREATE TABLE padron_terms (
   hcdn_person_id text NOT NULL,
   surname        text NOT NULL,
   given_names    text NOT NULL,
@@ -17,18 +17,18 @@ CREATE TABLE person_terms (
   PRIMARY KEY (hcdn_person_id, term_start)
 );
 
-CREATE TABLE person_blocs (
+CREATE TABLE padron_blocs (
   hcdn_person_id text NOT NULL,
   bloc           text NOT NULL,
   bloc_start     date NOT NULL,
   bloc_end       date,
   PRIMARY KEY (hcdn_person_id, bloc, bloc_start)
 );
-CREATE INDEX person_blocs_dates ON person_blocs (hcdn_person_id, bloc_start);
+CREATE INDEX padron_blocs_dates ON padron_blocs (hcdn_person_id, bloc_start);
 
-GRANT SELECT ON person_terms, person_blocs TO admin_app;
+GRANT SELECT ON padron_terms, padron_blocs TO admin_app;
 
 -- migrate:down
-DROP TABLE person_blocs;
-DROP TABLE person_terms;
+DROP TABLE padron_blocs;
+DROP TABLE padron_terms;
 ALTER TABLE persons DROP COLUMN hcdn_person_id;
