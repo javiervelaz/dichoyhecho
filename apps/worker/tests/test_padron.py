@@ -48,3 +48,14 @@ def test_archivo_real_de_estadisticas():
     name, rows = read_legislador(f)
     assert name == "TOURNIER, JOSE FEDERICO" and len(rows) > 300
     assert rows[-1][0].date() == date(2024, 8, 14)
+
+
+def test_bloque_repetido_al_cambiar_de_mandato(tmp_path):
+    from app.ingest.padron import read_padron
+    head = "ID,APELLIDO,NOMBRE,GENERO,DISTRITO,INICIO,FIN,JURAMENTO,CESE,BLOQUE,BLOQUE_INICIO,BLOQUE_FIN\n"
+    f = tmp_path / "diputados.csv"
+    f.write_text(head
+                 + "HCDN9,X,Y,F,BA,2021-12-10,2025-12-09,,,UXP,2025-12-10,2025-12-09\n"
+                 + "HCDN9,X,Y,F,BA,2025-12-10,2029-12-09,,,UXP,2025-12-10,2029-12-09\n", encoding="utf-8")
+    p = read_padron(f)
+    assert p.blocs == {("HCDN9", "UXP", date(2025, 12, 10)): date(2029, 12, 9)}
