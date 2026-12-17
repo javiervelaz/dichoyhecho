@@ -30,6 +30,7 @@ from .votes import AR_TZ, normalize_vote
 
 def fold(text: str) -> str:
     t = unicodedata.normalize("NFKD", text or "").encode("ascii", "ignore").decode().lower()
+    t = re.sub(r"[’'`]", " ", t)
     return re.sub(r"\s+", " ", t).strip()
 
 
@@ -73,6 +74,9 @@ def read_padron(path: Path) -> Padron:
     return p
 
 
+PARTICLES = {"de", "del", "di", "la", "las", "los", "van", "von"}
+
+
 def split_name(full: str) -> tuple[str, list[str]]:
     """'TAILHADE, RODOLFO' o 'TAILHADE Luis Rodolfo' -> ('tailhade', ['luis', 'rodolfo'])."""
     if "," in full:
@@ -80,6 +84,8 @@ def split_name(full: str) -> tuple[str, list[str]]:
         return fold(sur), fold(giv).split()
     toks = full.split()
     i = 0
+    while i < len(toks) - 1 and fold(toks[i]) in PARTICLES:   # "Del CERRO", "di TULLIO"
+        i += 1
     while i < len(toks) and toks[i] == toks[i].upper() and any(c.isalpha() for c in toks[i]):
         i += 1
     i = max(i, 1)
@@ -167,19 +173,12 @@ async def import_padron(conn: asyncpg.Connection, folder: Path) -> dict[str, obj
                          reviewed_by = 'padron_hcdn', reviewed_at = now()""",
                     r["id"], canon, ids[r["id"]])
                 merges += 1
-        # uniones por nombre que el padrón contradice: se deshacen
-        undone = await conn.fetch("""
-            UPDATE person_merges m SET status = 'rechazado', reviewed_by = 'padron_hcdn', reviewed_at = now()
-            FROM persons a, persons b
-            WHERE a.id = m.old_id AND b.id = m.new_id AND m.status IN ('auto', 'confirmado', 'propuesto')
-              AND a.hcdn_person_id IS NOT NULL AND b.hcdn_person_id IS NOT NULL
-              AND a.hcdn_person_id <> b.hcdn_person_id
-            RETURNING m.old_id""")
-        for r in undone:
-            await conn.execute("UPDATE persons SET canonical_id = NULL WHERE id = $1", r["old_id"])
+        # Un id distinto NO prueba que sean personas distintas: el padrón da un id nuevo a quien vuelve a la
+        # Cámara tras un período afuera (Stolbizer: HCDN0244 en 2009 y HCDN2925 en 2021). Por eso el padrón
+        # solo une; nunca deshace una unión por nombre.
     return {"padron_personas": len(p.names), "mandatos": len(p.terms), "bloques": len(p.blocs),
             "fichas_con_id": matched, "ids_nuevos_o_cambiados": changed, "uniones_oficiales": merges,
-            "uniones_deshechas": len(undone), "conflictos_con_revision_manual": conflicts, "con_votos_sin_id": unmatched[:40], "sin_id_total": len(unmatched)}
+            "conflictos_con_revision_manual": conflicts, "con_votos_sin_id": unmatched[:40], "sin_id_total": len(unmatched)}
 
 
 # --- votos por legislador -------------------------------------------------------------------
