@@ -57,6 +57,19 @@ def compare_totals(ours: dict[str, int], theirs: dict[str, int]) -> list[str]:
             for k in TOTALS if ours.get(k, 0) != theirs.get(k, 0)]
 
 
+def dedupe(actas: list[dict], known: dict[tuple[int, int, int], int]) -> tuple[list[dict], list[int]]:
+    """La HCDN publica a veces otra versión de un acta con id nuevo (mismo período, reunión y número; p. ej.
+    6070 = 6068). Vale la que ya está en la base o, si no hay ninguna, la de id más bajo; el resto se omite."""
+    keep: dict[tuple[int, int, int], dict] = {}
+    for a in sorted(actas, key=lambda a: a["acta"]):
+        k = (a["period"], a["reunion"], a["number"])
+        if k in known and known[k] != a["acta"]:
+            continue
+        keep.setdefault(k, a)
+    kept = {a["acta"] for a in keep.values()}
+    return list(keep.values()), sorted(a["acta"] for a in actas if a["acta"] not in kept)
+
+
 async def _persons(conn: asyncpg.Connection, names: set[str]) -> dict[str, int]:
     slugs = {person_slug(n, None): n for n in names}
     ids = dict(await conn.fetch("SELECT slug, id FROM persons WHERE slug = ANY($1::text[])", list(slugs)))
@@ -73,7 +86,10 @@ async def import_argentinadatos(conn: asyncpg.Connection, http, payload: dict) -
     anio = int(payload.get("anio") or datetime.now(AR).year)
     resp = await http.get(API.format(anio=anio))
     resp.raise_for_status()
-    actas = [parse_acta(a) for a in resp.json()]
+    actas, duplicates = dedupe(
+        [parse_acta(a) for a in resp.json()],
+        {(r["period"], r["reunion"], r["acta_number"]): r["hcdn_acta_id"] for r in await conn.fetch(
+            "SELECT hcdn_acta_id, period, reunion, acta_number FROM votes WHERE period IS NOT NULL")})
 
     existing = {r["hcdn_acta_id"]: r for r in await conn.fetch("""
         SELECT v.id, v.hcdn_acta_id, v.official_verified_at,
@@ -84,7 +100,8 @@ async def import_argentinadatos(conn: asyncpg.Connection, http, payload: dict) -
         FROM votes v LEFT JOIN vote_records r ON r.vote_id = v.id
         WHERE v.hcdn_acta_id = ANY($1::int[]) GROUP BY v.id""", [a["acta"] for a in actas])}
 
-    report = {"anio": anio, "actas_api": len(actas), "actas_nuevas": [], "votos_nuevos": 0,
+    report = {"anio": anio, "actas_api": len(actas) + len(duplicates), "duplicadas_omitidas": duplicates,
+              "actas_nuevas": [], "votos_nuevos": 0,
               "cotejadas_ok": 0, "diferencias": [], "pendientes_csv_oficial": []}
     for a in actas:
         async with conn.transaction():

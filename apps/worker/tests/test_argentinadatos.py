@@ -36,3 +36,12 @@ def test_compare_totals():
     ours = {"afirmativo": 134, "negativo": 96, "abstencion": 2, "ausente": 24}
     assert compare_totals(ours, dict(ours)) == []
     assert compare_totals(ours, {**ours, "ausente": 23}) == ["ausente: HCDN 24 / ArgentinaDatos 23"]
+
+
+def test_dedupe_versiones_de_la_misma_acta():
+    from app.ingest.argentinadatos import dedupe
+    a = lambda i, n: {"acta": i, "period": 144, "reunion": 11, "number": n}
+    kept, dup = dedupe([a(6070, 10), a(6072, 13), a(6073, 13), a(6084, 13), a(6085, 16), a(6086, 16)],
+                       known={(144, 11, 10): 6068})
+    assert sorted(x["acta"] for x in kept) == [6072, 6085]
+    assert dup == [6070, 6073, 6084, 6086]
