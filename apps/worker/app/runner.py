@@ -115,7 +115,13 @@ async def handle_import_argentinadatos(conn, http, payload):
     return await argentinadatos.import_argentinadatos(conn, http, payload)
 
 
+async def handle_daily_digest(conn, http, payload):
+    from .digest import daily_digest
+    return await daily_digest(conn, settings.telegram_bot_token, settings.telegram_chat_id)
+
+
 HANDLERS = {
+    "daily_digest": handle_daily_digest,
     "import_argentinadatos": handle_import_argentinadatos,
     "import_padron": handle_import_padron,
     "import_legislador": handle_import_legislador,

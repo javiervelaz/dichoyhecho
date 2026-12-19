@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Ingesta diaria: actas nuevas desde ArgentinaDatos y detección de casos.
-# Crontab (root): 15 9 * * * /opt/dichoyhecho/infra/diario.sh >> /var/log/dichoyhecho-diario.log 2>&1
+# Ingesta diaria: actas nuevas desde ArgentinaDatos, detección de casos y resumen por Telegram (~7:35).
+# Crontab (root): 30 7 * * * /opt/dichoyhecho/infra/diario.sh >> /var/log/dichoyhecho-diario.log 2>&1
 set -euo pipefail
 cd "$(dirname "$0")"
 TOKEN=$(grep -E '^SERVICE_TOKEN=' ../.env 2>/dev/null || grep -E '^SERVICE_TOKEN=' .env)
@@ -15,3 +15,4 @@ date -Is
 post import_argentinadatos
 post link_persons
 post detect_cases
+post daily_digest

@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     r2_secret_access_key: str = ""
     r2_bucket: str = "dichoyhecho-media"
 
+    telegram_bot_token: str = ""
+    telegram_chat_id: str = ""
+
     anthropic_api_key: str = ""
     model_fast: str = "claude-haiku-5-5"
     model_analysis: str = "claude-sonnet-5-5"
