@@ -1,0 +1,67 @@
+{
+  "slug": "cambio-banca-arrieta",
+  "draft": true,
+  "series": "Cambio de banca",
+  "question": "¿Por cuántos bloques pasó Lourdes Arrieta desde que asumió?",
+  "background": "media/recinto-hcdn.mp4",
+  "backgroundCredit": "Imagen y foto: HCDN",
+  "thumbnail": {
+    "kicker": "Cambio de banca",
+    "big": "5 BLOQUES",
+    "stamp": "2 AÑOS",
+    "line": "De La Libertad Avanza a Provincias Unidas."
+  },
+  "beats": [
+    {
+      "kind": "hook",
+      "photo": "media/retratos/arrieta-lourdes.png",
+      "top": "Cambio de banca · 2023 → 2025",
+      "big": "5 bloques",
+      "versus": "2 años",
+      "foot": "Lourdes Arrieta · Mendoza · hoy Provincias Unidas",
+      "narration": "Lourdes Arrieta asumió en diciembre de dos mil veintitrés por La Libertad Avanza. Dos años después, estaba en su quinto bloque.",
+      "source": "Padrón oficial de diputados (datos.hcdn.gob.ar)"
+    },
+    {
+      "kind": "headline",
+      "kicker": "10/12/2023 → 10/12/2025",
+      "text": "LLA → Fuerzas del Cielo → Transformación → Coherencia → **Provincias Unidas**",
+      "narration": "La Libertad Avanza, Fuerzas del Cielo, Transformación, Coherencia y, desde diciembre de dos mil veinticinco, Provincias Unidas.",
+      "source": "Padrón oficial de diputados: BLOQUE, BLOQUE_INICIO, BLOQUE_FIN"
+    },
+    {
+      "kind": "stat",
+      "big": 9,
+      "caption": "registros de bloque en el padrón oficial · **algunos son el mismo bloque con otro nombre**",
+      "narration": "En el padrón de la Cámara figuran nueve registros. Algunos son el mismo bloque con otro nombre.",
+      "source": "Padrón oficial de diputados"
+    },
+    {
+      "kind": "stat",
+      "big": 2027,
+      "caption": "termina su mandato: **9 de diciembre**",
+      "narration": "Su mandato termina en diciembre de dos mil veintisiete.",
+      "source": "Padrón oficial de diputados: FIN"
+    },
+    {
+      "kind": "end",
+      "text": "Cinco bloques en dos años. **¿Importa el bloque o la persona?**",
+      "narration": "Cinco bloques en dos años. ¿Importa el bloque o la persona?",
+      "source": "Padrón oficial de diputados",
+      "minSeconds": 2.5
+    }
+  ],
+  "publish": {
+    "tiktok": {
+      "text": "5 bloques en 2 años. 🔁\n\nLourdes Arrieta (Mendoza), según el padrón oficial de la Cámara:\n• 10/12/2023: La Libertad Avanza.\n• 27/08/2024: Fuerzas del Cielo – Espacio Liberal (con cambios de nombre).\n• 14/03/2025: Transformación.\n• 22/08/2025: Coherencia.\n• 10/12/2025: Provincias Unidas.\n\nEl padrón registra 9 movimientos; algunos son el mismo bloque con otro nombre. Su mandato termina el 9/12/2027.\n\n¿Importa el bloque o la persona?",
+      "sources": "Padrón oficial de diputados (datos.hcdn.gob.ar). Foto: HCDN",
+      "hashtags": [
+        "CambioDeBanca",
+        "Diputados",
+        "Congreso",
+        "PolíticaArgentina",
+        "DichoYHecho"
+      ]
+    }
+  }
+}

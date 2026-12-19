@@ -1,0 +1,94 @@
+{
+  "slug": "voto-voto-biodiesel-ansaloni",
+  "draft": true,
+  "series": "Dijo / Votó",
+  "question": "¿Cómo votó Pablo Ansaloni las leyes de biocombustibles de 2021 y 2026?",
+  "background": "media/recinto-hcdn.mp4",
+  "backgroundCredit": "Imagen y foto: HCDN",
+  "votesKey": [
+    {
+      "acta": 4119,
+      "label": "Ley 27.640: biodiésel al 5 %",
+      "date": "02/07/2021"
+    },
+    {
+      "acta": 6118,
+      "label": "Ley nueva: biodiésel al 10 %",
+      "date": "17/12/2026"
+    }
+  ],
+  "thumbnail": {
+    "kicker": "Votó / Votó",
+    "big": "5 % → 10 %",
+    "stamp": "A FAVOR ×2",
+    "line": "Biodiésel en el gasoil: votó las dos leyes."
+  },
+  "beats": [
+    {
+      "kind": "hook",
+      "photo": "media/retratos/ansaloni-pablo.png",
+      "top": "Biodiésel en el gasoil · 2021 → 2026",
+      "big": "5 %: a favor",
+      "versus": "10 %: a favor",
+      "foot": "Pablo Ansaloni · La Libertad Avanza · Buenos Aires",
+      "narration": "Pablo Ansaloni votó el biodiésel en el gasoil al cinco por ciento. Cinco años después, votó llevarlo al diez.",
+      "source": "Actas 4119 y 6118 (votaciones.hcdn.gob.ar)"
+    },
+    {
+      "kind": "record",
+      "person": "Pablo Ansaloni",
+      "bloc": "Buenos Aires",
+      "votes": [
+        {
+          "acta": 4119,
+          "value": "afirmativo",
+          "bloc": "Unidad y Equidad Federal"
+        },
+        {
+          "acta": 6118,
+          "value": "afirmativo",
+          "bloc": "La Libertad Avanza"
+        }
+      ],
+      "summary": "la ley de 2026 **deroga** la de 2021 · los dos votos, a favor",
+      "narration": "En julio de dos mil veintiuno, desde Unidad y Equidad Federal, votó la ley veintisiete mil seiscientos cuarenta, que fija el corte en el cinco por ciento.",
+      "source": "O.D. 383/2021, art. 8 · Acta 4119"
+    },
+    {
+      "kind": "stat",
+      "big": 10,
+      "suffix": " %",
+      "caption": "de biodiésel a los 12 meses de la ley nueva · **deroga la 27.640** · firmó el dictamen",
+      "narration": "En diciembre de dos mil veintiséis firmó el dictamen de la ley que la deroga y lleva el corte al diez por ciento, y la votó a favor.",
+      "source": "O.D. 699/2026: firmantes, arts. 12 y 40 · Acta 6118"
+    },
+    {
+      "kind": "stat",
+      "big": 92,
+      "caption": "de La Libertad Avanza votaron a favor · **ninguno en contra**",
+      "narration": "Votó con todo su bloque. En ninguna de las dos sesiones habló en el recinto sobre esta ley.",
+      "source": "Acta 6118, bloque La Libertad Avanza: 92 afirmativos · Diario de Sesiones 01/07/2021 y versión taquigráfica 16/12/2026"
+    },
+    {
+      "kind": "end",
+      "text": "Cinco por ciento en 2021. Diez en 2026. **¿Qué cambió?**",
+      "narration": "Cinco por ciento en dos mil veintiuno. Diez en dos mil veintiséis. ¿Qué cambió?",
+      "source": "Actas 4119 y 6118 · O.D. 383/2021 y 699/2026",
+      "minSeconds": 2.5
+    }
+  ],
+  "publish": {
+    "tiktok": {
+      "text": "Biodiésel en el gasoil: 5 % en 2021, 10 % en 2026. Pablo Ansaloni votó a favor de las dos leyes. 🗳️\n\n• 02/07/2021 (acta 4119), desde Unidad y Equidad Federal: a favor de la ley 27.640, que fija el corte obligatorio de biodiésel en el 5 % (art. 8).\n• 17/12/2026 (acta 6118), desde La Libertad Avanza: firmó el dictamen (O.D. 699) y votó a favor de la ley que lleva el corte al 7,5 % y al 10 % a los 12 meses (art. 12) y deroga la 27.640 (art. 40). Su bloque votó 92 a 0.\n\nNo habló en el recinto sobre esta ley en ninguna de las dos sesiones.\n\n¿Qué cambió?",
+      "sources": "Actas 4119 y 6118 (votaciones.hcdn.gob.ar). O.D. 383/2021 y 699/2026. Foto: HCDN",
+      "hashtags": [
+        "DijoVotó",
+        "Diputados",
+        "Biocombustibles",
+        "Biodiésel",
+        "Congreso",
+        "DichoYHecho"
+      ]
+    }
+  }
+}

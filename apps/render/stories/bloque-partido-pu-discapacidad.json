@@ -1,0 +1,74 @@
+{
+  "slug": "bloque-partido-pu-discapacidad",
+  "draft": true,
+  "series": "Bloque partido",
+  "question": "¿Cómo votó Provincias Unidas el capítulo del Presupuesto 2027 sobre pensiones no contributivas y discapacidad?",
+  "background": "media/recinto-hcdn.mp4",
+  "backgroundCredit": "Imagen y foto: HCDN",
+  "thumbnail": {
+    "kicker": "Bloque partido",
+    "big": "8 A 8",
+    "stamp": "DISCAPACIDAD",
+    "line": "Provincias Unidas, partida al medio en el Presupuesto."
+  },
+  "beats": [
+    {
+      "kind": "hook",
+      "top": "Presupuesto 2027 · discapacidad",
+      "big": "8 a favor",
+      "versus": "8 en contra",
+      "foot": "Provincias Unidas · capítulo VII",
+      "narration": "Provincias Unidas se partió al medio en el capítulo del Presupuesto que fija las partidas de pensiones no contributivas y discapacidad.",
+      "source": "Acta 6078 (votaciones.hcdn.gob.ar)"
+    },
+    {
+      "kind": "headline",
+      "kicker": "Capítulo VII · arts. 33 a 35",
+      "text": "Se votó el dictamen **sin** la modificación que sumaba fondos a pensiones e Incluir Salud",
+      "narration": "Unión por la Patria propuso sumar fondos a las pensiones no contributivas y a Incluir Salud. El oficialismo no la aceptó y se votó el texto del dictamen.",
+      "source": "Versión taquigráfica 26/11/2026, págs. 317 y 318"
+    },
+    {
+      "kind": "headline",
+      "kicker": "Provincias Unidas · a favor del texto",
+      "text": "Schiaretti, Scaglia, Núñez, Gutiérrez, Brügge, Torres, Capozzi, Basualdo",
+      "narration": "A favor del texto: Schiaretti, Scaglia, Núñez, Gutiérrez, Brügge, Torres, Capozzi y Basualdo.",
+      "source": "Acta 6078"
+    },
+    {
+      "kind": "headline",
+      "kicker": "Provincias Unidas · en contra",
+      "text": "Lousteau, Juliano, Coletta, Paulón, Rizzotti, Zigarán, Farías, Arrieta",
+      "narration": "En contra: Lousteau, Juliano, Coletta, Paulón, Rizzotti, Zigarán, Farías y Arrieta.",
+      "source": "Acta 6078"
+    },
+    {
+      "kind": "stat",
+      "big": 140,
+      "caption": "a 110: **el capítulo se aprobó** sin la modificación",
+      "narration": "El capítulo se aprobó ciento cuarenta a ciento diez.",
+      "source": "Acta 6078: 140 afirmativos, 110 negativos"
+    },
+    {
+      "kind": "end",
+      "text": "Mismo bloque, mismo capítulo. **¿Quién te representa a vos?**",
+      "narration": "Mismo bloque, mismo capítulo. ¿Quién te representa a vos?",
+      "source": "Acta 6078 · Versión taquigráfica 26/11/2026",
+      "minSeconds": 2.5
+    }
+  ],
+  "publish": {
+    "tiktok": {
+      "text": "8 a favor, 8 en contra. Mismo bloque. 🗳️\n\nPresupuesto 2027, capítulo VII (arts. 33 a 35): partidas de pensiones no contributivas y discapacidad. Unión por la Patria propuso sumar fondos a pensiones e Incluir Salud; el oficialismo no aceptó la modificación y se votó el texto del dictamen (27/11/2026, acta 6078). Resultado: 140 a 110.\n\nProvincias Unidas:\n• A favor del texto: Schiaretti, Scaglia, Núñez, Gutiérrez, Brügge, Torres, Capozzi, Basualdo.\n• En contra: Lousteau, Juliano, Coletta, Paulón, Rizzotti, Zigarán, Farías, Arrieta.\n• Ausentes: Ávila, García Aresca.\n\n¿Quién te representa a vos?",
+      "sources": "Acta 6078 (votaciones.hcdn.gob.ar). Versión taquigráfica 26/11/2026, págs. 317–318",
+      "hashtags": [
+        "BloquePartido",
+        "Diputados",
+        "Presupuesto2027",
+        "Discapacidad",
+        "Congreso",
+        "DichoYHecho"
+      ]
+    }
+  }
+}
