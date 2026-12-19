@@ -1,0 +1,80 @@
+{
+  "slug": "voto-voto-biodiesel-martinez",
+  "draft": true,
+  "series": "Dijo / Votó",
+  "question": "¿Cómo votó Germán Martínez las dos leyes de biocombustibles, la de 2021 y la de 2026?",
+  "background": "media/recinto-hcdn.mp4",
+  "backgroundCredit": "Imagen y foto: HCDN",
+  "votesKey": [
+    { "acta": 4119, "label": "Ley 27.640: biodiésel al 5 %", "date": "02/07/2021" },
+    { "acta": 6118, "label": "Ley nueva: biodiésel al 10 %", "date": "17/12/2026" }
+  ],
+  "thumbnail": {
+    "kicker": "Votó / Votó",
+    "big": "5 % → 10 %",
+    "stamp": "A FAVOR ×2",
+    "line": "Biodiésel en el gasoil: votó las dos leyes."
+  },
+  "beats": [
+    {
+      "kind": "hook",
+      "photo": "media/retratos/martinez-german.png",
+      "top": "Biodiésel en el gasoil",
+      "big": "2021 · 5 %: a favor",
+      "versus": "2026 · 10 %: a favor",
+      "foot": "Germán Martínez · Unión por la Patria · Santa Fe",
+      "narration": "Germán Martínez votó el biodiésel en el gasoil al cinco por ciento. Cinco años después, votó llevarlo al diez.",
+      "source": "Actas 4119 y 6118 (votaciones.hcdn.gob.ar)"
+    },
+    {
+      "kind": "record",
+      "person": "Germán Martínez",
+      "bloc": "Santa Fe",
+      "votes": [
+        { "acta": 4119, "value": "afirmativo", "bloc": "Frente de Todos" },
+        { "acta": 6118, "value": "afirmativo", "bloc": "Unión por la Patria" }
+      ],
+      "summary": "la ley de 2026 **deroga** la de 2021 · los dos votos, a favor",
+      "narration": "En julio de dos mil veintiuno firmó el dictamen de la ley veintisiete mil seiscientos cuarenta, que fija el corte en el cinco por ciento, y la votó a favor.",
+      "source": "O.D. 383/2021, firmantes y art. 8 · Acta 4119 (votaciones.hcdn.gob.ar)"
+    },
+    {
+      "kind": "quote",
+      "quote": "Tenemos el mismo 5 por ciento para el biodiésel",
+      "person": "Germán Martínez",
+      "bloc": "Frente de Todos · 01/07/2021",
+      "page": 114,
+      "narration": "En el recinto dijo que no era un retroceso.",
+      "source": "Diario de Sesiones, 01/07/2021 (período 139, reunión 6), pág. 114"
+    },
+    {
+      "kind": "stat",
+      "big": 10,
+      "suffix": " %",
+      "caption": "de biodiésel a los 12 meses de la ley nueva · **deroga la 27.640**",
+      "narration": "En diciembre de dos mil veintiséis, una ley nueva deroga aquella y lleva el corte al diez por ciento. Martínez votó a favor.",
+      "source": "O.D. 699/2026, arts. 12 y 40 · Acta 6118 (votaciones.hcdn.gob.ar)"
+    },
+    {
+      "kind": "stat",
+      "big": 61,
+      "caption": "de Unión por la Patria votaron en contra · **él, entre los 11 a favor**",
+      "narration": "La mayoría de su bloque votó en contra. Esta vez no explicó su voto.",
+      "source": "Acta 6118, bloque Unión por la Patria: 11 afirmativos, 61 negativos, 8 abstenciones, 12 ausentes · Versión taquigráfica, 16/12/2026"
+    },
+    {
+      "kind": "end",
+      "text": "Cinco por ciento en 2021. Diez en 2026. **¿Qué cambió?**",
+      "narration": "Cinco por ciento en dos mil veintiuno. Diez en dos mil veintiséis. ¿Qué cambió?",
+      "source": "Actas 4119 y 6118 · O.D. 383/2021 y 699/2026",
+      "minSeconds": 2.5
+    }
+  ],
+  "publish": {
+    "tiktok": {
+      "text": "Biodiésel en el gasoil: 5 % en 2021, 10 % en 2026. Germán Martínez votó a favor de las dos leyes. 🗳️\n\n• 02/07/2021 (acta 4119): votó a favor de la ley 27.640, que fija el corte obligatorio de biodiésel en el 5 % (art. 8). Firmó el dictamen (O.D. 383). En el recinto dijo: \"Tenemos el mismo 5 por ciento para el biodiésel\" y que el debate también tenía que ser sobre el precio.\n• 17/12/2026 (acta 6118): votó a favor de la ley nueva, que lleva el corte al 7,5 % y al 10 % a los 12 meses (art. 12) y deroga la 27.640 (art. 40). En su bloque, Unión por la Patria, 61 votaron en contra y 11 a favor.\n\nEn la sesión de 2026 no fundamentó su voto sobre esta ley.\n\n¿Qué cambió?",
+      "sources": "Actas 4119 y 6118 (votaciones.hcdn.gob.ar). O.D. 383/2021 y O.D. 699/2026. Diario de Sesiones 01/07/2021, pág. 114. Foto: HCDN",
+      "hashtags": ["DijoVotó", "Diputados", "Biocombustibles", "Biodiésel", "Congreso", "DichoYHecho"]
+    }
+  }
+}
