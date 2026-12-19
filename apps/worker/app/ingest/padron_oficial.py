@@ -253,8 +253,8 @@ async def import_legislador(conn: asyncpg.Connection, folder: Path) -> dict[str,
                          at(d, terms, "term_start", "term_end", "district")))
         added = await conn.fetchval("""
             WITH ins AS (
-              INSERT INTO vote_records (vote_id, person_id, value, bloc, district)
-              SELECT v, p, val::vote_value, b, d FROM unnest($1::bigint[], $2::bigint[], $3::text[], $4::text[], $5::text[])
+              INSERT INTO vote_records (vote_id, person_id, value, bloc, district, data_origin)
+              SELECT v, p, val::vote_value, b, d, 'estadistica_hcdn' FROM unnest($1::bigint[], $2::bigint[], $3::text[], $4::text[], $5::text[])
                 AS t(v, p, val, b, d)
               ON CONFLICT (vote_id, person_id) DO UPDATE   -- nunca cambia el voto; solo completa bloque y distrito
                 SET bloc = COALESCE(vote_records.bloc, EXCLUDED.bloc),

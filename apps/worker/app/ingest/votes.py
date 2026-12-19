@@ -113,7 +113,8 @@ async def upsert_row(conn: asyncpg.Connection, vote_id: int, r: VoteRow) -> None
         """INSERT INTO vote_records (vote_id, person_id, value, bloc, district)
            VALUES ($1, $2, $3, $4, $5)
            ON CONFLICT (vote_id, person_id) DO UPDATE
-             SET value = EXCLUDED.value, bloc = EXCLUDED.bloc, district = EXCLUDED.district""",
+             SET value = EXCLUDED.value, bloc = EXCLUDED.bloc, district = EXCLUDED.district,
+                 data_origin = 'hcdn'""",
         vote_id, person_id, r.value, r.bloc, r.district,
     )
 
@@ -153,7 +154,8 @@ async def upsert_rows_bulk(conn: asyncpg.Connection, vote_ids: dict[int, int],
            FROM unnest($1::bigint[], $2::bigint[], $3::text[], $4::text[], $5::text[])
              AS t(v, p, val, b, d)
            ON CONFLICT (vote_id, person_id) DO UPDATE
-             SET value = EXCLUDED.value, bloc = EXCLUDED.bloc, district = EXCLUDED.district""",
+             SET value = EXCLUDED.value, bloc = EXCLUDED.bloc, district = EXCLUDED.district,
+                 data_origin = 'hcdn'""",
         [k[0] for k in recs], [k[1] for k in recs],
         [r.value for r in recs.values()], [r.bloc for r in recs.values()],
         [r.district for r in recs.values()],

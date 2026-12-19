@@ -112,7 +112,7 @@ async def import_votos(conn: asyncpg.Connection, folder: Path) -> dict[str, obje
     """CSV de data/import/actas/votos/{periodo}-{reunion}-{numero}.csv → vote_records."""
     keys = {(r["period"], r["reunion"], r["acta_number"]): (r["hcdn_acta_id"], r["id"]) for r in await conn.fetch(
         "SELECT id, hcdn_acta_id, period, reunion, acta_number FROM votes WHERE period IS NOT NULL")}
-    done, unknown, total = [], [], 0
+    done, unknown, total, mismatched = [], [], 0, []
     for path in sorted((folder / "votos").glob("*.csv")):
         try:
             key = tuple(int(x) for x in path.stem.split("-"))
@@ -124,6 +124,23 @@ async def import_votos(conn: asyncpg.Connection, folder: Path) -> dict[str, obje
             continue
         acta_id, vote_id = keys[key]
         async with conn.transaction():
+            # votos que había traído ArgentinaDatos, para cotejarlos contra el CSV oficial
+            before = dict(await conn.fetch(
+                "SELECT person_id, value::text FROM vote_records WHERE vote_id = $1 AND data_origin = 'argentinadatos'",
+                vote_id))
             total += await upsert_rows_bulk(conn, {acta_id: vote_id}, read_votos_csv(path, acta_id))
+            if before:
+                after = dict(await conn.fetch(
+                    "SELECT person_id, value::text FROM vote_records WHERE vote_id = $1 AND person_id = ANY($2::bigint[])",
+                    vote_id, list(before)))
+                changed = [p for p, v in before.items() if after.get(p) != v]
+                await conn.execute(
+                    """UPDATE votes SET crosscheck_status = $2, crosscheck_note = $3, crosscheck_at = now()
+                       WHERE id = $1""", vote_id, "diferencia" if changed else "ok",
+                    f"{len(changed)} votos de ArgentinaDatos distintos del CSV oficial" if changed else None)
+                if changed:
+                    mismatched.append({"archivo": path.name, "votos_distintos": len(changed)})
+            await conn.execute("UPDATE votes SET official_verified_at = now() WHERE id = $1", vote_id)
         done.append(path.name)
-    return {"archivos": len(done), "votos": total, "sin_acta_en_listado": unknown}
+    return {"archivos": len(done), "votos": total, "sin_acta_en_listado": unknown,
+            "distintos_de_argentinadatos": mismatched}
