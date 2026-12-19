@@ -33,6 +33,10 @@ Dominio: `dichoyhecho.ar`. Plan técnico completo: documento "Plan técnico: can
 15. **Ninguna dependencia crítica de equipos personales.** La notebook con GPU no está en el camino de
     producción; el respaldo de transcripción es una API con tope de gasto.
 
+16. **Origen de los datos de votación.** La HCDN rechaza pedidos automáticos (403, 19/12/2026): no se evade.
+    La ingesta diaria viene de ArgentinaDatos (`data_origin = 'argentinadatos'`) y nunca pisa el CSV oficial.
+    Un acta solo va a pantalla con su CSV oficial cargado (`votes.official_verified_at`; trigger en `stories`).
+
 ## Alcance del MVP (desde el análisis del 3/12/2026)
 
 - Cobertura inicial: **solo Cámara de Diputados** de la Nación. Senado, provincias y organismos se suman
