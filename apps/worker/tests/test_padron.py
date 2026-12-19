@@ -1,67 +1,36 @@
-from datetime import date
-from pathlib import Path
+from app.ingest.padron import Listed, match_speaker, parse_roster
 
-from app.ingest.padron import Padron, match_person, pick_vote, read_legislador, split_name
-
-D = Path("/mnt/user-data/uploads/Downloads")
-
-
-def _p():
-    p = Padron()
-    for pid, sur, giv, dist in [("HCDN1", "TAILHADE", "LUIS RODOLFO", "ciudad de buenos aires"),
-                                ("HCDN2", "GUTIERREZ", "CARLOS MARIO", "cordoba"),
-                                ("HCDN3", "GUTIERREZ", "CARLOS RAMIRO", "buenos aires"),
-                                ("HCDN4", "GUTIERREZ", "RAMIRO", "buenos aires")]:
-        p.names[pid] = (sur, giv)
-        p.by_surname[sur.lower()].append(pid)
-        p.districts[pid].add(dist)
-    return p
+ROSTER_TXT = (
+    "2                              CÁMARA DE DIPUTADOS DE LA NACIÓN                Reunión 8ª\n"
+    "     DIPUTADOS PRESENTES          MENEM, Martín                      AVICO, Belén\n"
+    "BENEGAS LYNCH, Bertie             GARCÍA, Álvaro                     GARCÍA, Carlos\n"
+    "MARTÍNEZ, Germán Pedro            DEL PLÁ, Romina\n"
+    "        AUSENTES CON LICENCIA\n"
+    "Borgatta, Alejandrina Belén       BORGATTA, Alejandrina\n"
+    "                          SUMARIO\n"
+    "ZZZ, No Cuenta\n"
+)
 
 
-def test_split_name():
-    assert split_name("TAILHADE, RODOLFO") == ("tailhade", ["rodolfo"])
-    assert split_name("TAILHADE Luis Rodolfo") == ("tailhade", ["luis", "rodolfo"])
-    assert split_name("RODRÍGUEZ MACHADO Laura") == ("rodriguez machado", ["laura"])
+def test_parse_roster():
+    r = {p.slug: p for p in parse_roster(ROSTER_TXT)}
+    assert r["benegas-lynch-bertie"].status == "presente"
+    assert r["borgatta-alejandrina-belen"].status == "ausente_con_licencia"
+    assert "zzz-no-cuenta" not in r
+    assert r["del-pla-romina"].full_name == "DEL PLÁ Romina"
 
 
-def test_match_person():
-    p = _p()
-    assert match_person("TAILHADE, RODOLFO", set(), p) == "HCDN1"
-    assert match_person("TAILHADE Luis Rodolfo", set(), p) == "HCDN1"
-    assert match_person("GUTIERREZ, RAMIRO", {"buenos aires"}, p) == "HCDN4"          # exacto gana
-    assert match_person("GUTIERREZ, CARLOS", {"cordoba"}, p) == "HCDN2"               # desempata el distrito
-    assert match_person("GUTIERREZ, CARLOS", set(), p) is None                        # ambiguo: no adivina
-
-
-def test_pick_vote():
-    a = {"id": 1, "description": "O.D. 71 - LEY X. DICTAMEN DE MINORIA 2. ART. 3."}
-    b = {"id": 2, "description": "O.D. 71 - LEY X. DICTAMEN DE MINORIA 2. ART. 4."}
-    assert pick_vote([a, b], "O.D. 71 - LEY X. DICTAMEN DE MINORIA 2. ART. 4.")["id"] == 2
-    assert pick_vote([a], "otra cosa")["id"] == 1
-    assert pick_vote([], "x") is None
-
-
-def test_archivo_real_de_estadisticas():
-    f = D / "Estadística - TOURNIER, JOSE FEDERICO - Total.csv"
-    if not f.exists():
-        return
-    name, rows = read_legislador(f)
-    assert name == "TOURNIER, JOSE FEDERICO" and len(rows) > 300
-    assert rows[-1][0].date() == date(2024, 8, 14)
-
-
-def test_bloque_repetido_al_cambiar_de_mandato(tmp_path):
-    from app.ingest.padron import read_padron
-    head = "ID,APELLIDO,NOMBRE,GENERO,DISTRITO,INICIO,FIN,JURAMENTO,CESE,BLOQUE,BLOQUE_INICIO,BLOQUE_FIN\n"
-    f = tmp_path / "diputados.csv"
-    f.write_text(head
-                 + "HCDN9,X,Y,F,BA,2021-12-10,2025-12-09,,,UXP,2025-12-10,2025-12-09\n"
-                 + "HCDN9,X,Y,F,BA,2025-12-10,2029-12-09,,,UXP,2025-12-10,2029-12-09\n", encoding="utf-8")
-    p = read_padron(f)
-    assert p.blocs == {("HCDN9", "UXP", date(2025, 12, 10)): date(2029, 12, 9)}
-
-
-def test_particulas_y_apostrofos():
-    assert split_name("Del CERRO Gonzalo Pedro Antonio") == ("del cerro", ["gonzalo", "pedro", "antonio"])
-    assert split_name("di TULLIO Juliana") == ("di tullio", ["juliana"])
-    assert split_name("D'ALESSANDRO Marcelo Silvio") == ("d alessandro", ["marcelo", "silvio"])
+def test_match_speaker():
+    roster = parse_roster(ROSTER_TXT)
+    assert match_speaker("Benegas Lynch", "Sr. Benegas Lynch", None, roster)[1].given == "Bertie"
+    assert match_speaker("Martínez (G. P.)", "Sr. Martínez (G. P.)", None, roster)[0] == "propuesto"
+    roster2 = roster + [Listed("MARTÍNEZ", "Álvaro", "presente")]
+    st, p, _ = match_speaker("Martínez (A.)", "Sr. Martínez (A.)", None, roster2)
+    assert st == "propuesto" and p.given == "Álvaro"  # inicial sin tilde contra nombre con tilde
+    st, p, note = match_speaker("García", "Sr. García", None, roster)
+    assert st == "pendiente" and p is None and "ambiguo" in note
+    st, p, _ = match_speaker("Borgatta", "Sra. Borgatta", None, roster)
+    assert st == "propuesto" and p.given == "Alejandrina Belén"  # misma persona, dos grafías
+    assert match_speaker("Pagán", "Sr. Secretario (Pagán)", "secretario", roster)[0] == "no_aplica"
+    assert match_speaker("Menem", "Sr. Presidente (Menem)", "presidente", roster)[0] == "propuesto"
+    assert match_speaker("X", "Sr. Jefe de Gabinete de Ministros", None, [Listed("X", "Y", "presente")])[0] == "no_aplica"

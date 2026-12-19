@@ -15,7 +15,7 @@ from .detect.cases import detect_cases
 from .detect.persons import link_persons
 from .detect.topics import tag_topics
 from .http import PermanentFetchError, PoliteClient
-from .ingest import actas, listado, padron, taquigrafia
+from .ingest import actas, listado, padron_oficial, taquigrafia
 from .ingest.votes import ingest_ckan_history, ingest_csv_history, probe_official
 from .ingest.youtube import poll_channel
 from .media.audio import SourceBlocked, fetch_audio
@@ -104,11 +104,11 @@ async def handle_tag_topics(conn, http, payload):
 
 
 async def handle_import_padron(conn, http, payload):
-    return await padron.import_padron(conn, Path(settings.data_dir) / "import" / "padron")
+    return await padron_oficial.import_padron(conn, Path(settings.data_dir) / "import" / "padron")
 
 
 async def handle_import_legislador(conn, http, payload):
-    return await padron.import_legislador(conn, Path(settings.data_dir) / "import" / "legisladores")
+    return await padron_oficial.import_legislador(conn, Path(settings.data_dir) / "import" / "legisladores")
 
 
 HANDLERS = {
