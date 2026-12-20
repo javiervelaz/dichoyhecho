@@ -15,17 +15,17 @@
     {
       "kind": "hook",
       "top": "Reforma del BCRA · agosto → noviembre 2026",
-      "big": "102 en contra",
-      "versus": "0 en contra",
+      "big": "Agosto: 102 en contra",
+      "versus": "Noviembre: 0 en contra",
       "foot": "Carta Orgánica del Banco Central",
-      "narration": "En agosto, ciento dos diputados votaron en contra de la reforma del Banco Central. En noviembre, cuando volvió del Senado, ninguno.",
+      "narration": "Reforma del Banco Central. En agosto, ciento dos votos en contra. En noviembre, cero.",
       "source": "Actas 5971 y 6066 (votaciones.hcdn.gob.ar)"
     },
     {
       "kind": "stat",
       "big": 99,
       "caption": "abstenciones en noviembre · **86 de Unión por la Patria**, que en agosto votó 92 en contra",
-      "narration": "Hubo noventa y nueve abstenciones. Ochenta y seis fueron de Unión por la Patria, que en agosto había votado en contra.",
+      "narration": "Unión por la Patria pasó de votar en contra a abstenerse: ochenta y seis abstenciones.",
       "source": "Acta 5971: UxP 92 negativos · Acta 6066: UxP 86 abstenciones"
     },
     {
@@ -40,21 +40,14 @@
     {
       "kind": "headline",
       "kicker": "Su argumento",
-      "text": "Rechazan la reforma, pero el cambio del Senado **igualaba designación y remoción** del presidente del BCRA",
-      "narration": "Su argumento: rechazan la reforma, pero el Senado había igualado las reglas para designar y para remover al presidente del Banco Central.",
-      "source": "Versión taquigráfica 26/11/2026, págs. 33 a 35"
-    },
-    {
-      "kind": "headline",
-      "kicker": "Segunda revisión",
-      "text": "Diputados solo podía **aceptar los cambios del Senado o insistir** con su texto",
-      "narration": "Y en esa instancia, Diputados solo podía aceptar los cambios del Senado o insistir con su propio texto.",
-      "source": "Constitución Nacional, art. 81 · Versión taquigráfica 26/11/2026, pág. 36"
+      "text": "El Senado igualó designación y remoción del presidente del BCRA; Diputados solo podía **aceptar o insistir**",
+      "narration": "Su argumento: el Senado mejoró un punto, y Diputados solo podía aceptar esos cambios o insistir con su texto.",
+      "source": "Versión taquigráfica 26/11/2026, págs. 33 a 36 · Constitución Nacional, art. 81"
     },
     {
       "kind": "end",
-      "text": "102 en contra. Después, 0. **¿Cambió el voto o cambió la pregunta?**",
-      "narration": "Ciento dos en contra. Después, cero. ¿Cambió el voto o cambió la pregunta?",
+      "text": "¿Cambió el voto o **cambió la pregunta**?",
+      "narration": "¿Cambió el voto o cambió la pregunta?",
       "source": "Actas 5971 y 6066",
       "minSeconds": 2.5
     }

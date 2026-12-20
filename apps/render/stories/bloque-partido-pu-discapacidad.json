@@ -18,21 +18,21 @@
       "big": "8 a favor",
       "versus": "8 en contra",
       "foot": "Provincias Unidas · capítulo VII",
-      "narration": "Provincias Unidas se partió al medio en el capítulo del Presupuesto que fija las partidas de pensiones no contributivas y discapacidad.",
+      "narration": "Provincias Unidas se partió al medio en el capítulo de pensiones y discapacidad del Presupuesto.",
       "source": "Acta 6078 (votaciones.hcdn.gob.ar)"
     },
     {
       "kind": "headline",
       "kicker": "Capítulo VII · arts. 33 a 35",
       "text": "Se votó el dictamen **sin** la modificación que sumaba fondos a pensiones e Incluir Salud",
-      "narration": "Unión por la Patria propuso sumar fondos a las pensiones no contributivas y a Incluir Salud. El oficialismo no la aceptó y se votó el texto del dictamen.",
+      "narration": "Se votó el texto del oficialismo, sin los fondos extra que pedía Unión por la Patria.",
       "source": "Versión taquigráfica 26/11/2026, págs. 317 y 318"
     },
     {
       "kind": "headline",
       "kicker": "Provincias Unidas · a favor del texto",
       "text": "Schiaretti, Scaglia, Núñez, Gutiérrez, Brügge, Torres, Capozzi, Basualdo",
-      "narration": "A favor del texto: Schiaretti, Scaglia, Núñez, Gutiérrez, Brügge, Torres, Capozzi y Basualdo.",
+      "narration": "A favor: Schiaretti, Scaglia, Núñez, Gutiérrez, Brügge, Torres, Capozzi y Basualdo.",
       "source": "Acta 6078"
     },
     {
@@ -43,17 +43,10 @@
       "source": "Acta 6078"
     },
     {
-      "kind": "stat",
-      "big": 140,
-      "caption": "a 110: **el capítulo se aprobó** sin la modificación",
-      "narration": "El capítulo se aprobó ciento cuarenta a ciento diez.",
-      "source": "Acta 6078: 140 afirmativos, 110 negativos"
-    },
-    {
       "kind": "end",
-      "text": "Mismo bloque, mismo capítulo. **¿Quién te representa a vos?**",
-      "narration": "Mismo bloque, mismo capítulo. ¿Quién te representa a vos?",
-      "source": "Acta 6078 · Versión taquigráfica 26/11/2026",
+      "text": "Se aprobó **140 a 110**. ¿Quién te representa a vos?",
+      "narration": "Se aprobó ciento cuarenta a ciento diez. ¿Quién te representa a vos?",
+      "source": "Acta 6078",
       "minSeconds": 2.5
     }
   ],

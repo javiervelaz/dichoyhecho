@@ -7,46 +7,39 @@
   "backgroundCredit": "Imagen y foto: HCDN",
   "thumbnail": {
     "kicker": "El dato",
-    "big": "27 VOTACIONES",
-    "stamp": "05:14",
+    "big": "12:45 → 5:14",
+    "stamp": "27 VOTACIONES",
     "line": "La sesión del Presupuesto 2027, hora por hora."
   },
   "beats": [
     {
       "kind": "hook",
-      "top": "Presupuesto 2027 · 26 y 27/11/2026",
-      "big": "27 votaciones",
-      "versus": "La última: 5:14",
+      "top": "Presupuesto 2027 · 27 votaciones",
+      "big": "Empezó: 12:45",
+      "versus": "Terminó: 5:14",
       "foot": "Cámara de Diputados",
-      "narration": "La sesión del Presupuesto dos mil veintisiete tuvo veintisiete votaciones. La última fue a las cinco y catorce de la mañana.",
+      "narration": "La sesión del Presupuesto empezó a las doce y cuarenta y cinco. Terminó a las cinco y catorce de la mañana.",
       "source": "Actas 6059 a 6091 (votaciones.hcdn.gob.ar)"
-    },
-    {
-      "kind": "headline",
-      "kicker": "26/11 · 12:45",
-      "text": "Primera votación: un **apartamiento del reglamento**. Siguieron seis más",
-      "narration": "Empezó a las doce y cuarenta y cinco del mediodía, con siete pedidos de apartamiento del reglamento. Todos rechazados.",
-      "source": "Actas 6059 a 6065"
     },
     {
       "kind": "headline",
       "kicker": "27/11 · 03:10",
       "text": "Presupuesto en general: **137 a 111**",
-      "narration": "El Presupuesto en general se aprobó a las tres y diez de la mañana: ciento treinta y siete a ciento once.",
+      "narration": "El Presupuesto en general se aprobó a las tres y diez: ciento treinta y siete a ciento once.",
       "source": "Acta 6068: 137 afirmativos, 111 negativos, 3 abstenciones"
     },
     {
       "kind": "stat",
       "big": 12,
       "caption": "votaciones del Presupuesto en **una hora**: en general, por capítulo y dos modificaciones",
-      "narration": "En la hora siguiente se votaron los capítulos: doce votaciones del Presupuesto antes de las cuatro y diez.",
+      "narration": "Y en la hora siguiente, doce votaciones más, por capítulo.",
       "source": "Actas 6068 a 6082"
     },
     {
       "kind": "headline",
       "kicker": "27/11 · 05:14",
       "text": "Última votación: **Día del Almirante Brown**, 200 a 0",
-      "narration": "La última, a las cinco y catorce: el Día Nacional del Almirante Brown, doscientos a cero.",
+      "narration": "La última: el Día del Almirante Brown, doscientos a cero.",
       "source": "Acta 6091: 200 afirmativos, 56 ausentes"
     },
     {
