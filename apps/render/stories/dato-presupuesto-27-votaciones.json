@@ -1,0 +1,66 @@
+{
+  "slug": "dato-presupuesto-27-votaciones",
+  "draft": true,
+  "series": "El dato que nadie contó",
+  "question": "¿Cuántas votaciones tuvo la sesión del Presupuesto 2027 y a qué hora terminó?",
+  "background": "media/recinto-hcdn.mp4",
+  "backgroundCredit": "Imagen y foto: HCDN",
+  "thumbnail": {
+    "kicker": "El dato",
+    "big": "12:45 → 5:14",
+    "stamp": "27 VOTACIONES",
+    "line": "La sesión del Presupuesto 2027, hora por hora."
+  },
+  "beats": [
+    {
+      "kind": "hook",
+      "top": "Presupuesto 2027 · 27 votaciones",
+      "big": "Empezó: 12:45",
+      "versus": "Terminó: 5:14",
+      "foot": "Cámara de Diputados",
+      "narration": "La sesión del Presupuesto empezó a las doce y cuarenta y cinco. Terminó a las cinco y catorce de la mañana.",
+      "source": "Actas 6059 a 6091 (votaciones.hcdn.gob.ar)"
+    },
+    {
+      "kind": "headline",
+      "kicker": "27/11 · 03:10",
+      "text": "Presupuesto en general: **137 a 111**",
+      "narration": "El Presupuesto en general se aprobó a las tres y diez: ciento treinta y siete a ciento once.",
+      "source": "Acta 6068: 137 afirmativos, 111 negativos, 3 abstenciones"
+    },
+    {
+      "kind": "stat",
+      "big": 12,
+      "caption": "votaciones del Presupuesto en **una hora**: en general, por capítulo y dos modificaciones",
+      "narration": "Y en la hora siguiente, doce votaciones más, por capítulo.",
+      "source": "Actas 6068 a 6082"
+    },
+    {
+      "kind": "headline",
+      "kicker": "27/11 · 05:14",
+      "text": "Última votación: **Día del Almirante Brown**, 200 a 0",
+      "narration": "La última: el Día del Almirante Brown, doscientos a cero.",
+      "source": "Acta 6091: 200 afirmativos, 56 ausentes"
+    },
+    {
+      "kind": "end",
+      "text": "27 votaciones en 16 horas. **¿Cuántas viste?**",
+      "narration": "Veintisiete votaciones en dieciséis horas. ¿Cuántas viste?",
+      "source": "Actas 6059 a 6091",
+      "minSeconds": 2.5
+    }
+  ],
+  "publish": {
+    "tiktok": {
+      "text": "27 votaciones. La última, a las 5:14. 🗳️\n\nSesión del Presupuesto 2027 (26 y 27/11/2026):\n• 12:45: primera votación. Siete pedidos de apartamiento del reglamento, todos rechazados.\n• 03:10: Presupuesto en general, 137 a 111 (3 abstenciones).\n• 03:10–04:09: 12 votaciones del Presupuesto, por capítulo y dos modificaciones.\n• 05:14: última votación, Día Nacional del Almirante Brown, 200 a 0.\n\n¿Cuántas viste?",
+      "sources": "Actas 6059 a 6091 (votaciones.hcdn.gob.ar)",
+      "hashtags": [
+        "ElDatoQueNadieContó",
+        "Diputados",
+        "Presupuesto2027",
+        "Congreso",
+        "DichoYHecho"
+      ]
+    }
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "slug": "dato-bcra-cero-en-contra",
+  "draft": true,
+  "series": "El dato que nadie contó",
+  "question": "¿Por qué la reforma del BCRA tuvo 102 votos en contra en agosto y ninguno en noviembre?",
+  "background": "media/recinto-hcdn.mp4",
+  "backgroundCredit": "Imagen y foto: HCDN",
+  "thumbnail": {
+    "kicker": "El dato",
+    "big": "102 → 0",
+    "stamp": "99 ABSTENCIONES",
+    "line": "Reforma del BCRA: agosto y noviembre."
+  },
+  "beats": [
+    {
+      "kind": "hook",
+      "top": "Reforma del BCRA · agosto → noviembre 2026",
+      "big": "Agosto: 102 en contra",
+      "versus": "Noviembre: 0 en contra",
+      "foot": "Carta Orgánica del Banco Central",
+      "narration": "Reforma del Banco Central. En agosto, ciento dos votos en contra. En noviembre, cero.",
+      "source": "Actas 5971 y 6066 (votaciones.hcdn.gob.ar)"
+    },
+    {
+      "kind": "stat",
+      "big": 99,
+      "caption": "abstenciones en noviembre · **86 de Unión por la Patria**, que en agosto votó 92 en contra",
+      "narration": "Unión por la Patria pasó de votar en contra a abstenerse: ochenta y seis abstenciones.",
+      "source": "Acta 5971: UxP 92 negativos · Acta 6066: UxP 86 abstenciones"
+    },
+    {
+      "kind": "quote",
+      "quote": "el único punto salvable de lo que vino",
+      "person": "Julia Strada",
+      "bloc": "Unión por la Patria",
+      "page": 34,
+      "narration": "Julia Strada, Unión por la Patria.",
+      "source": "Versión taquigráfica 26/11/2026, pág. 34"
+    },
+    {
+      "kind": "headline",
+      "kicker": "Su argumento",
+      "text": "El Senado igualó designación y remoción del presidente del BCRA; Diputados solo podía **aceptar o insistir**",
+      "narration": "Su argumento: el Senado mejoró un punto, y Diputados solo podía aceptar esos cambios o insistir con su texto.",
+      "source": "Versión taquigráfica 26/11/2026, págs. 33 a 36 · Constitución Nacional, art. 81"
+    },
+    {
+      "kind": "end",
+      "text": "¿Cambió el voto o **cambió la pregunta**?",
+      "narration": "¿Cambió el voto o cambió la pregunta?",
+      "source": "Actas 5971 y 6066",
+      "minSeconds": 2.5
+    }
+  ],
+  "publish": {
+    "tiktok": {
+      "text": "Agosto: 102 en contra. Noviembre: 0 en contra. 🏦\n\nReforma de la Carta Orgánica del BCRA:\n• 26/08/2026 (acta 5971): aprobada 144 a 102 (9 abstenciones). Unión por la Patria, 92 en contra.\n• 26/11/2026 (acta 6066): volvió del Senado con cambios. Aprobada 141 a 0, con 99 abstenciones (86 de Unión por la Patria, 4 del Frente de Izquierda y 9 de otros bloques).\n\nJulia Strada (UxP) explicó que rechazan la reforma, pero que el cambio del Senado, que iguala las reglas de designación y remoción del presidente del BCRA, era \"el único punto salvable de lo que vino\". En esa instancia, Diputados solo puede aceptar los cambios del Senado o insistir con su texto original (art. 81 de la Constitución).\n\n¿Cambió el voto o cambió la pregunta?",
+      "sources": "Actas 5971 y 6066 (votaciones.hcdn.gob.ar). Versión taquigráfica 26/11/2026, págs. 33–36. Constitución Nacional, art. 81",
+      "hashtags": [
+        "ElDatoQueNadieContó",
+        "Diputados",
+        "BCRA",
+        "BancoCentral",
+        "Congreso",
+        "DichoYHecho"
+      ]
+    }
+  }
+}
