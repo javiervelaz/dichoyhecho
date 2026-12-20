@@ -1,0 +1,111 @@
+{
+  "slug": "en-paquete-autopartes",
+  "draft": false,
+  "series": "El dato que nadie contó",
+  "question": "¿Por qué 106 diputados votaron en contra de dos artículos que varios bloques dijeron apoyar?",
+  "background": "media/recinto-hcdn.mp4",
+  "backgroundCredit": "Imagen y foto: HCDN",
+  "votesKey": [
+    {
+      "acta": 6068,
+      "label": "Presupuesto 2027, en general",
+      "date": "27/11/2026"
+    },
+    {
+      "acta": 6082,
+      "label": "Capítulo XI (arts. 58 a 64)",
+      "date": "27/11/2026"
+    }
+  ],
+  "thumbnail": {
+    "kicker": "El dato que nadie contó",
+    "big": "106 NO",
+    "stamp": "LO QUERÍAN",
+    "line": "Dijeron que los apoyaban. Se votaron en paquete."
+  },
+  "beats": [
+    {
+      "kind": "hook",
+      "photo": "media/retratos/schiaretti-juan.png",
+      "top": "Presupuesto 2027 · arts. 63 y 64",
+      "big": "Lo querían",
+      "versus": "106 en contra",
+      "foot": "Autopartes e industria automotriz",
+      "narration": "Varios bloques dijeron que querían estos dos artículos. Ciento seis diputados votaron en contra.",
+      "source": "Versión taquigráfica, 11ª reunión, págs. 263 y 323–326 · Acta 6082 (votaciones.hcdn.gob.ar)"
+    },
+    {
+      "kind": "quote",
+      "quote": "…solicitamos su apoyo a todos los diputados",
+      "person": "Juan Schiaretti",
+      "bloc": "Provincias Unidas",
+      "page": 263,
+      "narration": "Juan Schiaretti, Provincias Unidas.",
+      "source": "Versión taquigráfica, 11ª reunión (Presupuesto 2027), pág. 263",
+      "claimId": 28
+    },
+    {
+      "kind": "quote",
+      "quote": "Votemos los artículos 63 y 64 aparte",
+      "person": "Germán Martínez",
+      "bloc": "Unión por la Patria",
+      "page": 325,
+      "narration": "Germán Martínez, Unión por la Patria.",
+      "source": "Versión taquigráfica, 11ª reunión, pág. 325",
+      "claimId": 29
+    },
+    {
+      "kind": "headline",
+      "kicker": "No se aceptó",
+      "text": "Se votó el **capítulo entero**: artículos 58 al 64",
+      "narration": "Pidieron votarlos aparte. No se aceptó: se votó el capítulo entero.",
+      "source": "Versión taquigráfica, 11ª reunión, págs. 322, 325 y 326"
+    },
+    {
+      "kind": "stat",
+      "big": 106,
+      "caption": "en contra del capítulo · **89 de Unión por la Patria**",
+      "narration": "Resultado: ciento cuarenta a ciento seis. Ochenta y nueve en contra, de Unión por la Patria.",
+      "source": "Acta 6082: 140 afirmativos, 106 negativos, 4 abstenciones (votaciones.hcdn.gob.ar)"
+    },
+    {
+      "kind": "record",
+      "person": "Juan Schiaretti",
+      "bloc": "Provincias Unidas",
+      "votes": [
+        {
+          "acta": 6068,
+          "value": "abstencion"
+        },
+        {
+          "acta": 6082,
+          "value": "afirmativo"
+        }
+      ],
+      "summary": "a favor de **sus artículos**",
+      "narration": "¿Y Schiaretti? Se abstuvo en general, y votó a favor de su capítulo.",
+      "source": "Actas 6068 y 6082 (votaciones.hcdn.gob.ar)"
+    },
+    {
+      "kind": "end",
+      "text": "Lo querían. Votaron en contra. **¿Se vota la ley o el paquete?**",
+      "narration": "Lo querían. Votaron en contra. ¿Se vota la ley o el paquete?",
+      "source": "Acta 6082 · Versión taquigráfica, págs. 263 y 323–327",
+      "minSeconds": 2.5
+    }
+  ],
+  "publish": {
+    "tiktok": {
+      "text": "Lo querían, pero votaron en contra. 🗳️\n\nPresupuesto 2027, madrugada del 27/11. Juan Schiaretti (Provincias Unidas) pidió apoyo para los artículos 63 y 64: el régimen de autopartes y el de la industria automotriz (versión taquigráfica, pág. 263).\n\nUnión por la Patria dijo que quería acompañarlos y pidió votarlos aparte: \"Votemos los artículos 63 y 64 aparte\" (Germán Martínez, pág. 325). No se aceptó, y se votó el capítulo XI entero (artículos 58 al 64).\n\nResultado: 140 a favor, 106 en contra y 4 abstenciones. Unión por la Patria puso 89 votos en contra. Massot pidió abstenerse \"para salvar\" el cupo de autopartes (pág. 326).\n\nSchiaretti se abstuvo en el Presupuesto en general y votó a favor del capítulo con sus artículos.\n\nLo querían. Votaron en contra. ¿Se vota la ley o el paquete?",
+      "sources": "Actas 6068 y 6082 (votaciones.hcdn.gob.ar). Versión taquigráfica de la 11ª reunión (Presupuesto 2027), págs. 263 y 322–327. Foto: HCDN",
+      "hashtags": [
+        "ElDatoQueNadieContó",
+        "Diputados",
+        "Presupuesto2027",
+        "Congreso",
+        "PolíticaArgentina",
+        "DichoYHecho"
+      ]
+    }
+  }
+}
