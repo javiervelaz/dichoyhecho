@@ -6,6 +6,10 @@ import {
   CASE_KINDS, CASE_STATUSES, caseCounts, caseList, missingActas, type CaseKind, type CaseStatus,
 } from "@/lib/cases";
 import { MAX_QUOTE } from "@/lib/quotes";
+import { lastSnapshot, shortMetrics } from "@/lib/metrics";
+import {
+  analyticsPartial, interactionsPer1000, median, miles, pct, per1000, seconds, vsMedian, type MetricRow,
+} from "@/lib/metrics-format";
 import { topicBySlug } from "@/lib/topics";
 import { listedSurnameKey, speakerSurnameKey } from "@/lib/names";
 import {
@@ -30,7 +34,7 @@ type Props = {
 export default async function Page({ searchParams }: Props) {
   const params = await searchParams;
   const period = PERIOD.test(params.period ?? "") ? params.period! : "p144";
-  const tabs = ["propuestos", "nomina", "citas", "casos"] as const;
+  const tabs = ["propuestos", "nomina", "citas", "casos", "metricas"] as const;
   const tab = tabs.find((t) => t === params.tab) ?? "pendientes";
   const c = await counts(period);
   const total = Object.values(c).reduce((a, b) => a + b, 0);
@@ -60,6 +64,9 @@ export default async function Page({ searchParams }: Props) {
           <a className={tab === "casos" ? "on" : ""} href="/?tab=casos">
             Casos
           </a>
+          <a className={tab === "metricas" ? "on" : ""} href="/?tab=metricas">
+            Métricas
+          </a>
         </nav>
         <p className="rule">
           Un vínculo automático es una propuesta. Solo pasa a verificado cuando alguien lo confirma acá.
@@ -71,6 +78,7 @@ export default async function Page({ searchParams }: Props) {
       {params.ok && <p className="alert ok">Agregado a la nómina: {params.ok}</p>}
       {tab === "nomina" && <Nomina period={period} />}
       {tab === "citas" && <Citas topicSlug={params.topic} />}
+      {tab === "metricas" && <Metricas />}
       {tab === "casos" && (
         <Casos
           status={CASE_STATUSES.find((x) => x === params.status) ?? "nuevo"}
@@ -500,6 +508,79 @@ async function Casos({ status, kind }: { status: CaseStatus; kind: CaseKind | nu
           </li>
         ))}
       </ul>
+    </>
+  );
+}
+
+async function Metricas() {
+  const [rows, snap] = await Promise.all([shortMetrics(), lastSnapshot()]);
+  if (!rows.length) return <p className="empty">Todavía no hay métricas: correr el job yt_track.</p>;
+  const inter = new Map(rows.map((r) => [r.video_id, interactionsPer1000(r)]));
+  const complete = rows.filter((r) => !analyticsPartial(r));
+  const med = {
+    views_24h: median(rows.map((r) => r.views_24h)),
+    views_now: median(complete.map((r) => r.views_now)),
+    engaged: median(complete.map((r) => r.engaged_views)),
+    pct: median(complete.map((r) => r.avg_view_pct)),
+    dur: median(complete.map((r) => r.avg_view_duration_s)),
+    inter: median(complete.map((r) => inter.get(r.video_id) ?? null)),
+  };
+  const cell = (value: number | null, m: number | null, text: string) => (
+    <td className={`num ${vsMedian(value, m)}`}>{text}</td>
+  );
+  return (
+    <>
+      <p className="rule">
+        YouTube · contadores cada 6 h (último: {snap ?? "—"}) · Analytics llega con ~2 días de atraso: las filas
+        en gris todavía están incompletas. Verde/rojo: 15 % arriba o abajo de la mediana. «Se quedaron viendo» no
+        está en la API: sale de Studio.
+      </p>
+      <table className="metrics">
+        <thead>
+          <tr>
+            <th>Short</th><th>Publicado</th><th className="num">Dur.</th><th className="num">~24 h</th>
+            <th className="num">Vistas</th><th className="num">Interesadas</th><th className="num">% visto</th>
+            <th className="num">Visto</th><th className="num">Interacc./1.000</th><th className="num">Me gusta</th>
+            <th className="num">Coment.</th><th className="num">Compart.</th><th className="num">Subs</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r: MetricRow) => {
+            const i = inter.get(r.video_id) ?? null;
+            return (
+              <tr key={r.video_id} className={analyticsPartial(r) ? "partial" : ""}>
+                <td>
+                  <a href={`https://www.youtube.com/shorts/${r.video_id}`} target="_blank" rel="noreferrer">
+                    {r.title}
+                  </a>
+                  {r.story_slug && <div className="where">{r.story_slug}</div>}
+                </td>
+                <td>{r.published_at}</td>
+                <td className="num">{seconds(r.duration_s)}</td>
+                {cell(r.views_24h, med.views_24h, miles(r.views_24h))}
+                {cell(r.views_now, med.views_now, miles(r.views_now))}
+                {cell(r.engaged_views, med.engaged, miles(r.engaged_views))}
+                {cell(r.avg_view_pct, med.pct, pct(r.avg_view_pct))}
+                {cell(r.avg_view_duration_s, med.dur, seconds(r.avg_view_duration_s))}
+                {cell(i, med.inter, per1000(i))}
+                <td className="num">{miles(r.likes)}</td>
+                <td className="num">{miles(r.comments)}</td>
+                <td className="num">{miles(r.shares)}</td>
+                <td className="num">{miles(r.subs_gained)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td>Mediana</td><td /><td />
+            <td className="num">{miles(med.views_24h)}</td><td className="num">{miles(med.views_now)}</td>
+            <td className="num">{miles(med.engaged)}</td><td className="num">{pct(med.pct)}</td>
+            <td className="num">{seconds(med.dur)}</td><td className="num">{per1000(med.inter)}</td>
+            <td colSpan={4} />
+          </tr>
+        </tfoot>
+      </table>
     </>
   );
 }

@@ -60,7 +60,7 @@ def render(top: list[dict], pending_taqui: list[str], diffs: list[str], today: d
     if diffs:
         lines += ["", "<b>⚠️ Diferencias ArgentinaDatos / CSV oficial</b>"] + [f"• {e(d)}" for d in diffs]
     if shorts:
-        lines += ["", "<b>Shorts a 24 h</b> (YouTube)"] + [f"• {e(x)}" for x in shorts]
+        lines += ["", "<b>Shorts a ~24 h</b> (YouTube)"] + [f"• {e(x)}" for x in shorts]
     else:
         lines += ["", "Recordatorio: métricas a 24 h del último Short."]
     return "\n".join(lines)

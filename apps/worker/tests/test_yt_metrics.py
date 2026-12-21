@@ -44,7 +44,7 @@ def test_format_line():
 
 def test_render_incluye_shorts():
     txt = render([], [], [], date(2026, 12, 21), ["A & B: 1.000 vistas a 24 h"])
-    assert "Shorts a 24 h" in txt and "A &amp; B" in txt and "Recordatorio" not in txt
+    assert "Shorts a ~24 h" in txt and "A &amp; B" in txt and "Recordatorio" not in txt
 
 
 async def test_daily_reintenta_sin_engaged_views():

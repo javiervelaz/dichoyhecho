@@ -48,3 +48,8 @@ details summary { cursor: pointer; color: var(--accent); font-size: 13px; }
 nav.sub { margin-top: 10px; flex-wrap: wrap; }
 nav.sub a { font-size: 13px; padding: 4px 10px; }
 .row input { flex: 1; padding: 6px; border: 1px solid var(--line); border-radius: 4px; }
+.metrics .num { text-align: right; white-space: nowrap; }
+.metrics td.up { color: #1f6b2f; font-weight: 600; }
+.metrics td.down { color: #a3262e; }
+.metrics tr.partial td { color: var(--muted); }
+.metrics tfoot td { font-weight: 600; background: #f3f1ec; }
