@@ -21,11 +21,13 @@ ufw --force enable
 # Nginx
 cp "$(dirname "$0")/nginx/dichoyhecho.conf" /etc/nginx/sites-available/dichoyhecho.conf
 ln -sf /etc/nginx/sites-available/dichoyhecho.conf /etc/nginx/sites-enabled/dichoyhecho.conf
+ln -sf "$(cd "$(dirname "$0")" && pwd)/nginx/web.conf" /etc/nginx/sites-enabled/dichoyhecho-web.conf
 
 cat <<'MSG'
 Listo. Pasos manuales:
 1. Crear /root/.secrets/cloudflare.ini con el token de DNS (chmod 600) y correr:
    certbot certonly --dns-cloudflare --dns-cloudflare-credentials /root/.secrets/cloudflare.ini -d api.dichoyhecho.ar
+   certbot certonly --dns-cloudflare --dns-cloudflare-credentials /root/.secrets/cloudflare.ini -d dichoyhecho.ar -d www.dichoyhecho.ar
 2. nginx -t && systemctl reload nginx
 3. cp .env.example .env y completar valores
 4. docker compose -f infra/docker-compose.yml run --rm migrate
