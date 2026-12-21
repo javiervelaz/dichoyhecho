@@ -316,6 +316,10 @@ def detect_from_speeches(sessions: dict[int, Session], speeches: Iterable[dict],
         if st:
             v = debate_vote_after(s, sp["seq"])
             rec = records.get((v.id, pid)) if v else None
+            # "no vamos a acompañar" y después abstención: abstenerse también es no acompañar, no hay contraste
+            no_acompana = st[0] == "negativo" and "acompan" in fold(st[1])
+            if rec and rec["value"] == "abstencion" and no_acompana:
+                continue
             if rec and rec["value"] in ("afirmativo", "negativo", "abstencion") and rec["value"] != st[0]:
                 out.append(Candidate(
                     "dijo_voto", f"dijo_voto:{pid}:{sp['id']}", pid,
