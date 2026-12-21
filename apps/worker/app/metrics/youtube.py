@@ -1,6 +1,6 @@
 """Métricas del canal propio de YouTube (solo lectura).
 
-- `yt_track` (cada hora): lista los videos del canal y guarda vistas, me gusta y comentarios de los
+- `yt_track` (cada 6 horas): lista los videos del canal y guarda vistas, me gusta y comentarios de los
   publicados hace 8 días o menos (Data API: 1 unidad por cada 50 videos). Permite comparar a la misma edad.
 - `yt_analytics` (diario): trae de la YouTube Analytics API las métricas por día de los últimos 30 días
   (vistas interesadas, duración media, % visto, compartidos, suscriptores).
