@@ -17,6 +17,11 @@ class Settings(BaseSettings):
     youtube_api_key: str = ""
     # Canales oficiales a vigilar: handles (@...) o ids (UC...), separados por coma
     yt_channels: str = "@diputados.argentina,UC1h8_HKc5wScqeRw1HV6a6w"
+    # OAuth del canal propio. Las métricas usan un refresh token de solo lectura
+    # (youtube.readonly + yt-analytics.readonly), distinto del que usará el publicador.
+    youtube_oauth_client_id: str = ""
+    youtube_oauth_client_secret: str = ""
+    yt_analytics_refresh_token: str = ""
     data_dir: str = "/data"
     # Sitios con TLS antiguo: se acepta SECLEVEL=1 sin dejar de verificar el certificado
     legacy_tls_hosts: str = "votaciones.diputados.gob.ar,datos.hcdn.gob.ar"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Ingesta diaria: actas nuevas desde ArgentinaDatos, detección de casos y resumen por Telegram (~7:35).
+# Ingesta diaria: actas nuevas desde ArgentinaDatos, detección de casos, métricas de YouTube y resumen por Telegram (~7:35).
 # Crontab (root): 30 7 * * * /opt/dichoyhecho/infra/diario.sh >> /var/log/dichoyhecho-diario.log 2>&1
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -15,4 +15,5 @@ date -Is
 post import_argentinadatos
 post link_persons
 post detect_cases
+post yt_analytics
 post daily_digest
