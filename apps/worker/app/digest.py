@@ -15,6 +15,8 @@ from zoneinfo import ZoneInfo
 import asyncpg
 import httpx
 
+from .metrics.youtube import digest_lines as yt_digest_lines
+
 KIND_LABEL = {"dijo_voto": "Dijo / Votó", "dijo_no_voto": "Dijo / No votó", "acta_recinto": "Acta / Recinto",
               "voto_voto": "Votó / Votó", "cambio_banca": "Cambio de banca"}
 KIND_WEIGHT = {"dijo_voto": 0.3, "acta_recinto": 0.25, "dijo_no_voto": 0.2, "voto_voto": 0.1, "cambio_banca": 0.05}
@@ -41,7 +43,8 @@ def rank(cands: list[dict], recent_people: set[int], today: date, n: int = 5) ->
     return out
 
 
-def render(top: list[dict], pending_taqui: list[str], diffs: list[str], today: date) -> str:
+def render(top: list[dict], pending_taqui: list[str], diffs: list[str], today: date,
+           shorts: list[str] | None = None) -> str:
     e = html.escape
     lines = [f"<b>Dicho y Hecho · {today:%d/%m}</b>", "", "<b>Candidatos para el Short</b>"]
     if not top:
@@ -56,7 +59,10 @@ def render(top: list[dict], pending_taqui: list[str], diffs: list[str], today: d
         lines += [f"• {e(p)}" for p in pending_taqui]
     if diffs:
         lines += ["", "<b>⚠️ Diferencias ArgentinaDatos / CSV oficial</b>"] + [f"• {e(d)}" for d in diffs]
-    lines += ["", "Recordatorio: métricas a 24 h del último Short."]
+    if shorts:
+        lines += ["", "<b>Shorts a 24 h</b> (YouTube)"] + [f"• {e(x)}" for x in shorts]
+    else:
+        lines += ["", "Recordatorio: métricas a 24 h del último Short."]
     return "\n".join(lines)
 
 
@@ -90,7 +96,11 @@ async def build(conn: asyncpg.Connection, today: date | None = None) -> dict[str
     diffs = [f"acta {r['hcdn_acta_id']}: {r['crosscheck_note']}" for r in await conn.fetch("""
         SELECT hcdn_acta_id, crosscheck_note FROM votes
         WHERE crosscheck_status = 'diferencia' AND crosscheck_at > now() - interval '2 days'""")]
-    return {"text": render(top, pending, diffs, today), "candidatos": [c["id"] for c in top],
+    try:
+        shorts = await yt_digest_lines(conn)
+    except asyncpg.UndefinedTableError:
+        shorts = []
+    return {"text": render(top, pending, diffs, today, shorts), "shorts_24h": shorts, "candidatos": [c["id"] for c in top],
             "taquigraficas_pendientes": pending, "diferencias": diffs}
 
 

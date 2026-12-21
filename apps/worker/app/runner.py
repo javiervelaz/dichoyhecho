@@ -20,6 +20,7 @@ from .ingest.votes import ingest_ckan_history, ingest_csv_history, probe_officia
 from .ingest.youtube import poll_channel
 from .media.audio import SourceBlocked, fetch_audio
 from .media.storage import R2
+from .metrics.youtube import MissingCredentials
 from .queue import MAX_ATTEMPTS, claim, complete, fail
 
 log = logging.getLogger("runner")
@@ -120,8 +121,34 @@ async def handle_daily_digest(conn, http, payload):
     return await daily_digest(conn, settings.telegram_bot_token, settings.telegram_chat_id)
 
 
+def _yt_owner():
+    from .metrics.youtube import YouTubeOwner
+    return YouTubeOwner(settings.youtube_oauth_client_id, settings.youtube_oauth_client_secret,
+                        settings.yt_analytics_refresh_token)
+
+
+async def handle_yt_track(conn, http, payload):
+    from .metrics.youtube import track
+    yt = _yt_owner()
+    try:
+        return await track(conn, yt)
+    finally:
+        await yt.aclose()
+
+
+async def handle_yt_analytics(conn, http, payload):
+    from .metrics.youtube import analytics
+    yt = _yt_owner()
+    try:
+        return await analytics(conn, yt)
+    finally:
+        await yt.aclose()
+
+
 HANDLERS = {
     "daily_digest": handle_daily_digest,
+    "yt_track": handle_yt_track,
+    "yt_analytics": handle_yt_analytics,
     "import_argentinadatos": handle_import_argentinadatos,
     "import_padron": handle_import_padron,
     "import_legislador": handle_import_legislador,
@@ -155,7 +182,7 @@ async def run_once(pool: asyncpg.Pool, http: PoliteClient) -> bool:
             result = await handler(conn, http, json.loads(job["payload"]))
             await complete(conn, job["id"], result)
             log.info("job %s %s ok: %s", job["id"], job["type"], result)
-        except (PermanentFetchError, SourceBlocked) as exc:
+        except (PermanentFetchError, SourceBlocked, MissingCredentials) as exc:
             # el sitio rechaza el pedido: se marca failed sin reintentar
             await fail(conn, job["id"], MAX_ATTEMPTS, f"{type(exc).__name__}: {exc}"[:2000])
             log.error("job %s %s rechazado por el sitio: %s", job["id"], job["type"], exc)
