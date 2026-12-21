@@ -111,6 +111,19 @@ def test_detectores_sobre_sesion():
     falta = [c for c in out.values() if c.status == "falta_datos"]
     assert falta and falta[0].missing_actas == [6069]
 
+def test_no_acompanar_y_abstencion_no_es_contraste():
+    s = _session()
+    records = {(10, 5): {"value": "abstencion", "bloc": "FIT"}, (10, 6): {"value": "abstencion", "bloc": "PRO"}}
+    names = {5: "DEL PLA", 6: "LOPEZ"}
+    largo = "Señor presidente: " + "este presupuesto recorta fondos. " * 10
+    speeches = [
+        _speech(1, 50, 5, largo + " Por lo tanto, no vamos a acompañar este dictamen."),
+        _speech(2, 60, 6, largo + " Por eso vamos a votar en contra."),  # dijo en contra explícito: sí es contraste
+    ]
+    out = {(c.kind, c.person_id) for c in detect_from_speeches({1: s}, speeches, records, names)}
+    assert ("dijo_voto", 5) not in out
+    assert ("dijo_voto", 6) in out
+
 
 def test_cambio_de_voto_y_de_banca():
     def r(pid, vid, y, val, bloc):
