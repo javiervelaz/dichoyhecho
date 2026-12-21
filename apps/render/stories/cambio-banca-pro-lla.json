@@ -1,0 +1,60 @@
+{
+  "slug": "cambio-banca-pro-lla",
+  "draft": true,
+  "series": "Cambio de banca",
+  "question": "¿Cuántos diputados del PRO se pasaron a La Libertad Avanza entre noviembre y diciembre de 2025?",
+  "background": "media/recinto-hcdn.mp4",
+  "backgroundCredit": "Imagen: HCDN",
+  "thumbnail": {
+    "kicker": "Cambio de banca",
+    "big": "PRO → LLA",
+    "stamp": "7 EN 28 DÍAS",
+    "line": "Del 3/11 al 1/12/2025, según el padrón oficial."
+  },
+  "beats": [
+    {
+      "kind": "hook",
+      "top": "Cambio de banca · noviembre 2025",
+      "big": "PRO → LLA",
+      "versus": "7 en 28 días",
+      "foot": "Padrón oficial de la Cámara de Diputados",
+      "narration": "En veintiocho días, siete diputados del PRO se pasaron a La Libertad Avanza.",
+      "source": "Padrón oficial de diputados (datos.hcdn.gob.ar): BLOQUE, BLOQUE_INICIO, BLOQUE_FIN"
+    },
+    {
+      "kind": "headline",
+      "kicker": "3/11/2025",
+      "text": "**Giudici, Arabia, Vásquez, Ajmechet y Rodríguez Machado**",
+      "narration": "El tres de noviembre, cinco el mismo día: Giudici, Arabia, Vásquez, Ajmechet y Rodríguez Machado.",
+      "source": "Padrón oficial de diputados: BLOQUE_INICIO 03/11/2025"
+    },
+    {
+      "kind": "headline",
+      "kicker": "7/11 y 1/12/2025",
+      "text": "Después, **Avico** y **Bongiovanni**",
+      "narration": "Después, Avico, el siete de noviembre, y Bongiovanni, el primero de diciembre.",
+      "source": "Padrón oficial de diputados: BLOQUE_INICIO 07/11/2025 y 01/12/2025"
+    },
+    {
+      "kind": "stat",
+      "big": 47,
+      "caption": "diputados de **La Libertad Avanza** el 2/12/2025 · eran 37 un mes antes",
+      "narration": "La Libertad Avanza pasó de treinta y siete a cuarenta y siete: siete del PRO y tres de la Liga del Interior.",
+      "source": "Padrón oficial de diputados: integrantes por bloque al 02/11/2025 y al 02/12/2025"
+    },
+    {
+      "kind": "end",
+      "text": "Cambiaron de bloque. **¿Cambiaron su voto?**",
+      "narration": "Cambiaron de bloque. ¿Cambiaron su voto?",
+      "source": "Padrón oficial de diputados",
+      "minSeconds": 2.5
+    }
+  ],
+  "publish": {
+    "tiktok": {
+      "text": "PRO → La Libertad Avanza: 7 diputados en 28 días. 🔁\n\nSegún el padrón oficial de la Cámara:\n• 3/11/2025: Silvana Giudici, Damián Arabia, Patricia Vásquez, Sabrina Ajmechet y Laura Rodríguez Machado.\n• 7/11/2025: Belén Avico.\n• 1/12/2025: Alejandro Bongiovanni.\n\nLa Libertad Avanza pasó de 37 a 47 diputados entre el 2/11 y el 2/12/2025: 7 llegaron del PRO y 3 de la Liga del Interior (Campero, Picat y Tournier, el 19/11).\n\nCambiaron de bloque. ¿Cambiaron su voto?",
+      "sources": "Padrón oficial de diputados (datos.hcdn.gob.ar)",
+      "hashtags": ["CambioDeBanca", "Diputados", "Congreso", "PolíticaArgentina", "DichoYHecho"]
+    }
+  }
+}
