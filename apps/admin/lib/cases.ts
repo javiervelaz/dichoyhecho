@@ -20,7 +20,7 @@ export type SpeechEv = { sesion: string; pagina: number; orador: string; vinculo
 export type CaseRow = {
   id: number; kind: CaseKind; title: string; detail: string | null; score: number; status: CaseStatus;
   missing_actas: number[]; note: string | null; reviewed_by: string | null; story_slug: string | null;
-  bloc: string | null; evidence: { actas?: ActaEv[]; speeches?: SpeechEv[]; frase?: string };
+  bloc: string | null; evidence: { actas?: ActaEv[]; speeches?: SpeechEv[]; frase?: string; tema?: string; expediente?: string };
 };
 
 export async function caseCounts(): Promise<Record<string, number>> {
@@ -46,4 +46,12 @@ export async function missingActas(): Promise<{ acta: number; n: number }[]> {
   return (await sql`
     SELECT a AS acta, count(*)::int AS n FROM case_candidates, unnest(missing_actas) a
     WHERE status = 'falta_datos' GROUP BY a ORDER BY n DESC, a LIMIT 30`) as { acta: number; n: number }[];
+}
+
+/** Mismo criterio que el worker (stories/generate.py): Votó / Votó solo sobre el mismo expediente. */
+export function sameBillProblem(kind: CaseKind, ev: CaseRow["evidence"]): string | null {
+  if (kind !== "voto_voto" && kind !== "cambio_banca") return null;
+  if (ev.tema && !ev.expediente) return `Agrupado por tema (${ev.tema}): pueden ser leyes distintas. No se genera guion.`;
+  if (!ev.expediente) return "Sin expediente común: no se puede afirmar que sea la misma ley. No se genera guion.";
+  return null;
 }
