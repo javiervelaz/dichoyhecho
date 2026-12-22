@@ -35,7 +35,7 @@ async def claim(conn: asyncpg.Connection, job_type: str | None = None) -> asyncp
 
 async def complete(conn: asyncpg.Connection, job_id: int, result: Any = None) -> None:
     await conn.execute(
-        "UPDATE jobs SET status = 'done', locked_at = NULL, result = $2::jsonb WHERE id = $1",
+        "UPDATE jobs SET status = 'done', locked_at = NULL, finished_at = now(), result = $2::jsonb WHERE id = $1",
         job_id, json.dumps(result, default=str, ensure_ascii=False),
     )
 
@@ -44,7 +44,7 @@ async def fail(conn: asyncpg.Connection, job_id: int, attempts: int, error: str)
     """Reintenta con espera creciente; tras MAX_ATTEMPTS queda en failed para alertar."""
     if attempts >= MAX_ATTEMPTS:
         await conn.execute(
-            "UPDATE jobs SET status = 'failed', error = $2, locked_at = NULL WHERE id = $1",
+            "UPDATE jobs SET status = 'failed', error = $2, locked_at = NULL, finished_at = now() WHERE id = $1",
             job_id, error[:2000],
         )
     else:

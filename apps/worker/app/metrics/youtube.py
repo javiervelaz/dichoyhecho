@@ -176,16 +176,15 @@ async def analytics(conn: asyncpg.Connection, yt: YouTubeOwner, today: date | No
     rows = await conn.fetch("""SELECT video_id, published_at::date AS d FROM yt_videos
                                WHERE published_at > now() - make_interval(days => $1)
                                  AND published_at <= now()""", ANALYTICS_DAYS)
-    saved = 0
-    for r in rows:
-        for d in await yt.daily(r["video_id"], r["d"], today):
-            cols = [c for c in COLUMN.values() if c in d]
-            await conn.execute(f"""
-                INSERT INTO yt_analytics_daily (video_id, day, {", ".join(cols)})
-                VALUES ($1, $2, {", ".join(f"${i + 3}" for i in range(len(cols)))})
-                ON CONFLICT (video_id, day) DO UPDATE SET {", ".join(f"{c} = EXCLUDED.{c}" for c in cols)},
-                  fetched_at = now()""", r["video_id"], d["day"], *[d[c] for c in cols])
-            saved += 1
+    # Primero todas las llamadas a Google, después una sola escritura por lotes: menos tiempo con la base activa.
+    data = [(r["video_id"], d) for r in rows for d in await yt.daily(r["video_id"], r["d"], today)]
+    cols = list(COLUMN.values())
+    await conn.executemany(f"""
+        INSERT INTO yt_analytics_daily (video_id, day, {", ".join(cols)})
+        VALUES ($1, $2, {", ".join(f"${i + 3}" for i in range(len(cols)))})
+        ON CONFLICT (video_id, day) DO UPDATE SET {", ".join(f"{c} = COALESCE(EXCLUDED.{c}, yt_analytics_daily.{c})" for c in cols)},
+          fetched_at = now()""", [(vid, d["day"], *[d.get(c) for c in cols]) for vid, d in data])
+    saved = len(data)
     return {"videos": len(rows), "dias": saved}
 
 
