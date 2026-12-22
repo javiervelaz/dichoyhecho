@@ -25,6 +25,7 @@ from .metrics.youtube import MissingCredentials
 from .queue import MAX_ATTEMPTS, claim, complete, fail
 from .stories.pipeline import NotReady
 from .stories.publish import NotReady as PublishNotReady
+from .wake import WAKE_FILE, take_wake
 
 log = logging.getLogger("runner")
 settings = load_settings()
@@ -235,17 +236,7 @@ async def run_once(pool: asyncpg.Pool, http: PoliteClient) -> bool:
     return True
 
 
-WAKE_FILE = ".wake"
 IDLE_TICK_S = 5
-
-
-def take_wake(path: Path) -> bool:
-    """True si la API dejó el aviso de trabajo nuevo (y lo consume)."""
-    try:
-        path.unlink()
-        return True
-    except FileNotFoundError:
-        return False
 
 
 async def next_run_at(pool: asyncpg.Pool) -> float | None:

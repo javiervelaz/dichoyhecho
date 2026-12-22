@@ -9,6 +9,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 
 from .config import load_settings
 from .queue import enqueue
+from .wake import wake_runner
 
 settings = load_settings()
 
@@ -53,13 +54,3 @@ async def create_job(job_type: str, payload: dict | None = None):
     wake_runner(Path(settings.data_dir))
     return {"job_id": job_id}
 
-
-WAKE_FILE = ".wake"
-
-
-def wake_runner(data_dir: Path) -> None:
-    """Avisa al runner (volumen compartido) que hay trabajo: así no consulta la base cada pocos segundos."""
-    try:
-        (data_dir / WAKE_FILE).touch()
-    except OSError:
-        pass  # sin volumen: el runner igual revisa la cola en su próxima consulta programada
