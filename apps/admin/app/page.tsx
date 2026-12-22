@@ -1,4 +1,9 @@
 import {
+  approvePublish, discardStory, generateStory, rerender, saveStory, verifyStory,
+} from "./actions";
+import { STORY_STATUSES, storyCounts, storyList, type StoryStatus } from "@/lib/stories";
+import { estimatedSeconds, storyProblems } from "@/lib/story-format";
+import {
   acceptQuote, addMember, addQuote, assignSpeaker, confirmProposal, discardQuote, markNotDeputy,
   rejectProposal, removeQuote, reviewCase,
 } from "./actions";
@@ -34,7 +39,7 @@ type Props = {
 export default async function Page({ searchParams }: Props) {
   const params = await searchParams;
   const period = PERIOD.test(params.period ?? "") ? params.period! : "p144";
-  const tabs = ["propuestos", "nomina", "citas", "casos", "metricas"] as const;
+  const tabs = ["propuestos", "nomina", "citas", "casos", "shorts", "metricas"] as const;
   const tab = tabs.find((t) => t === params.tab) ?? "pendientes";
   const c = await counts(period);
   const total = Object.values(c).reduce((a, b) => a + b, 0);
@@ -64,6 +69,9 @@ export default async function Page({ searchParams }: Props) {
           <a className={tab === "casos" ? "on" : ""} href="/?tab=casos">
             Casos
           </a>
+          <a className={tab === "shorts" ? "on" : ""} href="/?tab=shorts">
+            Shorts
+          </a>
           <a className={tab === "metricas" ? "on" : ""} href="/?tab=metricas">
             Métricas
           </a>
@@ -75,10 +83,15 @@ export default async function Page({ searchParams }: Props) {
       {tab === "pendientes" && <Pending period={period} />}
       {tab === "propuestos" && <Proposed period={period} />}
       {params.error && <p className="alert error">{params.error}</p>}
-      {params.ok && <p className="alert ok">Agregado a la nómina: {params.ok}</p>}
+      {params.ok && (
+        <p className="alert ok">{tab === "shorts" ? params.ok : `Agregado a la nómina: ${params.ok}`}</p>
+      )}
       {tab === "nomina" && <Nomina period={period} />}
       {tab === "citas" && <Citas topicSlug={params.topic} />}
       {tab === "metricas" && <Metricas />}
+      {tab === "shorts" && (
+        <Shorts status={STORY_STATUSES.find((x) => x === params.status) ?? "en_guion"} />
+      )}
       {tab === "casos" && (
         <Casos
           status={CASE_STATUSES.find((x) => x === params.status) ?? "nuevo"}
@@ -478,6 +491,12 @@ async function Casos({ status, kind }: { status: CaseStatus; kind: CaseKind | nu
                   <button type="submit">Elegir para un Short</button>
                 </form>
               )}
+              {status === "elegido" && !r.story_slug && (
+                <form action={generateStory}>
+                  <input type="hidden" name="id" value={r.id} />
+                  <button type="submit">Generar guion</button>
+                </form>
+              )}
               {status === "elegido" && (
                 <form action={reviewCase} className="row">
                   <input type="hidden" name="id" value={r.id} />
@@ -581,6 +600,107 @@ async function Metricas() {
           </tr>
         </tfoot>
       </table>
+    </>
+  );
+}
+
+const STORY_LABEL: Record<StoryStatus, string> = {
+  en_guion: "En guion", verificado: "Verificados (audio y render)", renderizado: "Para aprobar",
+  publicado: "Publicados", descartado: "Descartados",
+};
+
+function tomorrowLocal(): string {
+  const d = new Date(Date.now() + 24 * 3600 * 1000 - 3 * 3600 * 1000);
+  return `${d.toISOString().slice(0, 10)}T13:30`;
+}
+
+async function Shorts({ status }: { status: StoryStatus }) {
+  const [c, rows] = await Promise.all([storyCounts(), storyList(status)]);
+  return (
+    <>
+      <p className="rule">
+        El guion de plantilla es un borrador: cada dato se revisa contra su acta o página antes de verificar
+        (reglas 5 y 11). Verificar dispara los audios de ElevenLabs y el render; el video llega por Telegram.
+        Publicar programa la subida en YouTube, un Short cada 24 h.
+      </p>
+      <nav className="sub">
+        {STORY_STATUSES.map((st) => (
+          <a key={st} className={st === status ? "on" : ""} href={`/?tab=shorts&status=${st}`}>
+            {STORY_LABEL[st]} ({c[st] ?? 0})
+          </a>
+        ))}
+      </nav>
+      {!rows.length && <p className="empty">No hay Shorts en esta lista. Elegí un caso y generá su guion.</p>}
+      <ul className="cards">
+        {rows.map((r) => {
+          const problems = storyProblems(r.story_json);
+          const hook = r.story_json.beats?.[0];
+          return (
+            <li key={r.id} className="card">
+              <div className="head">
+                <b>{hook?.big} / {hook?.versus}</b>
+                <span>{r.slug} · ~{Math.round(estimatedSeconds(r.story_json))} s · {r.updated_at}</span>
+              </div>
+              <p className="note">{r.story_json.question}</p>
+              <div className="where">
+                Fuentes:{" "}
+                {r.evidence.map((e, i) => (
+                  <a key={i} className="src" href={e.url ?? "#"} target="_blank" rel="noreferrer">{e.shown_as} </a>
+                ))}
+              </div>
+              {(r.story_json._pendiente ?? []).length > 0 && (
+                <ul className="note">{r.story_json._pendiente!.map((p, i) => <li key={i}>{p}</li>)}</ul>
+              )}
+              {status === "en_guion" && problems.length > 0 && (
+                <p className="alert error">Antes de verificar: {problems.join(" · ")}</p>
+              )}
+              {r.verified_by && <p className="note">Verificado por {r.verified_by} ({r.verified_at})</p>}
+              {r.publish_at && <p className="note">Programado: {r.publish_at}</p>}
+              {r.youtube && <a className="src" href={r.youtube} target="_blank" rel="noreferrer">Ver en YouTube</a>}
+              {["en_guion", "verificado", "renderizado"].includes(status) && (
+                <details>
+                  <summary>Editar guion (JSON)</summary>
+                  <form action={saveStory}>
+                    <input type="hidden" name="id" value={r.id} />
+                    <input type="hidden" name="from" value={status} />
+                    <textarea name="json" rows={24} className="code" defaultValue={JSON.stringify(r.story_json, null, 2)} />
+                    <button type="submit">Guardar (vuelve a revisión)</button>
+                  </form>
+                </details>
+              )}
+              <div className="actions">
+                {status === "en_guion" && (
+                  <form action={verifyStory} className="row">
+                    <input type="hidden" name="id" value={r.id} />
+                    <label className="where"><input type="checkbox" name="checked" /> Revisé cada dato contra su fuente</label>
+                    <button type="submit" disabled={problems.length > 0}>Verificar y generar video</button>
+                  </form>
+                )}
+                {status === "verificado" && (
+                  <form action={rerender}>
+                    <input type="hidden" name="id" value={r.id} />
+                    <button type="submit" className="ghost">Reintentar render</button>
+                  </form>
+                )}
+                {status === "renderizado" && (
+                  <form action={approvePublish} className="row">
+                    <input type="hidden" name="id" value={r.id} />
+                    <input type="datetime-local" name="publish_at" defaultValue={tomorrowLocal()} required />
+                    <button type="submit">Aprobar y programar en YouTube</button>
+                  </form>
+                )}
+                {["en_guion", "verificado", "renderizado"].includes(status) && (
+                  <form action={discardStory}>
+                    <input type="hidden" name="id" value={r.id} />
+                    <input type="hidden" name="from" value={status} />
+                    <button type="submit" className="ghost">Descartar</button>
+                  </form>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
     </>
   );
 }

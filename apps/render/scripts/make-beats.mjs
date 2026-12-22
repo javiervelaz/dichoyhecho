@@ -34,6 +34,7 @@ function voice(key, text) {
     execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", rec, "-af", `${trim},areverse,${trim},areverse`, file]);
   }
   else {
+    if (process.env.REQUIRE_AUDIO === "1") throw new Error(`Falta ${key}.mp3 en ${AUDIO_DIR}`);
     if (AUDIO_DIR) console.warn(`Falta ${key}.mp3 en ${AUDIO_DIR}: uso voz genérica`);
     file = path.join(ttsDir, `${key}.wav`);
     execFileSync("espeak-ng", ["-v", VOICE, "-s", SPEED, "-w", file, text], { stdio: "ignore" });
