@@ -70,3 +70,13 @@ async def test_daily_reintenta_sin_engaged_views():
 def test_sin_credenciales():
     with pytest.raises(MissingCredentials, match="yt_oauth.py"):
         YouTubeOwner("", "", "")
+
+
+def test_aviso_al_runner(tmp_path):
+    from app.main import wake_runner
+    from app.runner import take_wake
+
+    wake_runner(tmp_path)
+    assert take_wake(tmp_path / ".wake") is True
+    assert take_wake(tmp_path / ".wake") is False
+    wake_runner(tmp_path / "no-existe")  # sin volumen no falla

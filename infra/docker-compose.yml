@@ -15,9 +15,11 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:8000:8000"   # solo accesible vía Nginx
+    volumes:
+      - worker-data:/data       # para avisar al runner (/data/.wake)
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
-      interval: 60s
+      interval: 60s           # /health no toca la base
       timeout: 10s
       retries: 3
 
