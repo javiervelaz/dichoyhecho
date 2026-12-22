@@ -6,6 +6,7 @@ Uso: python -m app.runner
 import asyncio
 import json
 import logging
+import time
 from pathlib import Path
 
 import asyncpg
@@ -192,16 +193,50 @@ async def run_once(pool: asyncpg.Pool, http: PoliteClient) -> bool:
     return True
 
 
+WAKE_FILE = ".wake"
+IDLE_TICK_S = 5
+
+
+def take_wake(path: Path) -> bool:
+    """True si la API dejó el aviso de trabajo nuevo (y lo consume)."""
+    try:
+        path.unlink()
+        return True
+    except FileNotFoundError:
+        return False
+
+
+async def next_run_at(pool: asyncpg.Pool) -> float | None:
+    """Próximo reintento programado (epoch) o None si la cola está vacía."""
+    async with pool.acquire() as conn:
+        ts = await conn.fetchval("SELECT extract(epoch FROM min(run_at)) FROM jobs WHERE status = 'queued'")
+    return float(ts) if ts is not None else None
+
+
 async def main() -> None:
+    """La cola solo se consulta cuando la API avisa (archivo .wake en /data) o vence un reintento.
+
+    Antes se consultaba cada 10 s: la base de Neon no se suspendía nunca y se agotaba la cuota del plan.
+    """
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)  # no registrar URLs completas
-    pool = await asyncpg.create_pool(settings.database_url, min_size=1, max_size=3)
+    pool = await asyncpg.create_pool(settings.database_url, min_size=0, max_size=3,
+                                     max_inactive_connection_lifetime=60)
     http = PoliteClient(legacy_tls_hosts=tuple(
         h.strip() for h in settings.legacy_tls_hosts.split(",") if h.strip()))
+    wake = Path(settings.data_dir) / WAKE_FILE
+    due: float | None = 0.0  # al arrancar se revisa una vez
     try:
         while True:
-            if not await run_once(pool, http):
-                await asyncio.sleep(10)
+            if take_wake(wake) or (due is not None and time.time() >= due):
+                try:
+                    while await run_once(pool, http):
+                        pass
+                    due = await next_run_at(pool)
+                except (OSError, asyncpg.PostgresError) as exc:
+                    log.error("no se pudo revisar la cola: %s", exc)
+                    due = time.time() + 600
+            await asyncio.sleep(IDLE_TICK_S)
     finally:
         await http.aclose()
         await pool.close()

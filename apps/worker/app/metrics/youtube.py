@@ -152,6 +152,7 @@ async def track(conn: asyncpg.Connection, yt: YouTubeOwner, now: datetime | None
             INSERT INTO yt_videos (video_id, title, published_at, duration_s, is_short)
             VALUES ($1, $2, $3, $4, $5)
             ON CONFLICT (video_id) DO UPDATE SET title = EXCLUDED.title, duration_s = EXCLUDED.duration_s,
+              published_at = EXCLUDED.published_at,  -- los programados cambian la fecha al publicarse
               is_short = EXCLUDED.is_short""", v["video_id"], v["title"], v["published_at"],
             v["duration_s"], v["is_short"])
         if now - v["published_at"] > timedelta(days=TRACK_DAYS) or now < v["published_at"]:
