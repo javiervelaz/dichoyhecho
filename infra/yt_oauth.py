@@ -5,7 +5,8 @@ Solo biblioteca estándar. El token nunca se imprime: va directo al .env.
 
 Uso, desde tu computadora:
   1. ssh -L 8765:127.0.0.1:8765 root@<VPS>
-  2. en el VPS: python3 /opt/dichoyhecho/infra/yt_oauth.py
+  2. en el VPS: python3 /opt/dichoyhecho/infra/yt_oauth.py            (métricas, solo lectura)
+              python3 /opt/dichoyhecho/infra/yt_oauth.py --upload   (publicador, solo subir videos)
   3. abrir en tu navegador el enlace que imprime, elegir la cuenta/canal Dicho y Hecho y aceptar.
 
 Requiere YOUTUBE_OAUTH_CLIENT_ID y YOUTUBE_OAUTH_CLIENT_SECRET en el .env (cliente OAuth "App de escritorio").
@@ -22,8 +23,11 @@ from pathlib import Path
 ENV = Path(__file__).resolve().parent.parent / ".env"
 PORT = 8765
 REDIRECT = f"http://127.0.0.1:{PORT}/"
-SCOPES = "https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/yt-analytics.readonly"
-KEY = "YT_ANALYTICS_REFRESH_TOKEN"
+UPLOAD = "--upload" in sys.argv
+# Métricas: solo lectura. Con --upload: token aparte, solo para subir videos (publicador).
+SCOPES = ("https://www.googleapis.com/auth/youtube.upload" if UPLOAD else
+          "https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/yt-analytics.readonly")
+KEY = "YT_UPLOAD_REFRESH_TOKEN" if UPLOAD else "YT_ANALYTICS_REFRESH_TOKEN"
 
 
 def read_env() -> dict:

@@ -8,6 +8,9 @@ import { fullName, normalizeFicha, slugify } from "@/lib/names";
 import { PERIOD } from "@/lib/queries";
 import { normalizeForQuote, quoteProblem } from "@/lib/quotes";
 import { topicBySlug } from "@/lib/topics";
+import { enqueue } from "@/lib/worker";
+import { clashes, storyProblems, type Story } from "@/lib/story-format";
+import { scheduled } from "@/lib/stories";
 
 const LABELS: Record<string, string> = {
   surname: "el apellido", given: "los nombres", district: "el distrito", bloc: "el bloque",
@@ -232,4 +235,104 @@ export async function reviewCase(form: FormData): Promise<void> {
     WHERE id = ${id}`;
   revalidatePath("/");
   redirect(`/?tab=casos&status=${from}`);
+}
+
+// ── Shorts (sprint 5): guion de plantilla → verificación → audios + render → publicación ──
+
+
+function back(status: string, msg?: string, ok?: string): never {
+  const q = new URLSearchParams({ tab: "shorts", status });
+  if (msg) q.set("error", msg);
+  if (ok) q.set("ok", ok);
+  redirect(`/?${q.toString()}`);
+}
+
+/** Caso elegido → guion de plantilla (job generate_story en el worker). */
+export async function generateStory(form: FormData): Promise<void> {
+  await currentUser();
+  const id = intField(form, "id");
+  try {
+    await enqueue("generate_story", { case_id: id });
+  } catch (e) {
+    redirect(`/?tab=casos&status=elegido&error=${encodeURIComponent((e as Error).message)}`);
+  }
+  back("en_guion", undefined, "Guion pedido: aparece en esta lista en unos segundos (recargá).");
+}
+
+/** Guarda el guion editado. Si estaba verificado, vuelve a revisión: lo verificado no se edita sin volver a verificar. */
+export async function saveStory(form: FormData): Promise<void> {
+  const user = await currentUser();
+  const id = intField(form, "id");
+  const from = String(form.get("from") ?? "en_guion");
+  let story: Story;
+  try {
+    story = JSON.parse(field(form, "json")) as Story;
+  } catch {
+    back(from, "El guion no es JSON válido.");
+  }
+  const version = ((await sql`SELECT COALESCE(max(version), 0)::int + 1 AS v FROM story_versions WHERE story_id = ${id}`) as
+    { v: number }[])[0]!.v;
+  await sql`UPDATE stories SET story_json = ${JSON.stringify(story)}::jsonb, status = 'en_guion', verified_by = NULL,
+              verified_at = NULL, publish_at = NULL, updated_at = now()
+            WHERE id = ${id} AND status IN ('en_guion', 'verificado', 'renderizado')`;
+  await sql`INSERT INTO story_versions (story_id, version, script_md, author)
+            VALUES (${id}, ${version}, ${JSON.stringify(story)}, ${user})`;
+  revalidatePath("/");
+  back("en_guion", undefined, `Guardado (versión ${version}).`);
+}
+
+/** Verificación humana (reglas 5 y 11) → audios de ElevenLabs → render, en ese orden. */
+export async function verifyStory(form: FormData): Promise<void> {
+  const user = await currentUser();
+  const id = intField(form, "id");
+  const row = ((await sql`SELECT story_json FROM stories WHERE id = ${id} AND status = 'en_guion'`) as
+    { story_json: Story }[])[0];
+  if (!row) back("en_guion", "La story ya no está en guion.");
+  const problems = storyProblems(row.story_json);
+  if (problems.length) back("en_guion", `No se puede verificar: ${problems.join("; ")}`);
+  if (form.get("checked") !== "on") back("en_guion", "Marcá que revisaste cada dato contra su fuente.");
+  try {
+    await sql`UPDATE stories SET status = 'verificado', verified_by = ${user}, verified_at = now(), updated_at = now()
+              WHERE id = ${id}`;
+  } catch (e) {
+    // trigger stories_official_actas: actas sin CSV oficial
+    back("en_guion", (e as Error).message);
+  }
+  await enqueue("tts", { story_id: id });
+  revalidatePath("/");
+  back("verificado", undefined, "Verificado. Audios y render en curso: el video llega por Telegram.");
+}
+
+/** Aprueba la publicación programada en YouTube (un Short cada 24 h). */
+export async function approvePublish(form: FormData): Promise<void> {
+  await currentUser();
+  const id = intField(form, "id");
+  const local = field(form, "publish_at"); // datetime-local, hora de Argentina
+  const at = new Date(`${local}:00-03:00`);
+  if (Number.isNaN(at.getTime()) || at.getTime() < Date.now() + 15 * 60 * 1000) {
+    back("renderizado", "La fecha tiene que ser al menos 15 minutos en el futuro.");
+  }
+  const near = clashes(at, await scheduled(id));
+  if (near.length) back("renderizado", "Ya hay un Short a menos de 24 h de esa fecha: elegí otra.");
+  await sql`UPDATE stories SET publish_at = ${at.toISOString()}, updated_at = now() WHERE id = ${id} AND status = 'renderizado'`;
+  await enqueue("publish_youtube", { story_id: id });
+  revalidatePath("/");
+  back("publicado", undefined, "Subida a YouTube en curso, programada para esa fecha.");
+}
+
+export async function rerender(form: FormData): Promise<void> {
+  await currentUser();
+  const id = intField(form, "id");
+  await enqueue("render", { story_id: id });
+  back("verificado", undefined, "Render pedido.");
+}
+
+export async function discardStory(form: FormData): Promise<void> {
+  await currentUser();
+  const id = intField(form, "id");
+  const from = String(form.get("from") ?? "en_guion");
+  await sql`UPDATE stories SET status = 'descartado', updated_at = now()
+            WHERE id = ${id} AND status IN ('en_guion', 'verificado', 'renderizado')`;
+  revalidatePath("/");
+  back(from);
 }

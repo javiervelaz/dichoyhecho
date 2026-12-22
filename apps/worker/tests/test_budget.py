@@ -9,7 +9,7 @@ class FakeConn:
     def __init__(self, spent: str):
         self.spent = Decimal(spent)
 
-    async def fetchval(self, _sql):
+    async def fetchval(self, _sql, *_args):
         return self.spent
 
 

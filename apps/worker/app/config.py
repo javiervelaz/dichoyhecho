@@ -35,6 +35,15 @@ class Settings(BaseSettings):
     telegram_bot_token: str = ""
     telegram_chat_id: str = ""
 
+    # ElevenLabs: voz clonada propia (PVC). Costo estimado para el tope mensual de TTS.
+    elevenlabs_api_key: str = ""
+    elevenlabs_voice_id: str = ""
+    elevenlabs_model: str = "eleven_multilingual_v2"
+    tts_usd_per_1k_chars: float = 0.30
+    # Render (contenedor apps/render en la misma red de Docker) y publicación en YouTube
+    render_url: str = "http://render:3000"
+    yt_upload_refresh_token: str = ""   # scope youtube.upload, distinto del de métricas
+
     anthropic_api_key: str = ""
     model_fast: str = "claude-haiku-5-5"
     model_analysis: str = "claude-sonnet-5-5"

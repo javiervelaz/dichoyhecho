@@ -1,0 +1,91 @@
+import json
+from datetime import UTC, datetime
+
+import httpx
+import pytest
+
+from app.stories.generate import build_story, display_name, first_quote, topic
+from app.stories.pipeline import NotReady, synthesize, tts_cost
+from app.stories.publish import VOICE_NOTE, metadata
+
+ACTA = {"url": "https://votaciones.hcdn.gob.ar/votacion/6068", "acta": 6068, "fecha": "2026-11-27",
+        "valor": "afirmativo", "bloque": "Union Por La Patria",
+        "descripcion": "O.D. 661 - PRESUPUESTO GENERAL DE LA ADMINISTRACIÓN NACIONAL PARA EL EJERCICIO. DICT. DE MAY."}
+SPEECH = {"texto": "Señor presidente: quiero corregir el sentido de mi voto: es negativo.", "orador": "Sr. Cisneros",
+          "pagina": 304, "sesion": "p144-r11", "vinculo": "verificado", "speech_id": 1}
+CASE = {"id": 19, "kind": "acta_recinto", "title": "CISNEROS, CARLOS: el acta dice a favor, en el recinto dijo en contra",
+        "evidence": {"actas": [ACTA], "speeches": [SPEECH]}}
+
+
+def test_helpers():
+    assert display_name("PICHETTO, MIGUEL ANGEL") == "Miguel Angel Pichetto"
+    assert topic(ACTA["descripcion"]) == "Presupuesto general de la administración…"
+    assert first_quote(SPEECH["texto"]) == "quiero corregir el sentido de mi voto: es negativo"
+    assert first_quote("x", "vamos a acompañar") == "vamos a acompañar"
+
+
+def test_acta_recinto_gancho_opuesto_y_cierre_binario():
+    s = build_story(CASE, {"full_name": "CISNEROS, CARLOS"}, {6068: {"afirmativos": 137, "negativos": 111}})
+    hook = s["beats"][0]
+    assert hook["big"] == "En el recinto: EN CONTRA" and hook["versus"] == "Acta: A FAVOR"
+    assert hook["photo"] == "media/retratos/cisneros-carlos.png"
+    assert [b["kind"] for b in s["beats"]] == ["hook", "quote", "stat", "end"]
+    assert "Sí o no" in s["beats"][-1]["text"] and s["draft"] is True
+    assert s["slug"] == "acta-recinto-cisneros-carlos-6068"
+    assert all(b["source"] for b in s["beats"])  # regla 1: todo con fuente
+    assert any("pág. 304" in p for p in s["_pendiente"])
+
+
+def test_voto_voto_muestra_historial_y_cambio_de_bloque():
+    a2 = ACTA | {"acta": 6118, "fecha": "2026-12-17", "valor": "negativo", "bloque": "La Libertad Avanza"}
+    case = {"id": 5, "kind": "voto_voto", "title": "X", "evidence": {"actas": [a2, ACTA], "tema": "biodiésel"}}
+    s = build_story(case, {"full_name": "PEREZ, ANA"})
+    assert s["beats"][0]["big"] == "2026: A FAVOR"
+    kinds = [b["kind"] for b in s["beats"]]
+    assert "record" in kinds and "headline" in kinds
+
+
+async def test_tts_requiere_verificacion(tmp_path):
+    class Conn:
+        async def fetchrow(self, *_):
+            return {"id": 1, "slug": "x", "status": "en_guion", "story_json": "{}", "media": "{}", "verified_at": None}
+
+    with pytest.raises(NotReady):
+        await synthesize(Conn(), 1, data_dir=tmp_path, api_key="k", voice_id="v", model="m", cap_usd=10,
+                         usd_per_1k=0.3)
+
+
+async def test_tts_un_audio_por_bloque_con_tope(tmp_path):
+    story = {"beats": [{"narration": "uno"}, {"narration": "dos"}]}
+    calls = []
+
+    class Conn:
+        async def fetchrow(self, *_):
+            return {"id": 1, "slug": "s", "status": "verificado", "story_json": json.dumps(story), "media": "{}",
+                    "verified_at": datetime.now(UTC)}
+
+        async def fetchval(self, sql, *a):
+            calls.append(("guard", a))
+            return 0
+
+        async def execute(self, sql, *a):
+            calls.append((sql.split()[0], a))
+
+    def handler(req):
+        assert req.headers["xi-api-key"] == "k"
+        return httpx.Response(200, content=b"ID3")
+
+    r = await synthesize(Conn(), 1, data_dir=tmp_path, api_key="k", voice_id="v", model="m", cap_usd=10,
+                         usd_per_1k=0.3, transport=httpx.MockTransport(handler))
+    assert r["audios"] == 2 and (tmp_path / "stories/s/audio/2.mp3").read_bytes() == b"ID3"
+    assert calls[0] == ("guard", ("tts",))
+    assert tts_cost("x" * 1000, 0.3) == 0.3
+
+
+def test_metadata_youtube_sintetico_y_programado():
+    story = {"question": "q", "publish": {"youtube": {"title": "A FAVOR. EN CONTRA."},
+                                          "tiktok": {"text": "t", "sources": "Acta 1", "hashtags": ["Diputados"]}}}
+    m = metadata(story, datetime(2026, 12, 24, 15, 30, tzinfo=UTC))
+    assert m["status"] == {"privacyStatus": "private", "publishAt": "2026-12-24T15:30:00Z",
+                           "selfDeclaredMadeForKids": False, "containsSyntheticMedia": True}
+    assert VOICE_NOTE in m["snippet"]["description"] and "#Shorts" in m["snippet"]["description"]

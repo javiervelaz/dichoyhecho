@@ -12,13 +12,17 @@ class BudgetExceeded(SystemExit):
 MONTH_SPENT_SQL = """
 SELECT coalesce(sum(cost_usd), 0)
 FROM llm_usage
-WHERE created_at >= date_trunc('month', now())
+WHERE created_at >= date_trunc('month', now()) AND ($1::text IS NULL OR purpose = $1)
 """
 
 
-async def guard(conn: asyncpg.Connection, cap_usd: float, estimated_cost_usd: float) -> Decimal:
-    """Devuelve lo gastado en el mes; lanza BudgetExceeded si la llamada superaría el tope."""
-    spent: Decimal = await conn.fetchval(MONTH_SPENT_SQL)
+async def guard(conn: asyncpg.Connection, cap_usd: float, estimated_cost_usd: float,
+                purpose: str | None = None) -> Decimal:
+    """Devuelve lo gastado en el mes; lanza BudgetExceeded si la llamada superaría el tope.
+
+    `purpose` separa los topes (p. ej. 'tts' contra TTS_MONTHLY_CAP_USD); sin él suma todo.
+    """
+    spent: Decimal = await conn.fetchval(MONTH_SPENT_SQL, purpose)
     if spent + Decimal(str(estimated_cost_usd)) > Decimal(str(cap_usd)):
         raise BudgetExceeded(f"Tope mensual alcanzado: {spent:.2f} / {cap_usd:.2f} USD")
     return spent

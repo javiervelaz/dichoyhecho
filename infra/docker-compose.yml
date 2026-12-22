@@ -31,7 +31,16 @@ services:
     volumes:
       - worker-data:/data
 
-  # render (Remotion) y publisher se suman en el sprint 5
+  render:
+    build: ../apps/render
+    env_file: ../.env
+    restart: unless-stopped
+    environment:
+      DATA_DIR: /data
+      RENDER_CONCURRENCY: "2"
+    volumes:
+      - worker-data:/data        # stories, audios y media (retratos, fondo) compartidos con el runner
+    # sin "ports": solo lo usa el runner por la red interna (http://render:3000)
 
 volumes:
   worker-data:
