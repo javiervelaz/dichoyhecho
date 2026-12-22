@@ -175,6 +175,22 @@ def build_story(case: dict, person: dict, totals: dict[int, dict] | None = None)
     }
 
 
+def same_bill_problem(kind: str, ev: dict) -> str | None:
+    """Votó / Votó y Cambio de banca solo valen sobre la misma ley (línea editorial, 9/12/2026).
+
+    Los casos agrupados por tema mezclan leyes distintas: contrastarlos sugiere un cambio de postura que
+    los documentos no muestran (regla 12: una inferencia no se presenta como hecho).
+    """
+    if kind not in ("voto_voto", "cambio_banca"):
+        return None
+    if ev.get("tema") and not ev.get("expediente"):
+        return (f"Caso agrupado por tema ('{ev['tema']}'): las votaciones pueden ser de leyes distintas. "
+                "Solo se generan guiones de Votó / Votó sobre el mismo expediente.")
+    if not ev.get("expediente"):
+        return "Falta el expediente común a las votaciones: no se puede afirmar que sean la misma ley."
+    return None
+
+
 async def generate_story(conn: asyncpg.Connection, case_id: int) -> dict:
     case = await conn.fetchrow("SELECT id, kind, title, evidence, person_id, status FROM case_candidates WHERE id = $1",
                                case_id)
@@ -185,8 +201,11 @@ async def generate_story(conn: asyncpg.Connection, case_id: int) -> dict:
     existing = await conn.fetchval("SELECT id FROM stories WHERE case_id = $1", case_id)
     if existing:
         return {"story_id": existing, "ya_existia": True}
-    person = await conn.fetchrow("SELECT full_name FROM persons WHERE id = $1", case["person_id"])
     ev = json.loads(case["evidence"]) if isinstance(case["evidence"], str) else case["evidence"]
+    problem = same_bill_problem(case["kind"], ev)
+    if problem:
+        raise ValueError(problem)
+    person = await conn.fetchrow("SELECT full_name FROM persons WHERE id = $1", case["person_id"])
     acta_ids = [a["acta"] for a in ev.get("actas") or []]
     totals = {r["hcdn_acta_id"]: dict(r) for r in await conn.fetch("""
         SELECT v.hcdn_acta_id,

@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 import httpx
 import pytest
 
-from app.stories.generate import build_story, display_name, first_quote, topic
+from app.stories.generate import build_story, display_name, first_quote, same_bill_problem, topic
 from app.stories.pipeline import NotReady, synthesize, tts_cost
 from app.stories.publish import VOICE_NOTE, metadata
 
@@ -89,3 +89,10 @@ def test_metadata_youtube_sintetico_y_programado():
     assert m["status"] == {"privacyStatus": "private", "publishAt": "2026-12-24T15:30:00Z",
                            "selfDeclaredMadeForKids": False, "containsSyntheticMedia": True}
     assert VOICE_NOTE in m["snippet"]["description"] and "#Shorts" in m["snippet"]["description"]
+
+
+def test_votovoto_solo_misma_ley():
+    assert "leyes distintas" in same_bill_problem("voto_voto", {"tema": "ganancias", "actas": []})
+    assert "expediente" in same_bill_problem("cambio_banca", {"actas": []})
+    assert same_bill_problem("cambio_banca", {"expediente": "2167-D-2017"}) is None
+    assert same_bill_problem("dijo_voto", {"tema": "x"}) is None

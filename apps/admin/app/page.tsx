@@ -8,7 +8,7 @@ import {
   rejectProposal, removeQuote, reviewCase,
 } from "./actions";
 import {
-  CASE_KINDS, CASE_STATUSES, caseCounts, caseList, missingActas, type CaseKind, type CaseStatus,
+  CASE_KINDS, CASE_STATUSES, caseCounts, caseList, missingActas, sameBillProblem, type CaseKind, type CaseStatus,
 } from "@/lib/cases";
 import { MAX_QUOTE } from "@/lib/quotes";
 import { lastSnapshot, shortMetrics } from "@/lib/metrics";
@@ -491,7 +491,10 @@ async function Casos({ status, kind }: { status: CaseStatus; kind: CaseKind | nu
                   <button type="submit">Elegir para un Short</button>
                 </form>
               )}
-              {status === "elegido" && !r.story_slug && (
+              {status === "elegido" && !r.story_slug && sameBillProblem(r.kind, r.evidence) && (
+                <p className="note">{sameBillProblem(r.kind, r.evidence)}</p>
+              )}
+              {status === "elegido" && !r.story_slug && !sameBillProblem(r.kind, r.evidence) && (
                 <form action={generateStory}>
                   <input type="hidden" name="id" value={r.id} />
                   <button type="submit">Generar guion</button>
