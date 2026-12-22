@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from datetime import datetime
 from pathlib import Path
@@ -81,8 +82,9 @@ async def publish_youtube(conn: asyncpg.Connection, story_id: int, *, client_id:
                                   json=metadata(story, row["publish_at"]))
         if start.status_code != 200:
             raise RuntimeError(f"YouTube rechazó la subida ({start.status_code}): {start.text[:300]}")
+        content = await asyncio.to_thread(video.read_bytes)
         put = await client.put(start.headers["Location"], headers=auth | {"Content-Type": "video/mp4"},
-                               content=video.read_bytes())
+                               content=content)
         put.raise_for_status()
         body = put.json()
     vid = body["id"]

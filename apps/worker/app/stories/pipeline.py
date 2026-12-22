@@ -6,7 +6,10 @@ Toda llamada paga pasa por budget.guard (regla 7): si el tope se supera, el job 
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import json
+import os
 from pathlib import Path
 
 import asyncpg
@@ -16,6 +19,7 @@ from .. import budget
 
 ELEVEN = "https://api.elevenlabs.io/v1/text-to-speech/{voice}?output_format=mp3_44100_128"
 READY = ("verificado", "renderizado")
+RENDER_UID = 1000  # usuario node de la imagen apps/render
 
 
 class NotReady(RuntimeError):
@@ -27,8 +31,11 @@ def tts_cost(text: str, usd_per_1k: float) -> float:
 
 
 def story_dir(data_dir: Path, slug: str) -> Path:
+    """Carpeta de la story en el volumen. El render corre como el usuario `node` (uid 1000): es su dueño."""
     d = data_dir / "stories" / slug
     (d / "audio").mkdir(parents=True, exist_ok=True)
+    with contextlib.suppress(PermissionError):  # en los tests no se corre como root
+        os.chown(d, RENDER_UID, RENDER_UID)
     return d
 
 
@@ -60,7 +67,7 @@ async def synthesize(conn: asyncpg.Connection, story_id: int, *, data_dir: Path,
                                         "voice_settings": {"stability": 0.5, "similarity_boost": 0.8}})
             if r.status_code != 200:
                 raise RuntimeError(f"ElevenLabs respondió {r.status_code} en el bloque {i}")
-            (out / f"{i}.mp3").write_bytes(r.content)
+            await asyncio.to_thread((out / f"{i}.mp3").write_bytes, r.content)
     await budget.record(conn, model=f"elevenlabs:{model}", purpose="tts", input_tokens=sum(map(len, texts)),
                         output_tokens=0, cost_usd=cost)
     await conn.execute("""UPDATE stories SET cost_usd = cost_usd + $2, updated_at = now(),
@@ -78,7 +85,7 @@ async def render(conn: asyncpg.Connection, story_id: int, *, data_dir: Path, ren
     if len(list((d / "audio").glob("*.mp3"))) < len(story["beats"]):
         raise NotReady("Faltan audios: correr tts antes del render")
     story = {k: v for k, v in story.items() if not k.startswith("_")} | {"draft": False}
-    (d / "story.json").write_text(json.dumps(story, ensure_ascii=False, indent=2))
+    await asyncio.to_thread((d / "story.json").write_text, json.dumps(story, ensure_ascii=False, indent=2))
     async with httpx.AsyncClient(timeout=1800, transport=transport) as client:
         r = await client.post(f"{render_url}/render", headers={"Authorization": f"Bearer {token}"},
                               json={"story": str(d / "story.json"), "audioDir": str(d / "audio"),
@@ -101,9 +108,9 @@ async def render(conn: asyncpg.Connection, story_id: int, *, data_dir: Path, ren
 
 async def send_preview(telegram: tuple[str, str], video: Path, caption: str) -> None:
     token, chat = telegram
+    content = await asyncio.to_thread(video.read_bytes)
     async with httpx.AsyncClient(timeout=300) as client:
-        with video.open("rb") as f:
-            r = await client.post(f"https://api.telegram.org/bot{token}/sendVideo",
-                                  data={"chat_id": chat, "caption": caption, "supports_streaming": "true"},
-                                  files={"video": (video.name, f, "video/mp4")})
+        r = await client.post(f"https://api.telegram.org/bot{token}/sendVideo",
+                              data={"chat_id": chat, "caption": caption, "supports_streaming": "true"},
+                              files={"video": (video.name, content, "video/mp4")})
         r.raise_for_status()

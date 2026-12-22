@@ -28,7 +28,7 @@ createServer(async (req, res) => {
   if (![job.story, job.audioDir, job.outBase].every(inData)) { res.statusCode = 400; return res.end("rutas fuera de /data"); }
   busy = true;
   const log = [];
-  const child = spawn("node", ["scripts/make-beats.mjs", job.story, job.outBase], {
+  const child = spawn(process.execPath, ["scripts/make-beats.mjs", job.story, job.outBase], {
     env: { ...process.env, AUDIO_DIR: job.audioDir, REQUIRE_AUDIO: "1" },
   });
   child.stdout.on("data", (d) => log.push(String(d)));

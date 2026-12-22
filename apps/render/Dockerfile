@@ -8,8 +8,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts && npx remotion browser ensure
-COPY . .
-# Retratos y fondo viven en el volumen (no van al repo): /data/media -> public/media
-RUN rm -rf public/media && ln -s /data/media public/media
+COPY server.mjs tsconfig.json ./
+COPY scripts ./scripts
+COPY src ./src
+COPY public/brand ./public/brand
+# Retratos y fondo viven en el volumen (no van al repo): /data/media -> public/media.
+# Usuario sin privilegios; el runner deja las carpetas de cada story con permiso de escritura.
+RUN ln -s /data/media public/media && mkdir -p public/tts public/sfx && chown -R node:node /app
+USER node
 EXPOSE 3000
 CMD ["node", "server.mjs"]
