@@ -164,6 +164,10 @@ async def track(conn: asyncpg.Connection, yt: YouTubeOwner, now: datetime | None
             v["video_id"], now, int(st.get("viewCount", 0)), _int(st.get("likeCount")),
             _int(st.get("commentCount")))
         fresh += 1
+    # Videos publicados por el publicador: se vinculan con su story
+    await conn.execute("""
+        UPDATE yt_videos v SET story_slug = s.slug FROM publications p JOIN stories s ON s.id = p.story_id
+        WHERE p.platform = 'youtube' AND p.platform_post_id = v.video_id AND v.story_slug IS NULL""")
     return {"videos": len(items), "seguidos": fresh}
 
 

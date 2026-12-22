@@ -147,8 +147,47 @@ async def handle_yt_analytics(conn, http, payload):
         await yt.aclose()
 
 
+async def handle_generate_story(conn, http, payload):
+    from .stories.generate import generate_story
+    return await generate_story(conn, int(payload["case_id"]))
+
+
+async def handle_tts(conn, http, payload):
+    from .queue import enqueue
+    from .stories.pipeline import synthesize
+    result = await synthesize(
+        conn, int(payload["story_id"]), data_dir=Path(settings.data_dir), api_key=settings.elevenlabs_api_key,
+        voice_id=settings.elevenlabs_voice_id, model=settings.elevenlabs_model,
+        cap_usd=settings.tts_monthly_cap_usd, usd_per_1k=settings.tts_usd_per_1k_chars)
+    # Orden de la línea editorial: audios -> render. El runner lo toma en la misma vuelta.
+    result["render_job"] = await enqueue(conn, "render", {"story_id": int(payload["story_id"])})
+    return result
+
+
+async def handle_render(conn, http, payload):
+    from .stories.pipeline import render
+    r2 = None
+    if settings.r2_access_key_id:
+        r2 = R2(settings.r2_account_id, settings.r2_access_key_id, settings.r2_secret_access_key,
+                settings.r2_bucket)
+    return await render(conn, int(payload["story_id"]), data_dir=Path(settings.data_dir),
+                        render_url=settings.render_url, token=settings.service_token, r2=r2,
+                        telegram=(settings.telegram_bot_token, settings.telegram_chat_id))
+
+
+async def handle_publish_youtube(conn, http, payload):
+    from .stories.publish import publish_youtube
+    return await publish_youtube(conn, int(payload["story_id"]), client_id=settings.youtube_oauth_client_id,
+                                 secret=settings.youtube_oauth_client_secret,
+                                 refresh=settings.yt_upload_refresh_token)
+
+
 HANDLERS = {
     "daily_digest": handle_daily_digest,
+    "generate_story": handle_generate_story,
+    "tts": handle_tts,
+    "render": handle_render,
+    "publish_youtube": handle_publish_youtube,
     "yt_track": handle_yt_track,
     "yt_analytics": handle_yt_analytics,
     "import_argentinadatos": handle_import_argentinadatos,
@@ -184,7 +223,8 @@ async def run_once(pool: asyncpg.Pool, http: PoliteClient) -> bool:
             result = await handler(conn, http, json.loads(job["payload"]))
             await complete(conn, job["id"], result)
             log.info("job %s %s ok: %s", job["id"], job["type"], result)
-        except (PermanentFetchError, SourceBlocked, MissingCredentials) as exc:
+        except (PermanentFetchError, SourceBlocked, MissingCredentials, NotReady, PublishNotReady,
+                LookupError, ValueError) as exc:
             # el sitio rechaza el pedido: se marca failed sin reintentar
             await fail(conn, job["id"], MAX_ATTEMPTS, f"{type(exc).__name__}: {exc}"[:2000])
             log.error("job %s %s rechazado por el sitio: %s", job["id"], job["type"], exc)

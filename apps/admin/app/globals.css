@@ -53,3 +53,5 @@ nav.sub a { font-size: 13px; padding: 4px 10px; }
 .metrics td.down { color: #a3262e; }
 .metrics tr.partial td { color: var(--muted); }
 .metrics tfoot td { font-weight: 600; background: #f3f1ec; }
+textarea.code { width: 100%; font: 12px/1.4 ui-monospace, monospace; margin: 8px 0; }
+button:disabled { opacity: .45; cursor: not-allowed; }

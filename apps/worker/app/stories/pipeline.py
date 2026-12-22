@@ -1,0 +1,116 @@
+"""Audios (ElevenLabs), render (contenedor apps/render) y aviso por Telegram de un Short verificado.
+
+Orden fijo de la línea editorial: guion verificado -> un audio por bloque -> render.
+Toda llamada paga pasa por budget.guard (regla 7): si el tope se supera, el job aborta.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import json
+import os
+from pathlib import Path
+
+import asyncpg
+import httpx
+
+from .. import budget
+
+ELEVEN = "https://api.elevenlabs.io/v1/text-to-speech/{voice}?output_format=mp3_44100_128"
+READY = ("verificado", "renderizado")
+RENDER_UID = 1000  # usuario node de la imagen apps/render
+
+
+class NotReady(RuntimeError):
+    """La story no está en un estado que permita este paso (no se reintenta)."""
+
+
+def tts_cost(text: str, usd_per_1k: float) -> float:
+    return round(len(text) / 1000 * usd_per_1k, 4)
+
+
+def story_dir(data_dir: Path, slug: str) -> Path:
+    """Carpeta de la story en el volumen. El render corre como el usuario `node` (uid 1000): es su dueño."""
+    d = data_dir / "stories" / slug
+    (d / "audio").mkdir(parents=True, exist_ok=True)
+    with contextlib.suppress(PermissionError):  # en los tests no se corre como root
+        os.chown(d, RENDER_UID, RENDER_UID)
+    return d
+
+
+async def _story(conn: asyncpg.Connection, story_id: int) -> asyncpg.Record:
+    row = await conn.fetchrow("SELECT id, slug, status, story_json, media, verified_at FROM stories WHERE id = $1",
+                              story_id)
+    if not row:
+        raise LookupError(f"No existe la story {story_id}")
+    if row["status"] not in READY or row["verified_at"] is None:
+        raise NotReady(f"La story {story_id} está en '{row['status']}': primero hay que verificarla en el panel")
+    return row
+
+
+async def synthesize(conn: asyncpg.Connection, story_id: int, *, data_dir: Path, api_key: str, voice_id: str,
+                     model: str, cap_usd: float, usd_per_1k: float,
+                     transport: httpx.AsyncBaseTransport | None = None) -> dict:
+    if not (api_key and voice_id):
+        raise NotReady("Faltan ELEVENLABS_API_KEY o ELEVENLABS_VOICE_ID en .env")
+    row = await _story(conn, story_id)
+    story = json.loads(row["story_json"]) if isinstance(row["story_json"], str) else row["story_json"]
+    texts = [b["narration"] for b in story["beats"]]
+    cost = tts_cost("".join(texts), usd_per_1k)
+    await budget.guard(conn, cap_usd, cost, purpose="tts")
+    out = story_dir(data_dir, row["slug"]) / "audio"
+    async with httpx.AsyncClient(timeout=120, transport=transport) as client:
+        for i, text in enumerate(texts, 1):
+            r = await client.post(ELEVEN.format(voice=voice_id), headers={"xi-api-key": api_key},
+                                  json={"text": text, "model_id": model,
+                                        "voice_settings": {"stability": 0.5, "similarity_boost": 0.8}})
+            if r.status_code != 200:
+                raise RuntimeError(f"ElevenLabs respondió {r.status_code} en el bloque {i}")
+            await asyncio.to_thread((out / f"{i}.mp3").write_bytes, r.content)
+    await budget.record(conn, model=f"elevenlabs:{model}", purpose="tts", input_tokens=sum(map(len, texts)),
+                        output_tokens=0, cost_usd=cost)
+    await conn.execute("""UPDATE stories SET cost_usd = cost_usd + $2, updated_at = now(),
+                            media = media || jsonb_build_object('audios', $3::int) WHERE id = $1""",
+                       story_id, cost, len(texts))
+    return {"story_id": story_id, "audios": len(texts), "costo_usd": cost}
+
+
+async def render(conn: asyncpg.Connection, story_id: int, *, data_dir: Path, render_url: str, token: str,
+                 r2=None, telegram: tuple[str, str] | None = None,
+                 transport: httpx.AsyncBaseTransport | None = None) -> dict:
+    row = await _story(conn, story_id)
+    story = json.loads(row["story_json"]) if isinstance(row["story_json"], str) else row["story_json"]
+    d = story_dir(data_dir, row["slug"])
+    if len(list((d / "audio").glob("*.mp3"))) < len(story["beats"]):
+        raise NotReady("Faltan audios: correr tts antes del render")
+    story = {k: v for k, v in story.items() if not k.startswith("_")} | {"draft": False}
+    await asyncio.to_thread((d / "story.json").write_text, json.dumps(story, ensure_ascii=False, indent=2))
+    async with httpx.AsyncClient(timeout=1800, transport=transport) as client:
+        r = await client.post(f"{render_url}/render", headers={"Authorization": f"Bearer {token}"},
+                              json={"story": str(d / "story.json"), "audioDir": str(d / "audio"),
+                                    "outBase": str(d / row["slug"])})
+        if r.status_code != 200:
+            raise RuntimeError(f"Render falló ({r.status_code}): {r.text[-500:]}")
+    video, cover = d / f"{row['slug']}.mp4", d / f"{row['slug']}-cover.png"
+    media = {"video": str(video), "cover": str(cover)}
+    if r2 is not None:
+        for path, ctype in ((video, "video/mp4"), (cover, "image/png")):
+            key = f"stories/{row['slug']}/{path.name}"
+            await r2.upload(path, key, ctype)
+            media[f"r2_{path.suffix[1:]}"] = key
+    await conn.execute("""UPDATE stories SET status = 'renderizado', updated_at = now(), media = media || $2::jsonb
+                          WHERE id = $1""", story_id, json.dumps(media))
+    if telegram and all(telegram):
+        await send_preview(telegram, video, f"Render listo: {row['slug']}. Revisalo y aprobá la publicación en el panel.")
+    return {"story_id": story_id, "video": str(video)}
+
+
+async def send_preview(telegram: tuple[str, str], video: Path, caption: str) -> None:
+    token, chat = telegram
+    content = await asyncio.to_thread(video.read_bytes)
+    async with httpx.AsyncClient(timeout=300) as client:
+        r = await client.post(f"https://api.telegram.org/bot{token}/sendVideo",
+                              data={"chat_id": chat, "caption": caption, "supports_streaming": "true"},
+                              files={"video": (video.name, content, "video/mp4")})
+        r.raise_for_status()
