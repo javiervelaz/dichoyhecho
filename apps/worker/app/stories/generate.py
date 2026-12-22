@@ -202,13 +202,13 @@ async def generate_story(conn: asyncpg.Connection, case_id: int) -> dict:
             story["question"], story["slug"], case_id, json.dumps(story, ensure_ascii=False))
         await conn.execute("""
             INSERT INTO story_evidence (story_id, source_id, shown_as)
-            SELECT $1, v.source_id, 'Acta ' || v.hcdn_acta_id FROM votes v
+            SELECT $1::bigint, v.source_id, 'Acta ' || v.hcdn_acta_id FROM votes v
             WHERE v.hcdn_acta_id = ANY($2::int[]) AND v.source_id IS NOT NULL""", sid, acta_ids)
         await conn.execute("""
             INSERT INTO story_evidence (story_id, source_id, shown_as)
-            SELECT DISTINCT $1, s.source_id, 'Versión taquigráfica' FROM speeches s WHERE s.id = ANY($2::bigint[])""",
+            SELECT DISTINCT $1::bigint, s.source_id, 'Versión taquigráfica' FROM speeches s WHERE s.id = ANY($2::bigint[])""",
             sid, [sp["speech_id"] for sp in ev.get("speeches") or [] if sp.get("speech_id")])
         await conn.execute("""INSERT INTO story_versions (story_id, version, script_md, author)
-                              VALUES ($1, 1, $2, 'plantilla')""", sid, json.dumps(story, ensure_ascii=False))
+                              VALUES ($1::bigint, 1, $2, 'plantilla')""", sid, json.dumps(story, ensure_ascii=False))
         await conn.execute("UPDATE case_candidates SET story_slug = $2 WHERE id = $1", case_id, story["slug"])
     return {"story_id": sid, "slug": story["slug"], "pendiente": story["_pendiente"]}
