@@ -1,14 +1,16 @@
 """API del worker: salud y endpoints que dispara n8n (protegidos con SERVICE_TOKEN)."""
 
+import asyncio
 import hmac
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 import asyncpg
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 
 from .config import load_settings
 from .queue import enqueue
+from .retratos import MAX_RETRATO, image_kind, valid_name
 from .wake import wake_runner
 
 settings = load_settings()
@@ -54,3 +56,33 @@ async def create_job(job_type: str, payload: dict | None = None):
     wake_runner(Path(settings.data_dir))
     return {"job_id": job_id}
 
+
+
+# ── Retratos oficiales (HCDN) para los Shorts: el panel los sube, el render los lee de /data/media ──
+
+
+def retrato_path(name: str) -> Path:
+    if not valid_name(name):
+        raise HTTPException(400, "Nombre inválido: apellido-nombre.png, en minúsculas y sin tildes")
+    return Path(settings.data_dir) / "media" / "retratos" / name
+
+
+@app.get("/media/retratos/{name}", dependencies=[Depends(require_token)])
+async def retrato_status(name: str):
+    p = retrato_path(name)
+    return {"name": name, "exists": p.is_file(), "bytes": p.stat().st_size if p.is_file() else 0}
+
+
+@app.put("/media/retratos/{name}", dependencies=[Depends(require_token)])
+async def retrato_upload(name: str, request: Request):
+    p = retrato_path(name)
+    data = await request.body()
+    if not data or len(data) > MAX_RETRATO:
+        raise HTTPException(413, "La imagen tiene que pesar menos de 5 MB")
+    if image_kind(data) is None:
+        raise HTTPException(415, "Formato no admitido: PNG, JPG o WebP")
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(".tmp")
+    await asyncio.to_thread(tmp.write_bytes, data)
+    tmp.replace(p)  # atómico: el render nunca ve un archivo a medio escribir
+    return {"name": name, "bytes": len(data)}

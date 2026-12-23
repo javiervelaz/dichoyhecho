@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // Retratos oficiales (hasta 5 MB) se suben desde el panel por server action
+  experimental: { serverActions: { bodySizeLimit: "6mb" } },
   async headers() {
     return [{
       source: "/:path*",

@@ -66,12 +66,13 @@ async def publish_youtube(conn: asyncpg.Connection, story_id: int, *, client_id:
                                  FROM stories WHERE id = $1""", story_id)
     if not row:
         raise LookupError(f"No existe la story {story_id}")
-    if row["status"] != "renderizado" or row["verified_at"] is None or row["publish_at"] is None:
-        raise NotReady("Solo se publica una story renderizada, verificada y con fecha aprobada en el panel")
+    # Primero: ¿ya está subida? (un doble clic en "Aprobar" encola dos jobs; el segundo no es un error)
     done = await conn.fetchval("SELECT platform_post_id FROM publications WHERE story_id = $1 AND platform = 'youtube'",
                                story_id)
     if done:
         return {"story_id": story_id, "video_id": done, "ya_publicada": True}
+    if row["status"] != "renderizado" or row["verified_at"] is None or row["publish_at"] is None:
+        raise NotReady("Solo se publica una story renderizada, verificada y con fecha aprobada en el panel")
     story = json.loads(row["story_json"]) if isinstance(row["story_json"], str) else row["story_json"]
     media = json.loads(row["media"]) if isinstance(row["media"], str) else row["media"]
     video = Path(media["video"])

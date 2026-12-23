@@ -149,7 +149,6 @@ def build_story(case: dict, person: dict, totals: dict[int, dict] | None = None)
                       "source": f"Acta {last['acta']}"})
     beats.append({"kind": "end", "text": CLOSE[kind], "narration": re.sub(r"\*\*", "", CLOSE[kind]),
                   "source": beats[0]["source"], "minSeconds": 2.5})
-    pending.append(f"Retrato oficial: subir {photo} al VPS (/data/{photo}).")
     if sp and sp.get("vinculo") != "verificado":
         pending.append("El orador de la cita no está verificado en el panel.")
 
