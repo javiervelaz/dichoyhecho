@@ -98,6 +98,13 @@ def test_votovoto_solo_misma_ley():
     assert same_bill_problem("dijo_voto", {"tema": "x"}) is None
 
 
+def test_render_detecta_media_faltante(tmp_path):
+    from app.stories.pipeline import missing_media
+    (tmp_path / "media/retratos").mkdir(parents=True)
+    (tmp_path / "media/retratos/a.png").write_bytes(b"x")
+    story = {"background": "media/recinto-hcdn.mp4", "beats": [{"photo": "media/retratos/a.png"}, {"photo": "media/retratos/b.png"}]}
+    assert missing_media(story, tmp_path) == ["media/recinto-hcdn.mp4", "media/retratos/b.png"]
+
 def test_error_de_elevenlabs_con_detalle_no_se_reintenta():
     from app.stories.pipeline import TTSRejected, eleven_error
     e = eleven_error(httpx.Response(402, json={"detail": {"status": "payment_required",
