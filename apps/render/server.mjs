@@ -35,7 +35,10 @@ createServer(async (req, res) => {
   child.stderr.on("data", (d) => log.push(String(d)));
   child.on("close", (code) => {
     busy = false;
-    res.statusCode = code === 0 ? 200 : 500;
-    res.end(log.join("").slice(-4000));
+    const out = log.join("");
+    const invalid = out.match(/VALIDACION: (.+)/);
+    // 422: el guion o los archivos tienen un problema (el worker no reintenta); 500: falló el render
+    res.statusCode = code === 0 ? 200 : invalid ? 422 : 500;
+    res.end(invalid ? invalid[1] : out.slice(-4000));
   });
 }).listen(3000, "0.0.0.0", () => console.log("render escuchando en :3000"));

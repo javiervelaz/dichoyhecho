@@ -8,6 +8,7 @@ export type Story = { slug: string; question?: string; beats: Beat[]; _pendiente
 const WORDS_PER_SECOND = 2.8; // ritmo de la voz clonada
 export const MAX_SECONDS = 30;
 const QUOTE_MAX_WORDS = 9;
+const QUOTE_NARRATION_MAX_WORDS = 5;
 
 export function words(text = ""): number {
   return text.trim().split(/\s+/).filter(Boolean).length;
@@ -32,6 +33,10 @@ export function storyProblems(story: Story): string[] {
     if (!b.narration?.trim()) p.push(`bloque ${i + 1}: falta la narración`);
     if (!b.source?.trim()) p.push(`bloque ${i + 1}: falta la fuente (regla 1)`);
     if (b.kind === "quote" && words(b.quote) > QUOTE_MAX_WORDS) p.push(`bloque ${i + 1}: la cita pasa de 3 s (${words(b.quote)} palabras)`);
+    // La narración de la cita también tiene que entrar en 3 s: con más de 5 palabras suele pasarse
+    if (b.kind === "quote" && words(b.narration) > QUOTE_NARRATION_MAX_WORDS) {
+      p.push(`bloque ${i + 1}: la narración de la cita tiene ${words(b.narration)} palabras; dejá solo el nombre (máx. ${QUOTE_NARRATION_MAX_WORDS})`);
+    }
   });
   const s = estimatedSeconds(story);
   if (s > MAX_SECONDS) p.push(`dura ~${Math.round(s)} s: el máximo es ${MAX_SECONDS} s`);

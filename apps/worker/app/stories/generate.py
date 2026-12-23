@@ -245,7 +245,8 @@ def build_story(case: dict, person: dict | None, totals: dict[int, dict] | None 
     if sp:
         q = first_quote(sp["texto"], ev.get("frase"))
         beats.append({"kind": "quote", "quote": q, "person": name, "bloc": bloc, "page": sp["pagina"],
-                      "narration": f"{name}, {bloc}." if bloc else f"{name}.",
+                      # la cita dura 3 s como máximo: la narración es solo el nombre (el bloque ya está en pantalla)
+                      "narration": f"{name}.",
                       "source": f"Versión taquigráfica {sp['sesion']}, pág. {sp['pagina']}"})
         pending.append(f"Cita: confirmar el texto exacto en {sp['sesion']}, pág. {sp['pagina']} (máx. 3 s).")
     if kind in ("voto_voto", "cambio_banca") and len(actas) >= 2:
