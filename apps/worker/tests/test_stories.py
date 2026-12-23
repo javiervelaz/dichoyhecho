@@ -114,3 +114,41 @@ def test_error_de_elevenlabs_con_detalle_no_se_reintenta():
                                                           "message": "Your subscription has no credits."}}), 1)
     assert isinstance(e, TTSRejected) and "no credits" in str(e)
     assert not isinstance(eleven_error(httpx.Response(500, text="boom"), 2), TTSRejected)
+
+
+def _bloc_case(kind, ev):
+    return {"id": 1, "kind": kind, "title": "x", "evidence": ev}
+
+
+A = {"acta": 6118, "fecha": "2026-12-17", "descripcion": "O.D. 699 - BIOCOMBUSTIBLES. DICT. DE MAY. VOT. EN GRAL.",
+     "valor": "afirmativo", "bloque": "Union Por La Patria", "url": "u"}
+
+
+def test_plantilla_rompio_bloque():
+    ev = {"actas": [A], "ley": "BIOCOMBUSTIBLES",
+          "bloque": {"nombre": "Union Por La Patria", "mayoria": "negativo", "a_favor": 11, "en_contra": 61,
+                     "rompieron": ["ROSSI, AGUSTIN OSCAR", "MARTINEZ, GERMAN PEDRO"]}}
+    s = build_story(_bloc_case("rompio_bloque", ev), {"full_name": "ROSSI, AGUSTIN OSCAR"})
+    h = s["beats"][0]
+    assert (h["big"], h["versus"]) == ("Su bloque: EN CONTRA", "Votó: A FAVOR")
+    assert s["beats"][1]["big"] == 61 and "German Pedro Martinez" in s["beats"][2]["text"]
+    assert s["slug"] == "rompio-bloque-rossi-agustin-oscar-6118" and all(b["source"] for b in s["beats"])
+
+
+def test_plantilla_bloque_partido_sin_persona():
+    ev = {"actas": [A | {"valor": None}], "ley": "PRESUPUESTO",
+          "bloque": {"nombre": "Provincias Unidas", "a_favor": ["A, B"] * 8, "en_contra": ["C, D"] * 8,
+                     "abstención": [], "ausente": ["E, F"]}}
+    s = build_story(_bloc_case("bloque_partido", ev), None)
+    assert s["beats"][0]["big"] == "8 a favor" and "photo" not in s["beats"][0]
+    assert s["slug"].startswith("bloque-partido-provincias-unidas-")
+
+
+def test_plantilla_margen_y_general_particular():
+    m = build_story(_bloc_case("margen_ajustado", {"actas": [A], "ley": "PROPIEDAD PRIVADA", "totales": {
+        "afirmativos": 124, "negativos": 119, "ausentes": 7, "abstenciones": 6}}), None)
+    assert m["beats"][0]["big"] == "124 a 119" and m["beats"][0]["versus"] == "13 no votaron"
+    g = build_story(_bloc_case("general_particular", {"od": "6", "ley": "MODERNIZACIÓN LABORAL", "actas": [
+        A, A | {"acta": 2, "valor": "negativo", "descripcion": "O.D. 6 - LEY. ART. 12. VOT. EN PART."}]}),
+        {"full_name": "PEREZ, ANA"})
+    assert g["beats"][0]["versus"] == "Art. 12: EN CONTRA"

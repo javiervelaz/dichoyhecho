@@ -7,6 +7,10 @@ export const CASE_KINDS = {
   voto_voto: "Votó / Votó",
   cambio_banca: "Cambió de banca",
   acta_recinto: "Acta / Recinto",
+  rompio_bloque: "Rompió con su bloque",
+  general_particular: "General / Particular",
+  bloque_partido: "Bloque partido",
+  margen_ajustado: "Margen ajustado",
 } as const;
 export type CaseKind = keyof typeof CASE_KINDS;
 
@@ -20,7 +24,13 @@ export type SpeechEv = { sesion: string; pagina: number; orador: string; vinculo
 export type CaseRow = {
   id: number; kind: CaseKind; title: string; detail: string | null; score: number; status: CaseStatus;
   missing_actas: number[]; note: string | null; reviewed_by: string | null; story_slug: string | null;
-  bloc: string | null; evidence: { actas?: ActaEv[]; speeches?: SpeechEv[]; frase?: string; tema?: string; expediente?: string };
+  bloc: string | null;
+  evidence: {
+    actas?: ActaEv[]; speeches?: SpeechEv[]; frase?: string; tema?: string; expediente?: string; ley?: string;
+    bloque?: { nombre: string; mayoria?: string; a_favor?: number | string[]; en_contra?: number | string[];
+      rompieron?: string[]; ausente?: string[]; ["abstención"]?: string[] };
+    totales?: { afirmativos: number; negativos: number; abstenciones: number; ausentes: number };
+  };
 };
 
 export async function caseCounts(): Promise<Record<string, number>> {

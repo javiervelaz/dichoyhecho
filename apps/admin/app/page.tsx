@@ -469,6 +469,22 @@ async function Casos({ status, kind }: { status: CaseStatus; kind: CaseKind | nu
                 </tbody>
               </table>
             )}
+            {r.evidence.bloque && (
+              <div className="where">
+                <b>{r.evidence.bloque.nombre}</b>
+                {Array.isArray(r.evidence.bloque.a_favor)
+                  ? <> · a favor ({r.evidence.bloque.a_favor.length}): {r.evidence.bloque.a_favor.join("; ")}
+                      {" "}· en contra ({(r.evidence.bloque.en_contra as string[]).length}): {(r.evidence.bloque.en_contra as string[]).join("; ")}</>
+                  : <> · {r.evidence.bloque.a_favor} a favor, {r.evidence.bloque.en_contra} en contra
+                      {r.evidence.bloque.rompieron && ` · rompieron: ${r.evidence.bloque.rompieron.join("; ")}`}</>}
+              </div>
+            )}
+            {r.evidence.totales && (
+              <div className="where">
+                {r.evidence.totales.afirmativos} a favor · {r.evidence.totales.negativos} en contra ·{" "}
+                {r.evidence.totales.abstenciones} abstenciones · {r.evidence.totales.ausentes} ausentes
+              </div>
+            )}
             {(r.evidence.speeches ?? []).map((sp) => (
               <div key={`${sp.sesion}-${sp.pagina}`} className="sample">
                 <div className="where">
