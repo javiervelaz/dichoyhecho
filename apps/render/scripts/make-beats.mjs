@@ -11,6 +11,12 @@ import { renderMedia, renderStill, selectComposition } from "@remotion/renderer"
 const FPS = 30;
 const [storyPath, outBase] = process.argv.slice(2);
 if (!storyPath || !outBase) throw new Error("Uso: make-beats.mjs <story.json> <salida-sin-extension>");
+
+// Problemas del guion o de los archivos (no del render): mensaje claro y código 2, para que el worker no reintente.
+function fail(msg) {
+  console.error(`VALIDACION: ${msg}`);
+  process.exit(2);
+}
 const story = JSON.parse(readFileSync(storyPath, "utf8"));
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const ttsDir = path.join(root, "public", "tts", story.slug);
@@ -34,7 +40,7 @@ function voice(key, text) {
     execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", rec, "-af", `${trim},areverse,${trim},areverse`, file]);
   }
   else {
-    if (process.env.REQUIRE_AUDIO === "1") throw new Error(`Falta ${key}.mp3 en ${AUDIO_DIR}`);
+    if (process.env.REQUIRE_AUDIO === "1") fail(`Falta ${key}.mp3 en ${AUDIO_DIR}`);
     if (AUDIO_DIR) console.warn(`Falta ${key}.mp3 en ${AUDIO_DIR}: uso voz genérica`);
     file = path.join(ttsDir, `${key}.wav`);
     execFileSync("espeak-ng", ["-v", VOICE, "-s", SPEED, "-w", file, text], { stdio: "ignore" });
@@ -57,7 +63,7 @@ const beats = story.beats.map((b, i) => {
   // Citas: nunca más de 3 s en pantalla (un silencio largo corta el ritmo). La narración debe entrar.
   if (b.kind === "quote" || (b.kind === "contrast" && b.person)) {
     const max = Math.ceil((b.maxSeconds ?? QUOTE_MAX_S) * FPS);
-    if (v.audioFrames > max + 3) throw new Error(`Beat ${i + 1} (cita): la narración dura ${(v.audioFrames / FPS).toFixed(1)} s y el máximo es ${max / FPS} s. Acortala.`);
+    if (v.audioFrames > max + 3) fail(`Bloque ${i + 1} (cita): la narración dura ${(v.audioFrames / FPS).toFixed(1)} s y el máximo es ${max / FPS} s. Acortá su "narration" (por ejemplo, solo el nombre) y volvé a verificar.`);
     frames = Math.min(frames, Math.max(max, v.audioFrames));
   }
   const t = { ...b, ...v, from: cursor, frames };
@@ -84,7 +90,7 @@ if (pub) {
     pub.hashtags.map((h) => `#${h}`).join(" "),
   ];
   const text = lines.join("\n");
-  if (text.length > 4000) throw new Error(`El texto de TikTok tiene ${text.length} caracteres (máximo 4000)`);
+  if (text.length > 4000) fail(`El texto de TikTok tiene ${text.length} caracteres (máximo 4000)`);
   writeFileSync(`${outBase}-tiktok.txt`, text + "\n");
   console.log(`Texto TikTok: ${outBase}-tiktok.txt (${text.length} caracteres)`);
 }

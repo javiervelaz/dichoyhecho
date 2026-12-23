@@ -134,6 +134,8 @@ async def render(conn: asyncpg.Connection, story_id: int, *, data_dir: Path, ren
         r = await client.post(f"{render_url}/render", headers={"Authorization": f"Bearer {token}"},
                               json={"story": str(d / "story.json"), "audioDir": str(d / "audio"),
                                     "outBase": str(d / row["slug"])})
+        if r.status_code == 422:
+            raise NotReady(r.text[:300])  # problema del guion o de los archivos: reintentar no sirve
         if r.status_code != 200:
             raise RuntimeError(f"Render falló ({r.status_code}): {r.text[-500:]}")
     video, cover = d / f"{row['slug']}.mp4", d / f"{row['slug']}-cover.png"

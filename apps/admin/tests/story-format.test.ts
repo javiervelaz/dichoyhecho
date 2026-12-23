@@ -65,3 +65,11 @@ describe("retratos", () => {
     expect(portraitsOf(st)).toEqual(["a-b.png"]);
   });
 });
+
+describe("narración de la cita", () => {
+  it("más de 5 palabras no entra en 3 s", () => {
+    const st: Story = { ...ok, beats: [ok.beats[0]!, { ...ok.beats[1]!, narration: "Victoria Tolosa Paz, Unión por la Patria." }, ok.beats[2]!] };
+    expect(storyProblems(st).some((x) => x.includes("narración de la cita"))).toBe(true);
+    expect(storyProblems(ok)).toEqual([]);
+  });
+});
