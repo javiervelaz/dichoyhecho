@@ -1,8 +1,9 @@
 import {
-  approvePublish, discardStory, generateStory, rerender, retryStep, saveStory, verifyStory,
+  approvePublish, discardStory, generateStory, rerender, retryStep, saveStory, uploadPortrait, verifyStory,
 } from "./actions";
 import { STORY_STATUSES, storyCounts, storyList, type StoryStatus } from "@/lib/stories";
-import { currentStep, estimatedSeconds, storyProblems, type Progress } from "@/lib/story-format";
+import { currentStep, estimatedSeconds, portraitsOf, storyProblems, type Progress } from "@/lib/story-format";
+import { portraitStatus } from "@/lib/worker";
 import {
   acceptQuote, addMember, addQuote, assignSpeaker, confirmProposal, discardQuote, markNotDeputy,
   rejectProposal, removeQuote, reviewCase,
@@ -621,8 +622,14 @@ async function Shorts({ status }: { status: StoryStatus }) {
   const [c, rows] = await Promise.all([storyCounts(), storyList(status)]);
   // El estado de los pasos automáticos solo vale después de verificar (si se edita, vuelve a guion)
   const live = ["verificado", "renderizado", "publicado"].includes(status);
-  const steps = new Map(rows.map((r) => [r.id, live ? currentStep(r.job, (r.media as { progreso?: Progress }).progreso) : null]));
+  // Si ya está en YouTube, un segundo intento de subida que falló no es un error (doble clic en Aprobar)
+  const jobOf = (r: (typeof rows)[number]) =>
+    r.youtube && r.job?.type === "publish_youtube" ? { ...r.job, status: "done" as const, error: null } : r.job;
+  const steps = new Map(rows.map((r) => [r.id, live ? currentStep(jobOf(r), (r.media as { progreso?: Progress }).progreso) : null]));
   const anyActive = [...steps.values()].some((st) => st?.active);
+  // Retratos: solo antes del render (en guion o verificado); se consultan al worker, no a la base
+  const needPortraits = status === "en_guion" || status === "verificado";
+  const portraits = needPortraits ? await portraitStatus([...new Set(rows.flatMap((r) => portraitsOf(r.story_json)))]) : {};
   return (
     <>
       {/* Se recarga sola solo mientras haya un paso en curso: así no se despierta la base de más */}
@@ -642,7 +649,8 @@ async function Shorts({ status }: { status: StoryStatus }) {
       {!rows.length && <p className="empty">No hay Shorts en esta lista. Elegí un caso y generá su guion.</p>}
       <ul className="cards">
         {rows.map((r) => {
-          const problems = storyProblems(r.story_json);
+          const missingPhotos = portraitsOf(r.story_json).filter((n) => portraits[n] === false);
+          const problems = [...storyProblems(r.story_json), ...missingPhotos.map((n) => `falta el retrato ${n}`)];
           const hook = r.story_json.beats?.[0];
           return (
             <li key={r.id} className="card">
@@ -660,6 +668,22 @@ async function Shorts({ status }: { status: StoryStatus }) {
               {(r.story_json._pendiente ?? []).length > 0 && (
                 <ul className="note">{r.story_json._pendiente!.map((p, i) => <li key={i}>{p}</li>)}</ul>
               )}
+              {needPortraits && portraitsOf(r.story_json).map((n) => (
+                <div key={n} className="row where">
+                  <span>
+                    {portraits[n] === true ? "✅" : portraits[n] === false ? "📷 Falta" : "❔"} Retrato <code>{n}</code>
+                    {portraits[n] === null && " (no se pudo consultar al worker)"}
+                  </span>
+                  {portraits[n] !== true && (
+                    <form action={uploadPortrait} className="row">
+                      <input type="hidden" name="name" value={n} />
+                      <input type="hidden" name="from" value={status} />
+                      <input type="file" name="file" accept="image/png,image/jpeg,image/webp" required />
+                      <button type="submit">Subir retrato</button>
+                    </form>
+                  )}
+                </div>
+              ))}
               {status === "en_guion" && problems.length > 0 && (
                 <p className="alert error">Antes de verificar: {problems.join(" · ")}</p>
               )}

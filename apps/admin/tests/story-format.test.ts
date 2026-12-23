@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clashes, currentStep, estimatedSeconds, storyProblems, type JobStatus, type Story } from "../lib/story-format";
+import { clashes, currentStep, portraitsOf, estimatedSeconds, storyProblems, type JobStatus, type Story } from "../lib/story-format";
 
 const ok: Story = {
   slug: "acta-recinto-x-1",
@@ -57,4 +57,11 @@ describe("estado del Short", () => {
       .toContain("reintento 2 a las 21:20");
   });
   it("sin job no hay estado", () => expect(currentStep(null, undefined)).toBeNull());
+});
+
+describe("retratos", () => {
+  it("lista los retratos del guion sin repetir", () => {
+    const st: Story = { slug: "x", beats: [{ kind: "hook", photo: "media/retratos/a-b.png" }, { kind: "quote", photo: "media/retratos/a-b.png" }, { kind: "end" }] };
+    expect(portraitsOf(st)).toEqual(["a-b.png"]);
+  });
 });

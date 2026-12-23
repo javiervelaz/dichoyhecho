@@ -74,3 +74,9 @@ export function currentStep(job: JobStatus | null, progress: Progress | undefine
   if (job.type === "render") return { icon: "✅", text: "Video listo y enviado a Telegram", active: false, failed: false };
   return { icon: "✅", text: "Subido a YouTube", active: false, failed: false };
 }
+
+/** Retratos que usa el guion: media/retratos/x.png -> x.png */
+export function portraitsOf(story: Story): string[] {
+  const names = story.beats.map((b) => b.photo).filter((p): p is string => !!p && p.startsWith("media/retratos/"));
+  return [...new Set(names.map((p) => p.slice("media/retratos/".length)))];
+}

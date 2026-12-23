@@ -8,7 +8,7 @@ import { fullName, normalizeFicha, slugify } from "@/lib/names";
 import { PERIOD } from "@/lib/queries";
 import { normalizeForQuote, quoteProblem } from "@/lib/quotes";
 import { topicBySlug } from "@/lib/topics";
-import { enqueue } from "@/lib/worker";
+import { enqueue, uploadPortrait as putPortrait } from "@/lib/worker";
 import { clashes, storyProblems, type Story } from "@/lib/story-format";
 import { scheduled } from "@/lib/stories";
 
@@ -314,7 +314,9 @@ export async function approvePublish(form: FormData): Promise<void> {
   }
   const near = clashes(at, await scheduled(id));
   if (near.length) back("renderizado", "Ya hay un Short a menos de 24 h de esa fecha: elegí otra.");
-  await sql`UPDATE stories SET publish_at = ${at.toISOString()}, updated_at = now() WHERE id = ${id} AND status = 'renderizado'`;
+  const updated = (await sql`UPDATE stories SET publish_at = ${at.toISOString()}, updated_at = now()
+                             WHERE id = ${id} AND status = 'renderizado' AND publish_at IS NULL RETURNING id`) as { id: number }[];
+  if (!updated.length) back("renderizado", "Este Short ya tiene una publicación aprobada.");
   await enqueue("publish_youtube", { story_id: id });
   revalidatePath("/");
   back("publicado", undefined, "Subida a YouTube en curso, programada para esa fecha.");
@@ -347,4 +349,21 @@ export async function discardStory(form: FormData): Promise<void> {
             WHERE id = ${id} AND status IN ('en_guion', 'verificado', 'renderizado')`;
   revalidatePath("/");
   back(from);
+}
+
+/** Sube el retrato oficial (bajado a mano de la HCDN) al volumen del VPS, con el nombre que espera el guion. */
+export async function uploadPortrait(form: FormData): Promise<void> {
+  await currentUser();
+  const name = field(form, "name");
+  const from = String(form.get("from") ?? "en_guion");
+  const file = form.get("file");
+  if (!(file instanceof File) || file.size === 0) back(from, "Elegí un archivo de imagen.");
+  if (file.size > 5 * 1024 * 1024) back(from, "El retrato tiene que pesar menos de 5 MB.");
+  try {
+    await putPortrait(name, await file.arrayBuffer());
+  } catch (e) {
+    back(from, (e as Error).message);
+  }
+  revalidatePath("/");
+  back(from, undefined, `Retrato ${name} subido.`);
 }
