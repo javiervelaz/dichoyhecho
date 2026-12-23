@@ -72,7 +72,8 @@ async def _story(conn: asyncpg.Connection, story_id: int) -> asyncpg.Record:
 
 
 async def synthesize(conn: asyncpg.Connection, story_id: int, *, data_dir: Path, api_key: str, voice_id: str,
-                     model: str, cap_usd: float, usd_per_1k: float,
+                     model: str, cap_usd: float, usd_per_1k: float, stability: float = 0.5,
+                     similarity: float = 0.8,
                      transport: httpx.AsyncBaseTransport | None = None) -> dict:
     if not (api_key and voice_id):
         raise NotReady("Faltan ELEVENLABS_API_KEY o ELEVENLABS_VOICE_ID en .env")
@@ -87,7 +88,7 @@ async def synthesize(conn: asyncpg.Connection, story_id: int, *, data_dir: Path,
             await progress(conn, story_id, "audios", i, len(texts))
             r = await client.post(ELEVEN.format(voice=voice_id), headers={"xi-api-key": api_key},
                                   json={"text": text, "model_id": model,
-                                        "voice_settings": {"stability": 0.5, "similarity_boost": 0.8}})
+                                        "voice_settings": {"stability": stability, "similarity_boost": similarity}})
             if r.status_code != 200:
                 raise eleven_error(r, i)
             await asyncio.to_thread((out / f"{i}.mp3").write_bytes, r.content)
