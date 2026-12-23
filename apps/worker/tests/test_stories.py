@@ -104,3 +104,10 @@ def test_render_detecta_media_faltante(tmp_path):
     (tmp_path / "media/retratos/a.png").write_bytes(b"x")
     story = {"background": "media/recinto-hcdn.mp4", "beats": [{"photo": "media/retratos/a.png"}, {"photo": "media/retratos/b.png"}]}
     assert missing_media(story, tmp_path) == ["media/recinto-hcdn.mp4", "media/retratos/b.png"]
+
+def test_error_de_elevenlabs_con_detalle_no_se_reintenta():
+    from app.stories.pipeline import TTSRejected, eleven_error
+    e = eleven_error(httpx.Response(402, json={"detail": {"status": "payment_required",
+                                                          "message": "Your subscription has no credits."}}), 1)
+    assert isinstance(e, TTSRejected) and "no credits" in str(e)
+    assert not isinstance(eleven_error(httpx.Response(500, text="boom"), 2), TTSRejected)
