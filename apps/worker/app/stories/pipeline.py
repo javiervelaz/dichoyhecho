@@ -100,9 +100,17 @@ async def synthesize(conn: asyncpg.Connection, story_id: int, *, data_dir: Path,
 
 
 def missing_media(story: dict, data_dir: Path) -> list[str]:
-    """Fondo y retratos que la story usa y no están en el volumen (/data/media, visto por el render como public/media)."""
-    paths = [story.get("background")] + [b.get("photo") for b in story.get("beats", [])]
+    """Retratos que la story usa y no están en el volumen (/data/media, visto por el render como public/media)."""
+    paths = [b.get("photo") for b in story.get("beats", [])]
     return sorted({p for p in paths if p and not (data_dir / p).is_file()})
+
+
+def drop_missing_background(story: dict, data_dir: Path) -> dict:
+    """Sin el video de fondo en el volumen, el render usa el fondo liso del canal en lugar de fallar."""
+    bg = story.get("background")
+    if bg and not (data_dir / bg).is_file():
+        story = {k: v for k, v in story.items() if k != "background"} | {"backgroundCredit": "Foto: HCDN"}
+    return story
 
 
 async def render(conn: asyncpg.Connection, story_id: int, *, data_dir: Path, render_url: str, token: str,
@@ -118,7 +126,8 @@ async def render(conn: asyncpg.Connection, story_id: int, *, data_dir: Path, ren
         raise NotReady("Faltan en el volumen: " + ", ".join(f"/data/{m}" for m in missing)
                        + ". Copialos con: docker compose cp ARCHIVO runner:/data/media/... y tocá Reintentar.")
     await progress(conn, story_id, "render")
-    story = {k: v for k, v in story.items() if not k.startswith("_")} | {"draft": False}
+    story = drop_missing_background({k: v for k, v in story.items() if not k.startswith("_")} | {"draft": False},
+                                    data_dir)
     await asyncio.to_thread((d / "story.json").write_text, json.dumps(story, ensure_ascii=False, indent=2))
     async with httpx.AsyncClient(timeout=1800, transport=transport) as client:
         r = await client.post(f"{render_url}/render", headers={"Authorization": f"Bearer {token}"},

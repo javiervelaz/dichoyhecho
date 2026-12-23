@@ -300,7 +300,10 @@ const Background: React.FC<{ props: BeatsProps }> = ({ props }) => {
   const local = f - b.from;
   const z = interpolate(local, [0, b.frames], [1.12, 1.24]);
   const ox = i % 2 ? "30%" : "70%";
-  if (!props.story.background) return <AbsoluteFill style={{ background: C.bg }} />;
+  // Sin video de fondo: liso con un resplandor rojo arriba (estética del canal)
+  if (!props.story.background) {
+    return <AbsoluteFill style={{ background: `radial-gradient(120% 60% at 50% 0%, ${C.accent}33 0%, ${C.bg} 60%)` }} />;
+  }
   return (
     <AbsoluteFill style={{ overflow: "hidden" }}>
       <AbsoluteFill style={{ transform: `scale(${z})`, transformOrigin: `${ox} 40%` }}>

@@ -103,7 +103,10 @@ def test_render_detecta_media_faltante(tmp_path):
     (tmp_path / "media/retratos").mkdir(parents=True)
     (tmp_path / "media/retratos/a.png").write_bytes(b"x")
     story = {"background": "media/recinto-hcdn.mp4", "beats": [{"photo": "media/retratos/a.png"}, {"photo": "media/retratos/b.png"}]}
-    assert missing_media(story, tmp_path) == ["media/recinto-hcdn.mp4", "media/retratos/b.png"]
+    assert missing_media(story, tmp_path) == ["media/retratos/b.png"]
+    from app.stories.pipeline import drop_missing_background
+    out = drop_missing_background(story, tmp_path)
+    assert "background" not in out and out["backgroundCredit"] == "Foto: HCDN"
 
 def test_error_de_elevenlabs_con_detalle_no_se_reintenta():
     from app.stories.pipeline import TTSRejected, eleven_error
