@@ -33,6 +33,21 @@ async def progress(conn: asyncpg.Connection, story_id: int, paso: str, actual: i
                                                'at', now())) WHERE id = $1""", story_id, paso, actual, total)
 
 
+class TTSRejected(NotReady):
+    """ElevenLabs rechaza el pedido por cuenta, cuota o permisos: reintentar no sirve."""
+
+
+def eleven_error(r: httpx.Response, block: int) -> Exception:
+    try:
+        detail = r.json().get("detail")
+        msg = detail.get("message") if isinstance(detail, dict) else str(detail)
+    except ValueError:
+        msg = r.text[:200]
+    text = f"ElevenLabs respondió {r.status_code} en el bloque {block}: {msg}"
+    # 401/402/403: clave, plan o créditos. 422: texto inválido. No se reintentan.
+    return TTSRejected(text) if r.status_code in (401, 402, 403, 422) else RuntimeError(text)
+
+
 def tts_cost(text: str, usd_per_1k: float) -> float:
     return round(len(text) / 1000 * usd_per_1k, 4)
 
@@ -74,7 +89,7 @@ async def synthesize(conn: asyncpg.Connection, story_id: int, *, data_dir: Path,
                                   json={"text": text, "model_id": model,
                                         "voice_settings": {"stability": 0.5, "similarity_boost": 0.8}})
             if r.status_code != 200:
-                raise RuntimeError(f"ElevenLabs respondió {r.status_code} en el bloque {i}")
+                raise eleven_error(r, i)
             await asyncio.to_thread((out / f"{i}.mp3").write_bytes, r.content)
     await budget.record(conn, model=f"elevenlabs:{model}", purpose="tts", input_tokens=sum(map(len, texts)),
                         output_tokens=0, cost_usd=cost)
