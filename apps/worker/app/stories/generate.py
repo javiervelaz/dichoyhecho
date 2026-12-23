@@ -22,11 +22,19 @@ VALOR_TXT = {"afirmativo": "a favor", "negativo": "en contra", "abstencion": "se
              "ausente": "estuvo ausente", "sin_votar": "no votó"}
 VALOR_FIG = {"afirmativo": "a favor", "negativo": "en contra", "abstencion": "como abstención",
              "ausente": "ausente", "sin_votar": "sin votar"}
-SERIES = {"dijo_voto": "Dijo / Votó", "dijo_no_voto": "Dijo / No votó", "acta_recinto": "Acta / Recinto",
+SERIES = {"rompio_bloque": "Rompió con su bloque", "general_particular": "En general / En particular",
+          "bloque_partido": "Bloque partido", "margen_ajustado": "El dato que nadie contó",
+          "dijo_voto": "Dijo / Votó", "dijo_no_voto": "Dijo / No votó", "acta_recinto": "Acta / Recinto",
           "voto_voto": "Votó / Votó", "cambio_banca": "Cambio de banca"}
-PREFIX = {"dijo_voto": "dijo-voto", "dijo_no_voto": "dijo-no-voto", "acta_recinto": "acta-recinto",
+PREFIX = {"rompio_bloque": "rompio-bloque", "general_particular": "general-particular",
+          "bloque_partido": "bloque-partido", "margen_ajustado": "margen-ajustado",
+          "dijo_voto": "dijo-voto", "dijo_no_voto": "dijo-no-voto", "acta_recinto": "acta-recinto",
           "voto_voto": "voto-voto", "cambio_banca": "cambio-banca"}
 CLOSE = {
+    "rompio_bloque": "¿Hay que votar con el bloque o con la propia opinión? **Respondé: bloque u opinión**",
+    "general_particular": "¿Se puede estar a favor de una ley y en contra de una parte? **Sí o no**",
+    "bloque_partido": "¿Un bloque tiene que votar unido? **Sí o no**",
+    "margen_ajustado": "¿Hay que estar para votar? **Sí o no**",
     "dijo_voto": "¿Lo que se dice tiene que coincidir con el voto? **Sí o no**",
     "dijo_no_voto": "¿Hay que estar para votar lo que se defiende? **Sí o no**",
     "acta_recinto": "¿Debería corregirse el acta? **Sí o no**",
@@ -80,9 +88,119 @@ def said_value(case: dict) -> str | None:
     return None
 
 
-def build_story(case: dict, person: dict, totals: dict[int, dict] | None = None) -> dict:
+def _names(xs: list[str], n: int = 5) -> str:
+    shown = [display_name(x) for x in xs[:n]]
+    return ", ".join(shown) + (f" y {len(xs) - n} más" if len(xs) > n else "")
+
+
+def build_bloc_story(case: dict, person: dict | None) -> dict:
+    """Plantillas de los detectores de bloque (rompio_bloque, general_particular, bloque_partido, margen_ajustado)."""
+    kind, ev = case["kind"], case["evidence"]
+    actas = ev.get("actas") or []
+    a0 = actas[0]
+    ley = topic(ev.get("ley") or a0["descripcion"])
+    ley = ley[:1].upper() + ley[1:]
+    src = " · ".join(f"Acta {a['acta']}" for a in actas) + " (votaciones.hcdn.gob.ar)"
+    pending = ["Revisar el guion completo contra las fuentes antes de verificar.",
+               "Explicar en una línea de qué trata la ley (orden del día), sin calificativos."]
+    beats: list[dict] = []
+    name = display_name(person["full_name"]) if person else None
+    pslug = slugify(person["full_name"]) if person else None
+    photo = f"media/retratos/{pslug}.png" if person else None
+    b = ev.get("bloque") or {}
+
+    if kind == "rompio_bloque":
+        maj, val = b["mayoria"], a0["valor"]
+        n_maj = b["a_favor"] if maj == "afirmativo" else b["en_contra"]
+        others = [x for x in b.get("rompieron", []) if display_name(x) != name]
+        beats.append({"kind": "hook", "photo": photo, "top": f"{ley} · {fecha(a0['fecha'])}",
+                      "big": f"Su bloque: {VALOR[maj]}", "versus": f"Votó: {VALOR[val]}",
+                      "foot": f"{name} · {b['nombre']}",
+                      "narration": f"Su bloque votó {VALOR_TXT[maj]}. {name} votó {VALOR_TXT[val]}.", "source": src})
+        beats.append({"kind": "stat", "big": n_maj, "suffix": f" a {len(others) + 1}",
+                      "caption": f"así votó **{b['nombre']}** · {ley}",
+                      "narration": f"En su bloque, {n_maj} votaron {VALOR_TXT[maj]} y {len(others) + 1} "
+                                   f"{VALOR_TXT[val]}.", "source": f"Acta {a0['acta']}, bloque {b['nombre']}"})
+        beats.append({"kind": "headline", "kicker": "Con su voto",
+                      "text": f"También votaron {VALOR_TXT[val]}: **{_names(others)}**" if others
+                      else "Fue **la única persona** de su bloque",
+                      "narration": (f"Con su voto, también: {_names(others, 3)}." if others
+                                    else "Fue la única persona de su bloque que votó así."),
+                      "source": f"Acta {a0['acta']}"})
+        pending.append("Buscar si habló en el debate (versión taquigráfica de esa sesión): su argumento va "
+                       "en el video, sin especular motivos.")
+    elif kind == "general_particular":
+        g, p_ = actas[0], actas[1]
+        part = re.sub(r"^.*?(ART[IÍ]CULO|ART\.|CAP[IÍ]TULO|T[IÍ]TULO)", r"\1", p_["descripcion"], flags=re.IGNORECASE)
+        part = re.split(r"\.\s*VOT", part, maxsplit=1)[0].strip(" .").capitalize()[:24]
+        beats.append({"kind": "hook", "photo": photo, "top": f"{ley} · {fecha(g['fecha'])}",
+                      "big": f"En general: {VALOR[g['valor']]}", "versus": f"{part}: {VALOR[p_['valor']]}",
+                      "foot": f"{name} · {g.get('bloque') or ''}".strip(" ·"),
+                      "narration": f"{name} votó {VALOR_TXT[g['valor']]} de la ley en general. "
+                                   f"En {part.lower()}, {VALOR_TXT[p_['valor']]}.", "source": src})
+        beats.append({"kind": "record", "person": name, "bloc": g.get("bloque"),
+                      "votes": [{"acta": a["acta"], "value": a["valor"], "bloc": a.get("bloque")} for a in actas],
+                      "summary": f"misma ley, mismo día · O.D. {ev.get('od', '')}",
+                      "narration": "La misma ley, el mismo día: dos votos distintos.", "source": src})
+        pending.append(f"Decir qué establecía {part.lower()} (O.D. {ev.get('od', '')}) y cómo votó su bloque.")
+    elif kind == "bloque_partido":
+        af, ec = b.get("a_favor", []), b.get("en_contra", [])
+        beats.append({"kind": "hook", "top": f"{ley} · {fecha(a0['fecha'])}", "big": f"{len(af)} a favor",
+                      "versus": f"{len(ec)} en contra", "foot": b["nombre"],
+                      "narration": f"{b['nombre']} se partió: {len(af)} votaron a favor y {len(ec)} en contra.",
+                      "source": src})
+        beats.append({"kind": "headline", "kicker": f"{b['nombre']} · a favor", "text": _names(af, 8),
+                      "narration": f"A favor: {_names(af, 8)}.", "source": f"Acta {a0['acta']}"})
+        beats.append({"kind": "headline", "kicker": f"{b['nombre']} · en contra", "text": _names(ec, 8),
+                      "narration": f"En contra: {_names(ec, 8)}.", "source": f"Acta {a0['acta']}"})
+        if b.get("ausente") or b.get("abstención"):
+            pending.append(f"Ausentes: {_names(b.get('ausente', []), 8) or 'ninguno'}; abstenciones: "
+                           f"{_names(b.get('abstención', []), 8) or 'ninguna'}. Mencionarlos en la descripción.")
+    else:  # margen_ajustado
+        t = ev["totales"]
+        idle = t["ausentes"] + t["abstenciones"]
+        beats.append({"kind": "hook", "top": f"{ley} · {fecha(a0['fecha'])}",
+                      "big": f"{t['afirmativos']} a {t['negativos']}", "versus": f"{idle} no votaron",
+                      "foot": "Cámara de Diputados",
+                      "narration": f"{ley}: se votó {t['afirmativos']} a {t['negativos']}. "
+                                   f"Una diferencia de {abs(t['afirmativos'] - t['negativos'])} votos.",
+                      "source": src})
+        beats.append({"kind": "stat", "big": t["ausentes"], "caption": "**ausentes** en esa votación",
+                      "narration": f"Hubo {t['ausentes']} ausentes", "source": f"Acta {a0['acta']}"})
+        beats.append({"kind": "stat", "big": t["abstenciones"], "caption": "**abstenciones**",
+                      "narration": f"y {t['abstenciones']} abstenciones.", "source": f"Acta {a0['acta']}"})
+        pending.append("Mostrar quiénes no votaron por bloque, con el mismo formato para todos; "
+                       "no especular qué habrían votado.")
+    beats.append({"kind": "end", "text": CLOSE[kind], "narration": re.sub(r"\*\*", "", CLOSE[kind]),
+                  "source": src, "minSeconds": 2.5})
+    who = pslug or slugify(b.get("nombre") or ley)[:40]
+    first, second = beats[0]["big"], beats[0]["versus"]
+    tiktok = (f"{first} / {second} 🗳️\n\n{ley} ({fecha(a0['fecha'])}).\n"
+              + "\n".join(f"• {b_['narration']}" for b_ in beats[1:-1]) + f"\n\n{re.sub(r'[*]', '', CLOSE[kind])}")
+    return {
+        "slug": f"{PREFIX[kind]}-{who}-{a0['acta']}", "draft": True, "series": SERIES[kind],
+        "question": f"¿Cómo se votó {ley.lower()}?" if not person else f"¿Cómo votó {name} {ley.lower()}?",
+        **BACKGROUND,
+        "thumbnail": {"kicker": SERIES[kind], "big": first.upper(), "stamp": second.upper(), "line": ley},
+        "beats": beats,
+        "publish": {"youtube": {"title": f"{first}. {second}. {ley}"[:95], "description": tiktok},
+                    "tiktok": {"text": tiktok, "sources": src + (". Foto: HCDN" if person else ""),
+                               "hashtags": [SERIES[kind].replace(" / ", "").replace(" ", ""), "Diputados",
+                                            "Congreso", "DichoYHecho"]}},
+        "_pendiente": pending,
+    }
+
+
+EDITORIAL_LINE = {"bloque_partido": "que_se_decidio", "margen_ajustado": "datos_no_cuentan"}
+BLOC_KINDS = ("rompio_bloque", "general_particular", "bloque_partido", "margen_ajustado")
+
+
+def build_story(case: dict, person: dict | None, totals: dict[int, dict] | None = None) -> dict:
     """Arma la story JSON (formato de apps/render) a partir del caso y la persona."""
     kind = case["kind"]
+    if kind in BLOC_KINDS:
+        ev = case["evidence"] if isinstance(case["evidence"], dict) else json.loads(case["evidence"])
+        return build_bloc_story(case | {"evidence": ev}, person)
     ev = case["evidence"] if isinstance(case["evidence"], dict) else json.loads(case["evidence"])
     actas = sorted(ev.get("actas") or [], key=lambda a: a["fecha"])
     speeches = ev.get("speeches") or []
@@ -204,7 +322,8 @@ async def generate_story(conn: asyncpg.Connection, case_id: int) -> dict:
     problem = same_bill_problem(case["kind"], ev)
     if problem:
         raise ValueError(problem)
-    person = await conn.fetchrow("SELECT full_name FROM persons WHERE id = $1", case["person_id"])
+    person = (await conn.fetchrow("SELECT full_name FROM persons WHERE id = $1", case["person_id"])
+              if case["person_id"] else None)
     acta_ids = [a["acta"] for a in ev.get("actas") or []]
     totals = {r["hcdn_acta_id"]: dict(r) for r in await conn.fetch("""
         SELECT v.hcdn_acta_id,
@@ -212,12 +331,13 @@ async def generate_story(conn: asyncpg.Connection, case_id: int) -> dict:
                count(*) FILTER (WHERE r.value = 'negativo') AS negativos
         FROM votes v JOIN vote_records r ON r.vote_id = v.id
         WHERE v.hcdn_acta_id = ANY($1::int[]) GROUP BY v.hcdn_acta_id""", acta_ids)}
-    story = build_story(dict(case) | {"evidence": ev}, dict(person), totals)
+    story = build_story(dict(case) | {"evidence": ev}, dict(person) if person else None, totals)
     async with conn.transaction():
         sid = await conn.fetchval("""
             INSERT INTO stories (format, status, script_author, editorial_line, question, slug, case_id, story_json)
-            VALUES ('short', 'en_guion', 'plantilla', 'dijo_voto', $1, $2, $3, $4::jsonb) RETURNING id""",
-            story["question"], story["slug"], case_id, json.dumps(story, ensure_ascii=False))
+            VALUES ('short', 'en_guion', 'plantilla', $5::editorial_line, $1, $2, $3, $4::jsonb) RETURNING id""",
+            story["question"], story["slug"], case_id, json.dumps(story, ensure_ascii=False),
+            EDITORIAL_LINE.get(case["kind"], "dijo_voto"))
         await conn.execute("""
             INSERT INTO story_evidence (story_id, source_id, shown_as)
             SELECT $1::bigint, v.source_id, 'Acta ' || v.hcdn_acta_id FROM votes v

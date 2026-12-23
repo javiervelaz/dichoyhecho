@@ -31,6 +31,14 @@ from datetime import date, datetime
 
 import asyncpg
 
+from .blocs import (
+    RECENT_SINCE,
+    detect_bloc_breaks,
+    detect_bloc_splits,
+    detect_general_vs_article,
+    detect_tight_margins,
+)
+
 ACTA_URL = "https://votaciones.hcdn.gob.ar/votacion/{}"
 VALUE_LABEL = {
     "afirmativo": "a favor", "negativo": "en contra", "abstencion": "abstención",
@@ -504,6 +512,21 @@ async def load_sessions(conn: asyncpg.Connection) -> dict[int, Session]:
     return sessions
 
 
+async def load_recent_votes(conn: asyncpg.Connection) -> list[dict]:
+    """Votaciones desde la composición actual, con sus votos (persona unificada) y si el acta tiene CSV oficial."""
+    votes: dict[int, dict] = {}
+    for r in await conn.fetch("""
+        SELECT v.id AS vote_id, v.hcdn_acta_id AS acta, v.voted_at, v.description,
+               v.official_verified_at IS NOT NULL AS official,
+               COALESCE(p.canonical_id, vr.person_id) AS person_id, vr.value::text AS value, vr.bloc
+        FROM votes v JOIN vote_records vr ON vr.vote_id = v.id JOIN persons p ON p.id = vr.person_id
+        WHERE v.voted_at >= $1 AND v.hcdn_acta_id IS NOT NULL ORDER BY v.voted_at""", RECENT_SINCE):
+        v = votes.setdefault(r["vote_id"], {k: r[k] for k in ("vote_id", "acta", "voted_at", "official")}
+                             | {"description": r["description"] or "", "records": []})
+        v["records"].append({"person_id": r["person_id"], "value": r["value"], "bloc": r["bloc"]})
+    return list(votes.values())
+
+
 async def detect_cases(conn: asyncpg.Connection) -> dict[str, object]:
     sessions = await load_sessions(conn)
     names = {r["id"]: r["full_name"] for r in await conn.fetch("SELECT id, full_name FROM persons")}
@@ -523,18 +546,13 @@ async def detect_cases(conn: asyncpg.Connection) -> dict[str, object]:
           JOIN persons p2 ON p2.id = vr2.person_id JOIN votes v2 ON v2.id = vr2.vote_id
           WHERE v2.voted_at >= $1)""", CURRENT_SINCE)]
 
-    topic_rows = [dict(r) for r in await conn.fetch("""
-        SELECT COALESCE(p.canonical_id, vr.person_id) AS person_id, vt.topic_slug AS topic, v.id AS vote_id,
-               v.hcdn_acta_id AS acta, v.voted_at, v.description, vr.value::text AS value, vr.bloc
-        FROM vote_records vr JOIN persons p ON p.id = vr.person_id JOIN votes v ON v.id = vr.vote_id
-        JOIN vote_topics vt ON vt.vote_id = v.id
-        WHERE COALESCE(p.canonical_id, vr.person_id) IN (
-          SELECT COALESCE(p2.canonical_id, vr2.person_id) FROM vote_records vr2
-          JOIN persons p2 ON p2.id = vr2.person_id JOIN votes v2 ON v2.id = vr2.vote_id
-          WHERE v2.voted_at >= $1)""", CURRENT_SINCE)]
-
-    cands = (detect_from_speeches(sessions, speeches, records, names) + detect_vote_changes(rows, names)
-             + detect_topic_changes(topic_rows, names))
+    # "Votó / Votó" (por tema o por expediente) se retiró el 23/12/2026: mezclaba leyes distintas o mociones.
+    # Queda "Cambio de banca" sobre el mismo expediente y entran los detectores de bloque (detect/blocs.py).
+    recent = await load_recent_votes(conn)
+    cands = (detect_from_speeches(sessions, speeches, records, names)
+             + [c for c in detect_vote_changes(rows, names) if c.kind != "voto_voto"]
+             + detect_bloc_breaks(recent, names) + detect_bloc_splits(recent, names)
+             + detect_tight_margins(recent) + detect_general_vs_article(recent, names))
     async with conn.transaction():
         before = await conn.fetchval("SELECT count(*) FROM case_candidates")
         await conn.executemany(UPSERT, [

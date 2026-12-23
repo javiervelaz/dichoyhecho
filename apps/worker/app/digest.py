@@ -18,8 +18,11 @@ import httpx
 from .metrics.youtube import digest_lines as yt_digest_lines
 
 KIND_LABEL = {"dijo_voto": "Dijo / Votó", "dijo_no_voto": "Dijo / No votó", "acta_recinto": "Acta / Recinto",
-              "voto_voto": "Votó / Votó", "cambio_banca": "Cambio de banca"}
-KIND_WEIGHT = {"dijo_voto": 0.3, "acta_recinto": 0.25, "dijo_no_voto": 0.2, "voto_voto": 0.1, "cambio_banca": 0.05}
+              "voto_voto": "Votó / Votó", "cambio_banca": "Cambio de banca", "rompio_bloque": "Rompió con su bloque",
+              "general_particular": "En general / En particular", "bloque_partido": "Bloque partido",
+              "margen_ajustado": "Margen ajustado"}
+KIND_WEIGHT = {"dijo_voto": 0.3, "rompio_bloque": 0.3, "acta_recinto": 0.25, "general_particular": 0.25,
+               "dijo_no_voto": 0.2, "bloque_partido": 0.2, "margen_ajustado": 0.2, "cambio_banca": 0.05}
 CSV = "https://votaciones.hcdn.gob.ar/datos/votaciones/{period}-{reunion}-{number}.csv"
 
 
@@ -30,13 +33,16 @@ def rank(cands: list[dict], recent_people: set[int], today: date, n: int = 5) ->
         age = (today - c["last_date"]).days if c["last_date"] else 999
         return c["score"] + KIND_WEIGHT.get(c["kind"], 0) - min(age, 120) / 400
     for c in sorted(cands, key=key, reverse=True):
-        if c["person_id"] in seen:
+        who = c["person_id"] if c["person_id"] is not None else f"caso-{c['id']}"  # bloques y márgenes: sin persona
+        if who in seen:
             continue
-        if c["kind"] == "voto_voto" and c.get("by_topic"):
-            continue
+        if c["kind"] == "voto_voto":
+            continue  # retirado el 23/12/2026
+        if c["kind"] in ("bloque_partido", "margen_ajustado") and any(x["kind"] == c["kind"] for x in out):
+            continue  # uno de cada tipo por resumen: son datos de una ley, no de una persona
         if not c["last_date"] or (today - c["last_date"]).days > 120:
             continue
-        seen.add(c["person_id"])
+        seen.add(who)
         out.append(c)
         if len(out) == n:
             break
