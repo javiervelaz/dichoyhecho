@@ -96,3 +96,11 @@ def test_votovoto_solo_misma_ley():
     assert "expediente" in same_bill_problem("cambio_banca", {"actas": []})
     assert same_bill_problem("cambio_banca", {"expediente": "2167-D-2017"}) is None
     assert same_bill_problem("dijo_voto", {"tema": "x"}) is None
+
+
+def test_render_detecta_media_faltante(tmp_path):
+    from app.stories.pipeline import missing_media
+    (tmp_path / "media/retratos").mkdir(parents=True)
+    (tmp_path / "media/retratos/a.png").write_bytes(b"x")
+    story = {"background": "media/recinto-hcdn.mp4", "beats": [{"photo": "media/retratos/a.png"}, {"photo": "media/retratos/b.png"}]}
+    assert missing_media(story, tmp_path) == ["media/recinto-hcdn.mp4", "media/retratos/b.png"]
