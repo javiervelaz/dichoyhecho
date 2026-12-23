@@ -26,6 +26,13 @@ class NotReady(RuntimeError):
     """La story no está en un estado que permita este paso (no se reintenta)."""
 
 
+async def progress(conn: asyncpg.Connection, story_id: int, paso: str, actual: int = 0, total: int = 0) -> None:
+    """Progreso visible en el panel (stories.media.progreso). La base ya está despierta durante el job."""
+    await conn.execute("""UPDATE stories SET media = media || jsonb_build_object('progreso',
+                            jsonb_build_object('paso', $2::text, 'actual', $3::int, 'total', $4::int,
+                                               'at', now())) WHERE id = $1""", story_id, paso, actual, total)
+
+
 def tts_cost(text: str, usd_per_1k: float) -> float:
     return round(len(text) / 1000 * usd_per_1k, 4)
 
@@ -62,6 +69,7 @@ async def synthesize(conn: asyncpg.Connection, story_id: int, *, data_dir: Path,
     out = story_dir(data_dir, row["slug"]) / "audio"
     async with httpx.AsyncClient(timeout=120, transport=transport) as client:
         for i, text in enumerate(texts, 1):
+            await progress(conn, story_id, "audios", i, len(texts))
             r = await client.post(ELEVEN.format(voice=voice_id), headers={"xi-api-key": api_key},
                                   json={"text": text, "model_id": model,
                                         "voice_settings": {"stability": 0.5, "similarity_boost": 0.8}})
@@ -84,6 +92,7 @@ async def render(conn: asyncpg.Connection, story_id: int, *, data_dir: Path, ren
     d = story_dir(data_dir, row["slug"])
     if len(list((d / "audio").glob("*.mp3"))) < len(story["beats"]):
         raise NotReady("Faltan audios: correr tts antes del render")
+    await progress(conn, story_id, "render")
     story = {k: v for k, v in story.items() if not k.startswith("_")} | {"draft": False}
     await asyncio.to_thread((d / "story.json").write_text, json.dumps(story, ensure_ascii=False, indent=2))
     async with httpx.AsyncClient(timeout=1800, transport=transport) as client:
@@ -93,7 +102,7 @@ async def render(conn: asyncpg.Connection, story_id: int, *, data_dir: Path, ren
         if r.status_code != 200:
             raise RuntimeError(f"Render falló ({r.status_code}): {r.text[-500:]}")
     video, cover = d / f"{row['slug']}.mp4", d / f"{row['slug']}-cover.png"
-    media = {"video": str(video), "cover": str(cover)}
+    media = {"video": str(video), "cover": str(cover), "progreso": {"paso": "listo"}}
     if r2 is not None:
         for path, ctype in ((video, "video/mp4"), (cover, "image/png")):
             key = f"stories/{row['slug']}/{path.name}"
