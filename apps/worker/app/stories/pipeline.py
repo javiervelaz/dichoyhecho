@@ -33,6 +33,21 @@ async def progress(conn: asyncpg.Connection, story_id: int, paso: str, actual: i
                                                'at', now())) WHERE id = $1""", story_id, paso, actual, total)
 
 
+class TTSRejected(NotReady):
+    """ElevenLabs rechaza el pedido por cuenta, cuota o permisos: reintentar no sirve."""
+
+
+def eleven_error(r: httpx.Response, block: int) -> Exception:
+    try:
+        detail = r.json().get("detail")
+        msg = detail.get("message") if isinstance(detail, dict) else str(detail)
+    except ValueError:
+        msg = r.text[:200]
+    text = f"ElevenLabs respondió {r.status_code} en el bloque {block}: {msg}"
+    # 401/402/403: clave, plan o créditos. 422: texto inválido. No se reintentan.
+    return TTSRejected(text) if r.status_code in (401, 402, 403, 422) else RuntimeError(text)
+
+
 def tts_cost(text: str, usd_per_1k: float) -> float:
     return round(len(text) / 1000 * usd_per_1k, 4)
 
@@ -74,7 +89,7 @@ async def synthesize(conn: asyncpg.Connection, story_id: int, *, data_dir: Path,
                                   json={"text": text, "model_id": model,
                                         "voice_settings": {"stability": 0.5, "similarity_boost": 0.8}})
             if r.status_code != 200:
-                raise RuntimeError(f"ElevenLabs respondió {r.status_code} en el bloque {i}")
+                raise eleven_error(r, i)
             await asyncio.to_thread((out / f"{i}.mp3").write_bytes, r.content)
     await budget.record(conn, model=f"elevenlabs:{model}", purpose="tts", input_tokens=sum(map(len, texts)),
                         output_tokens=0, cost_usd=cost)
@@ -82,6 +97,12 @@ async def synthesize(conn: asyncpg.Connection, story_id: int, *, data_dir: Path,
                             media = media || jsonb_build_object('audios', $3::int) WHERE id = $1""",
                        story_id, cost, len(texts))
     return {"story_id": story_id, "audios": len(texts), "costo_usd": cost}
+
+
+def missing_media(story: dict, data_dir: Path) -> list[str]:
+    """Fondo y retratos que la story usa y no están en el volumen (/data/media, visto por el render como public/media)."""
+    paths = [story.get("background")] + [b.get("photo") for b in story.get("beats", [])]
+    return sorted({p for p in paths if p and not (data_dir / p).is_file()})
 
 
 async def render(conn: asyncpg.Connection, story_id: int, *, data_dir: Path, render_url: str, token: str,
@@ -92,6 +113,10 @@ async def render(conn: asyncpg.Connection, story_id: int, *, data_dir: Path, ren
     d = story_dir(data_dir, row["slug"])
     if len(list((d / "audio").glob("*.mp3"))) < len(story["beats"]):
         raise NotReady("Faltan audios: correr tts antes del render")
+    missing = missing_media(story, data_dir)
+    if missing:
+        raise NotReady("Faltan en el volumen: " + ", ".join(f"/data/{m}" for m in missing)
+                       + ". Copialos con: docker compose cp ARCHIVO runner:/data/media/... y tocá Reintentar.")
     await progress(conn, story_id, "render")
     story = {k: v for k, v in story.items() if not k.startswith("_")} | {"draft": False}
     await asyncio.to_thread((d / "story.json").write_text, json.dumps(story, ensure_ascii=False, indent=2))
