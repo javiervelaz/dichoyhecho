@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clashes, estimatedSeconds, storyProblems, type Story } from "../lib/story-format";
+import { clashes, currentStep, estimatedSeconds, storyProblems, type JobStatus, type Story } from "../lib/story-format";
 
 const ok: Story = {
   slug: "acta-recinto-x-1",
@@ -34,4 +34,27 @@ describe("guion", () => {
     const at = new Date("2026-12-24T15:00:00Z");
     expect(clashes(at, [new Date("2026-12-24T22:00:00Z"), new Date("2026-12-26T15:00:00Z")])).toHaveLength(1);
   });
+});
+
+describe("estado del Short", () => {
+  const job = (o: Partial<JobStatus>): JobStatus =>
+    ({ type: "tts", status: "running", attempts: 0, error: null, started: "21:14", retry: null, ...o });
+  it("muestra el bloque de audio en curso", () => {
+    expect(currentStep(job({}), { paso: "audios", actual: 3, total: 5 })?.text).toBe("Generando audios (bloque 3 de 5)");
+  });
+  it("render en curso y terminado", () => {
+    expect(currentStep(job({ type: "render" }), undefined)?.text).toContain("Renderizando");
+    expect(currentStep(job({ type: "render", status: "done" }), undefined)?.active).toBe(false);
+  });
+  it("error con reintento manual", () => {
+    const s = currentStep(job({ type: "render", status: "failed", error: "Falta media/retratos/x.png" }), undefined);
+    expect(s?.failed).toBe(true);
+    expect(s?.retryType).toBe("render");
+    expect(s?.text).toContain("x.png");
+  });
+  it("reintento automático en cola", () => {
+    expect(currentStep(job({ status: "queued", attempts: 1, retry: "21:20", error: "timeout" }), undefined)?.text)
+      .toContain("reintento 2 a las 21:20");
+  });
+  it("sin job no hay estado", () => expect(currentStep(null, undefined)).toBeNull());
 });

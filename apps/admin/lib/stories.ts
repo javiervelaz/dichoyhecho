@@ -1,6 +1,6 @@
 import "server-only";
 import { sql } from "./db";
-import type { Story } from "./story-format";
+import type { JobStatus, Story } from "./story-format";
 
 export const STORY_STATUSES = ["en_guion", "verificado", "renderizado", "publicado", "descartado"] as const;
 export type StoryStatus = (typeof STORY_STATUSES)[number];
@@ -9,6 +9,7 @@ export type StoryRow = {
   id: number; slug: string; status: StoryStatus; story_json: Story; media: Record<string, unknown>;
   verified_by: string | null; verified_at: string | null; publish_at: string | null; updated_at: string;
   case_id: number | null; youtube: string | null;
+  job: JobStatus | null;
   evidence: { shown_as: string; url: string | null; kind: string }[];
 };
 
@@ -25,6 +26,10 @@ export async function storyList(status: StoryStatus): Promise<StoryRow[]> {
            to_char(s.publish_at AT TIME ZONE 'America/Argentina/Buenos_Aires', 'DD/MM HH24:MI') AS publish_at,
            to_char(s.updated_at AT TIME ZONE 'America/Argentina/Buenos_Aires', 'DD/MM HH24:MI') AS updated_at,
            s.case_id::int,
+           (SELECT json_build_object('type', j.type, 'status', j.status, 'attempts', j.attempts, 'error', j.error,
+                     'started', to_char(j.locked_at AT TIME ZONE 'America/Argentina/Buenos_Aires', 'HH24:MI'),
+                     'retry', to_char(j.run_at AT TIME ZONE 'America/Argentina/Buenos_Aires', 'HH24:MI'))
+            FROM story_job_status j WHERE j.story_id = s.id) AS job,
            (SELECT p.url FROM publications p WHERE p.story_id = s.id AND p.platform = 'youtube') AS youtube,
            COALESCE((SELECT json_agg(json_build_object('shown_as', e.shown_as, 'url', so.url, 'kind', so.kind))
                      FROM story_evidence e JOIN sources so ON so.id = e.source_id WHERE e.story_id = s.id), '[]')

@@ -327,6 +327,18 @@ export async function rerender(form: FormData): Promise<void> {
   back("verificado", undefined, "Render pedido.");
 }
 
+/** Reintenta el paso que falló (audios, render o subida), sin repetir los anteriores. */
+export async function retryStep(form: FormData): Promise<void> {
+  await currentUser();
+  const id = intField(form, "id");
+  const type = String(form.get("type"));
+  if (!["tts", "render", "publish_youtube"].includes(type)) back("verificado", "Paso desconocido.");
+  const from = String(form.get("from") ?? "verificado");
+  await enqueue(type, { story_id: id });
+  revalidatePath("/");
+  back(from, undefined, "Reintento pedido.");
+}
+
 export async function discardStory(form: FormData): Promise<void> {
   await currentUser();
   const id = intField(form, "id");

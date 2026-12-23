@@ -1,8 +1,8 @@
 import {
-  approvePublish, discardStory, generateStory, rerender, saveStory, verifyStory,
+  approvePublish, discardStory, generateStory, rerender, retryStep, saveStory, verifyStory,
 } from "./actions";
 import { STORY_STATUSES, storyCounts, storyList, type StoryStatus } from "@/lib/stories";
-import { estimatedSeconds, storyProblems } from "@/lib/story-format";
+import { currentStep, estimatedSeconds, storyProblems, type Progress } from "@/lib/story-format";
 import {
   acceptQuote, addMember, addQuote, assignSpeaker, confirmProposal, discardQuote, markNotDeputy,
   rejectProposal, removeQuote, reviewCase,
@@ -619,8 +619,14 @@ function tomorrowLocal(): string {
 
 async function Shorts({ status }: { status: StoryStatus }) {
   const [c, rows] = await Promise.all([storyCounts(), storyList(status)]);
+  // El estado de los pasos automáticos solo vale después de verificar (si se edita, vuelve a guion)
+  const live = ["verificado", "renderizado", "publicado"].includes(status);
+  const steps = new Map(rows.map((r) => [r.id, live ? currentStep(r.job, (r.media as { progreso?: Progress }).progreso) : null]));
+  const anyActive = [...steps.values()].some((st) => st?.active);
   return (
     <>
+      {/* Se recarga sola solo mientras haya un paso en curso: así no se despierta la base de más */}
+      {anyActive && <meta httpEquiv="refresh" content="15" />}
       <p className="rule">
         El guion de plantilla es un borrador: cada dato se revisa contra su acta o página antes de verificar
         (reglas 5 y 11). Verificar dispara los audios de ElevenLabs y el render; el video llega por Telegram.
@@ -657,6 +663,19 @@ async function Shorts({ status }: { status: StoryStatus }) {
               {status === "en_guion" && problems.length > 0 && (
                 <p className="alert error">Antes de verificar: {problems.join(" · ")}</p>
               )}
+              {steps.get(r.id) && (
+                <div className={`alert ${steps.get(r.id)!.failed ? "error" : "ok"} row`}>
+                  <span>{steps.get(r.id)!.icon} {steps.get(r.id)!.text}</span>
+                  {steps.get(r.id)!.retryType && (
+                    <form action={retryStep}>
+                      <input type="hidden" name="id" value={r.id} />
+                      <input type="hidden" name="type" value={steps.get(r.id)!.retryType} />
+                      <input type="hidden" name="from" value={status} />
+                      <button type="submit">Reintentar</button>
+                    </form>
+                  )}
+                </div>
+              )}
               {r.verified_by && <p className="note">Verificado por {r.verified_by} ({r.verified_at})</p>}
               {r.publish_at && <p className="note">Programado: {r.publish_at}</p>}
               {r.youtube && <a className="src" href={r.youtube} target="_blank" rel="noreferrer">Ver en YouTube</a>}
@@ -679,7 +698,7 @@ async function Shorts({ status }: { status: StoryStatus }) {
                     <button type="submit" disabled={problems.length > 0}>Verificar y generar video</button>
                   </form>
                 )}
-                {status === "verificado" && (
+                {status === "verificado" && !steps.get(r.id) && (
                   <form action={rerender}>
                     <input type="hidden" name="id" value={r.id} />
                     <button type="submit" className="ghost">Reintentar render</button>

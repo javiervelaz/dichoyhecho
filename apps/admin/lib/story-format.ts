@@ -43,3 +43,34 @@ export function storyProblems(story: Story): string[] {
 export function clashes(at: Date, others: Date[]): Date[] {
   return others.filter((o) => Math.abs(o.getTime() - at.getTime()) < 24 * 3600 * 1000);
 }
+
+export type JobStatus = { type: "tts" | "render" | "publish_youtube"; status: "queued" | "running" | "done" | "failed";
+  attempts: number; error: string | null; started: string | null; retry: string | null };
+export type Progress = { paso?: "audios" | "render" | "listo"; actual?: number; total?: number };
+export type Step = { icon: string; text: string; active: boolean; failed: boolean; retryType?: JobStatus["type"] };
+
+const STEP_NAME: Record<JobStatus["type"], string> = { tts: "audios", render: "render", publish_youtube: "subida a YouTube" };
+
+/** Qué está haciendo el sistema con este Short, a partir del último job y del progreso que deja el worker. */
+export function currentStep(job: JobStatus | null, progress: Progress | undefined): Step | null {
+  if (!job) return null;
+  const name = STEP_NAME[job.type];
+  if (job.status === "failed") {
+    return { icon: "⚠️", text: `Error en ${name}: ${job.error ?? "sin detalle"}`, active: false, failed: true, retryType: job.type };
+  }
+  if (job.status === "queued") {
+    const again = job.attempts > 0 ? ` (reintento ${job.attempts + 1} a las ${job.retry})` : "";
+    return { icon: "⏳", text: `En cola: ${name}${again}${job.error && job.attempts > 0 ? ` · último error: ${job.error}` : ""}`,
+      active: true, failed: false };
+  }
+  if (job.status === "running") {
+    if (job.type === "tts" && progress?.paso === "audios" && progress.total) {
+      return { icon: "🎙", text: `Generando audios (bloque ${progress.actual} de ${progress.total})`, active: true, failed: false };
+    }
+    if (job.type === "render") return { icon: "🎬", text: `Renderizando… (empezó ${job.started})`, active: true, failed: false };
+    return { icon: "⬆️", text: `En curso: ${name} (empezó ${job.started})`, active: true, failed: false };
+  }
+  if (job.type === "tts") return { icon: "⏳", text: "Audios listos, render en cola", active: true, failed: false };
+  if (job.type === "render") return { icon: "✅", text: "Video listo y enviado a Telegram", active: false, failed: false };
+  return { icon: "✅", text: "Subido a YouTube", active: false, failed: false };
+}
