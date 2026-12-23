@@ -39,6 +39,8 @@ class Settings(BaseSettings):
     elevenlabs_api_key: str = ""
     elevenlabs_voice_id: str = ""
     elevenlabs_model: str = "eleven_multilingual_v2"
+    elevenlabs_stability: float = 0.5    # 0 = Creative, 1 = Robust (como el control de la web)
+    elevenlabs_similarity: float = 0.8   # 0 = Low, 1 = High
     tts_usd_per_1k_chars: float = 0.30
     # Render (contenedor apps/render en la misma red de Docker) y publicación en YouTube
     render_url: str = "http://render:3000"

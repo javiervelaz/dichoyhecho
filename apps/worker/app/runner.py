@@ -160,7 +160,8 @@ async def handle_tts(conn, http, payload):
     result = await synthesize(
         conn, int(payload["story_id"]), data_dir=Path(settings.data_dir), api_key=settings.elevenlabs_api_key,
         voice_id=settings.elevenlabs_voice_id, model=settings.elevenlabs_model,
-        cap_usd=settings.tts_monthly_cap_usd, usd_per_1k=settings.tts_usd_per_1k_chars)
+        cap_usd=settings.tts_monthly_cap_usd, usd_per_1k=settings.tts_usd_per_1k_chars,
+        stability=settings.elevenlabs_stability, similarity=settings.elevenlabs_similarity)
     # Orden de la línea editorial: audios -> render. El runner lo toma en la misma vuelta.
     result["render_job"] = await enqueue(conn, "render", {"story_id": int(payload["story_id"])})
     return result
