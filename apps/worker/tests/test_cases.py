@@ -90,22 +90,26 @@ def _speech(i, seq, pid, text, label="Sr. X"):
 def test_detectores_sobre_sesion():
     s = _session()
     records = {(10, 1): {"value": "afirmativo", "bloc": "UxP"}, (12, 2): {"value": "afirmativo", "bloc": "LLA"},
-               (10, 3): {"value": "ausente", "bloc": "UxP"}, (10, 4): {"value": "afirmativo", "bloc": "PRO"}}
-    names = {1: "CISNEROS", 2: "CHICONI", 3: "PEREZ", 4: "GOMEZ"}
+               (10, 3): {"value": "ausente", "bloc": "UxP"}, (10, 4): {"value": "afirmativo", "bloc": "PRO"},
+               (10, 6): {"value": "ausente", "bloc": "LLA"}}
+    names = {1: "CISNEROS", 2: "CHICONI", 3: "PEREZ", 4: "GOMEZ", 6: "LOPEZ"}
     largo = "Señor presidente: " + "este presupuesto recorta fondos. " * 10
     speeches = [
         _speech(1, 101, 1, "Quiero corregir el sentido de mi voto: es negativo."),
         _speech(2, 201, 2, "Para rectificar mi voto, era negativo."),
         _speech(3, 151, 1, "Quiero rectificar mi voto: es negativo."),  # resultado sin acta cargada
         _speech(7, 190, 4, "Falla la huella. Mi voto es negativo."),     # a viva voz: va a la votación siguiente
-        _speech(4, 50, 3, largo),                                         # habló y estuvo ausente
+        _speech(4, 50, 3, largo + " Por eso vamos a votar en contra."),   # anunció en contra y estuvo ausente
+        _speech(8, 55, 6, largo),                                         # habló sin postura y estuvo ausente
         _speech(5, 60, 4, largo + " Por eso vamos a votar en contra."),   # anunció en contra, votó a favor
         _speech(6, 70, 5, "Presidencia", label="Sr. Presidente (Menem)"),
     ]
     out = {(c.kind, c.person_id): c for c in detect_from_speeches({1: s}, speeches, records, names)}
     assert out[("acta_recinto", 1)].status in ("nuevo", "falta_datos")
     assert out[("acta_recinto", 2)].status == "nuevo"
-    assert ("dijo_no_voto", 3) in out
+    assert out[("dijo_no_voto", 3)].evidence["postura"] == "negativo"
+    assert out[("dijo_no_voto", 3)].title == "PEREZ: dijo en contra y figura ausente en la votación"
+    assert ("dijo_no_voto", 6) not in out  # habló sin anunciar postura: no hay cruce (revisión del 28/12/2026)
     assert ("acta_recinto", 4) not in out  # GOMEZ no tiene voto cargado en 6072: no hay contraste
     assert out[("dijo_voto", 4)].title.startswith("GOMEZ: anunció en contra y votó a favor")
     falta = [c for c in out.values() if c.status == "falta_datos"]

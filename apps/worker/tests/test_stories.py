@@ -4,7 +4,14 @@ from datetime import UTC, datetime
 import httpx
 import pytest
 
-from app.stories.generate import build_story, display_name, first_quote, same_bill_problem, topic
+from app.stories.generate import (
+    build_story,
+    display_name,
+    first_quote,
+    order_del_dia,
+    same_bill_problem,
+    topic,
+)
 from app.stories.pipeline import NotReady, synthesize, tts_cost
 from app.stories.publish import VOICE_NOTE, metadata
 
@@ -34,6 +41,37 @@ def test_acta_recinto_gancho_opuesto_y_cierre_binario():
     assert s["slug"] == "acta-recinto-cisneros-carlos-6068"
     assert all(b["source"] for b in s["beats"])  # regla 1: todo con fuente
     assert any("pág. 304" in p for p in s["_pendiente"])
+
+
+def test_dijo_no_voto_gancho_opuesto_e_historial():
+    # revisión del 28/12/2026: "Habló en el debate" no es gancho; la postura anunciada contra el acta
+    acta = ACTA | {"valor": "ausente"}
+    case = {"id": 7, "kind": "dijo_no_voto", "title": "X",
+            "evidence": {"actas": [acta], "speeches": [SPEECH], "frase": "vamos a votar en contra",
+                         "postura": "negativo"}}
+    history = [{"acta": 6068, "valor": "ausente"}, {"acta": 6069, "valor": "negativo"},
+               {"acta": 6071, "valor": "negativo"}, {"acta": 6072, "valor": "abstencion"}]
+    s = build_story(case, {"full_name": "PEREZ, ANA"}, {6068: {"afirmativos": 137, "negativos": 111}}, history)
+    hook = s["beats"][0]
+    assert hook["big"] == "Dijo: EN CONTRA" and hook["versus"] == "Acta: AUSENTE"
+    assert "Habló" not in json.dumps(s, ensure_ascii=False)
+    assert [b["kind"] for b in s["beats"]] == ["hook", "quote", "headline", "stat", "end"]
+    hist = s["beats"][2]
+    assert hist["text"] == "**2 EN CONTRA** · 1 ABSTENCIÓN · 1 AUSENTE"
+    assert hist["narration"] == "En las 4 votaciones de ese tema, ese día: 2 en contra, 1 abstención y 1 ausente."
+    assert hist["minSeconds"] >= 5 and "Acta 6072" in hist["source"]
+    assert s["beats"][1]["quote"] == "vamos a votar en contra"
+
+
+def test_historial_con_una_sola_votacion_no_se_muestra():
+    s = build_story(CASE, {"full_name": "CISNEROS, CARLOS"}, None, [{"acta": 6068, "valor": "afirmativo"}])
+    assert [b["kind"] for b in s["beats"]] == ["hook", "quote", "end"]
+
+
+def test_order_del_dia():
+    assert order_del_dia("O.D. 661 - PRESUPUESTO") == "661"
+    assert order_del_dia("MODIFICACIÓN AL CAPÍTULO II. OD 661- PRE") == "661"
+    assert order_del_dia("EXPTE. 71-S-2026") is None
 
 
 def test_voto_voto_muestra_historial_y_cambio_de_bloque():

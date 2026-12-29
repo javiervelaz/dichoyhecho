@@ -3,7 +3,9 @@
 Cruzan dos documentos oficiales sobre la misma persona y dejan candidatos en `case_candidates`:
 
 1. dijo_voto     anunció en el recinto cómo iba a votar y el acta registra otra cosa.
-2. dijo_no_voto  habló en el debate y en la votación siguiente figura ausente o se abstuvo.
+2. dijo_no_voto  anunció en el debate que votaba a favor o en contra y en la votación siguiente figura
+                 ausente (haber hablado sin anunciar postura no es un caso; una abstención
+                 después de anunciar postura es un caso de Dijo / Votó).
 3. voto_voto     votó el mismo expediente a favor y en contra en fechas distintas.
 4. cambio_banca  lo mismo, pero con bloques distintos en cada votación.
 5. acta_recinto  rectificó su voto en voz alta y el acta no lo refleja.
@@ -341,18 +343,22 @@ def detect_from_speeches(sessions: dict[int, Session], speeches: Iterable[dict],
         s = sessions[source_id]
         v = debate_vote_after(s, sp["seq"])
         rec = records.get((v.id, pid)) if v else None
-        if not rec or rec["value"] not in ("ausente", "sin_votar", "abstencion"):
+        # la abstención con un anuncio a favor o en contra ya es un caso de Dijo / Votó (detector 1)
+        if not rec or rec["value"] not in ("ausente", "sin_votar"):
             continue
         st = stated_value(sp["text"])
-        if rec["value"] == "abstencion" and st and st[0] == "abstencion":
-            continue  # anunció que se abstenía: no hay contraste
+        # Línea editorial: "defendió una postura en el debate". Haber hablado no alcanza: sin un anuncio
+        # de voto a favor o en contra no hay contraste ni gancho de palabras opuestas (revisión del 28/12/2026).
+        if not st or st[0] not in ("afirmativo", "negativo"):
+            continue
         name = names.get(pid, sp["speaker_label"])
         out.append(Candidate(
             "dijo_no_voto", f"dijo_no_voto:{pid}:{v.id}", pid,
-            f"{name}: habló en el debate y figura {VALUE_LABEL[rec['value']]} en la votación",
-            f"Acta {v.acta} ({v.description[:90]}). Incluir su argumento si explicó la ausencia o la abstención.",
+            f"{name}: dijo {VALUE_LABEL[st[0]]} y figura {VALUE_LABEL[rec['value']]} en la votación",
+            f"Frase: \"{st[1]}\". Acta {v.acta} ({v.description[:90]}). Incluir su argumento si explicó la "
+            "ausencia o la abstención.",
             (0.8 if rec["value"] != "abstencion" else 0.5) + (0.1 if sp["link_status"] == "verificado" else 0),
-            {"actas": [acta_ev(v, rec)], "speeches": [speech_ev(sp, s)]}))
+            {"actas": [acta_ev(v, rec)], "speeches": [speech_ev(sp, s)], "frase": st[1], "postura": st[0]}))
     return out
 
 
