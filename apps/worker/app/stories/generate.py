@@ -195,7 +195,44 @@ EDITORIAL_LINE = {"bloque_partido": "que_se_decidio", "margen_ajustado": "datos_
 BLOC_KINDS = ("rompio_bloque", "general_particular", "bloque_partido", "margen_ajustado")
 
 
-def build_story(case: dict, person: dict | None, totals: dict[int, dict] | None = None) -> dict:
+HISTORY_MIN_SECONDS = 5.0  # lleva la plantilla a ≥18 s (revisión del 28/12/2026: 13-15 s no alcanzaba)
+OD_RE = re.compile(r"\bO\.?\s*D\.?\s*0*(\d+)\b", re.IGNORECASE)
+
+
+def order_del_dia(desc: str) -> str | None:
+    """'O.D. 661 - PRESUPUESTO…' u 'OD 661- PRE…' -> '661'."""
+    m = OD_RE.search(desc or "")
+    return m.group(1) if m else None
+
+
+def history_beat(tema: str, history: list[dict]) -> dict | None:
+    """Historial completo de la persona en el mismo tema (línea editorial: se muestran todos los votos).
+
+    `history`: votos de la persona en las actas oficiales del mismo orden del día y el mismo día.
+    Con una sola votación no hay historial que mostrar.
+    """
+    if len(history) < 2:
+        return None
+    counts: dict[str, int] = {}
+    for h in history:
+        counts[h["valor"]] = counts.get(h["valor"], 0) + 1
+    order = ["afirmativo", "negativo", "abstencion", "ausente", "sin_votar"]
+    parts = [(VALOR[k], counts[k]) for k in order if counts.get(k)]
+    n = len(history)
+    text = " · ".join(f"**{c} {lbl}**" if i == 0 else f"{c} {lbl}" for i, (lbl, c) in enumerate(parts))
+    spoken = {"afirmativo": ("a favor", "a favor"), "negativo": ("en contra", "en contra"),
+              "abstencion": ("abstención", "abstenciones"), "ausente": ("ausente", "ausentes"),
+              "sin_votar": ("sin votar", "sin votar")}
+    items = [f"{counts[k]} {spoken[k][0] if counts[k] == 1 else spoken[k][1]}" for k in order if counts.get(k)]
+    narr = items[0] if len(items) == 1 else ", ".join(items[:-1]) + " y " + items[-1]
+    src = " · ".join(f"Acta {h['acta']}" for h in history)
+    return {"kind": "headline", "kicker": f"Sus {n} votaciones · {tema}", "text": text,
+            "narration": f"En las {n} votaciones de ese tema, ese día: {narr}.",
+            "source": src + " (votaciones.hcdn.gob.ar)", "minSeconds": HISTORY_MIN_SECONDS}
+
+
+def build_story(case: dict, person: dict | None, totals: dict[int, dict] | None = None,
+                history: list[dict] | None = None) -> dict:
     """Arma la story JSON (formato de apps/render) a partir del caso y la persona."""
     kind = case["kind"]
     if kind in BLOC_KINDS:
@@ -225,8 +262,11 @@ def build_story(case: dict, person: dict | None, totals: dict[int, dict] | None 
     else:
         valor = last.get("valor", "")
         if kind == "dijo_no_voto":
-            big, versus = "Habló en el debate", f"Votó: {VALOR.get(valor, valor)}"
-            hook_narr = f"{name} habló en el debate. En la votación figura {VALOR_FIG.get(valor, valor)}."
+            # gancho de palabras opuestas: la postura anunciada contra lo que registra el acta
+            postura = ev["postura"]
+            big, versus = f"Dijo: {VALOR[postura]}", f"Acta: {VALOR.get(valor, valor)}"
+            hook_narr = (f"{name} anunció que iba a votar {VALOR_TXT[postura]}. "
+                         f"En la votación figura {VALOR_FIG.get(valor, valor)}.")
         else:
             said = said_value(case) or ("afirmativo" if valor == "negativo" else "negativo")
             label = "Dijo" if kind == "dijo_voto" else "En el recinto"
@@ -260,6 +300,9 @@ def build_story(case: dict, person: dict | None, totals: dict[int, dict] | None 
                           "text": f"{actas[0].get('bloque')} → **{actas[-1].get('bloque')}**",
                           "narration": f"En la segunda votación ya estaba en otro bloque: {actas[-1].get('bloque')}.",
                           "source": "Actas de votación: bloque de cada voto"})
+    hist = history_beat(tema, history or [])
+    if hist and kind not in ("voto_voto", "cambio_banca"):
+        beats.append(hist)
     t = totals.get(last.get("acta")) if last else None
     if t:
         beats.append({"kind": "stat", "big": t["afirmativos"], "suffix": f" a {t['negativos']}",
@@ -309,6 +352,25 @@ def same_bill_problem(kind: str, ev: dict) -> str | None:
     return None
 
 
+async def topic_history(conn: asyncpg.Connection, person_id: int, ev: dict) -> list[dict]:
+    """Votos de la persona en el mismo orden del día y la misma sesión, solo de actas con CSV oficial (regla 16)."""
+    actas = sorted(ev.get("actas") or [], key=lambda a: a["fecha"])
+    if not actas or ev.get("expediente"):
+        return []
+    last = actas[-1]
+    od = order_del_dia(last.get("descripcion", ""))
+    if not od:
+        return []
+    rows = await conn.fetch("""
+        SELECT v.hcdn_acta_id AS acta, r.value::text AS valor
+        FROM votes v JOIN vote_records r ON r.vote_id = v.id
+        WHERE r.person_id = $1 AND v.official_verified_at IS NOT NULL
+          AND v.voted_at BETWEEN $2::date - 1 AND $2::date + 2  -- sesiones que pasan la medianoche
+          AND v.description ~* ('O\\.?\\s*D\\.?\\s*0*' || $3 || '([^0-9]|$)')
+        ORDER BY v.voted_at""", person_id, date.fromisoformat(last["fecha"][:10]), od)
+    return [dict(r) for r in rows if r["valor"] != "presidente"]
+
+
 async def generate_story(conn: asyncpg.Connection, case_id: int) -> dict:
     case = await conn.fetchrow("SELECT id, kind, title, evidence, person_id, status FROM case_candidates WHERE id = $1",
                                case_id)
@@ -323,16 +385,21 @@ async def generate_story(conn: asyncpg.Connection, case_id: int) -> dict:
     problem = same_bill_problem(case["kind"], ev)
     if problem:
         raise ValueError(problem)
+    if case["kind"] == "dijo_no_voto" and ev.get("postura") not in ("afirmativo", "negativo"):
+        raise ValueError("El caso no registra una postura anunciada (a favor o en contra): sin postura no hay "
+                         "cruce Dijo / No votó ni gancho de palabras opuestas. Descartarlo en el panel.")
     person = (await conn.fetchrow("SELECT full_name FROM persons WHERE id = $1", case["person_id"])
               if case["person_id"] else None)
     acta_ids = [a["acta"] for a in ev.get("actas") or []]
+    history = await topic_history(conn, case["person_id"], ev) if case["person_id"] else []
     totals = {r["hcdn_acta_id"]: dict(r) for r in await conn.fetch("""
         SELECT v.hcdn_acta_id,
                count(*) FILTER (WHERE r.value = 'afirmativo') AS afirmativos,
                count(*) FILTER (WHERE r.value = 'negativo') AS negativos
         FROM votes v JOIN vote_records r ON r.vote_id = v.id
         WHERE v.hcdn_acta_id = ANY($1::int[]) GROUP BY v.hcdn_acta_id""", acta_ids)}
-    story = build_story(dict(case) | {"evidence": ev}, dict(person) if person else None, totals)
+    story = build_story(dict(case) | {"evidence": ev}, dict(person) if person else None, totals, history)
+    acta_ids = sorted(set(acta_ids) | {h["acta"] for h in history})
     async with conn.transaction():
         sid = await conn.fetchval("""
             INSERT INTO stories (format, status, script_author, editorial_line, question, slug, case_id, story_json)
