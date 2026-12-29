@@ -147,6 +147,9 @@ async def render(conn: asyncpg.Connection, story_id: int, *, data_dir: Path, ren
             media[f"r2_{path.suffix[1:]}"] = key
     await conn.execute("""UPDATE stories SET status = 'renderizado', updated_at = now(), media = media || $2::jsonb
                           WHERE id = $1""", story_id, json.dumps(media))
+    # el caso ya tiene su Short "para aprobar": sale de Casos → Elegidos y pasa a Usados
+    await conn.execute("""UPDATE case_candidates c SET status = 'usado', updated_at = now()
+                          FROM stories s WHERE s.id = $1 AND c.id = s.case_id AND c.status = 'elegido'""", story_id)
     if telegram and all(telegram):
         await send_preview(telegram, video, f"Render listo: {row['slug']}. Revisalo y aprobá la publicación en el panel.")
     return {"story_id": story_id, "video": str(video)}
