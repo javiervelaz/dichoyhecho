@@ -93,7 +93,10 @@ async def handle_import_listado(conn, http, payload):
 
 
 async def handle_import_votos(conn, http, payload):
-    return await listado.import_votos(conn, Path(settings.data_dir) / "import" / "actas")
+    # el panel sube un acta por vez: se importa solo esa (sin payload, todas las de la carpeta)
+    acta = payload.get("acta") if payload else None
+    return await listado.import_votos(conn, Path(settings.data_dir) / "import" / "actas",
+                                      only_acta=int(acta) if acta else None)
 
 
 async def handle_detect_cases(conn, http, payload):

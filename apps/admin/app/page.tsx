@@ -789,8 +789,11 @@ async function Actas() {
       <button type="submit">Subir CSV</button>
     </form>
   );
+  const importing = rows.some((r) => r.importacion === "queued" || r.importacion === "running");
   return (
     <>
+      {/* Se recarga sola solo mientras haya una importación en curso */}
+      {importing && <meta httpEquiv="refresh" content="15" />}
       <p className="rule">
         La HCDN rechaza los pedidos automáticos (regla 16): el CSV oficial se baja a mano. Abrí el acta, descargá el
         CSV y subilo acá sin modificarlo. El worker controla que los totales coincidan con el acta y lo importa;
@@ -806,6 +809,13 @@ async function Actas() {
             </div>
             <p className="note">{r.descripcion}</p>
             <p className="where">{r.motivos.join(" · ")}</p>
+            {(r.importacion === "queued" || r.importacion === "running") && (
+              <p className="alert ok">
+                ⏳ CSV recibido: {r.importacion === "running" ? "importando" : "en cola para importar"}. El worker hace un
+                trabajo por vez (si hay un render en curso, espera a que termine). Esta página se actualiza sola.
+              </p>
+            )}
+            {r.importacion === "failed" && <p className="alert error">La importación falló: {r.error}</p>}
             <div className="row">
               <a className="src" href={actaUrl(r.acta)} target="_blank" rel="noreferrer">
                 Abrir en votaciones.hcdn.gob.ar ↗

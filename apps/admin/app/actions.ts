@@ -392,6 +392,6 @@ export async function uploadActa(form: FormData): Promise<void> {
     backActas((e as Error).message);
   }
   revalidatePath("/");
-  backActas(undefined, `Acta ${acta}: CSV recibido (${res!.votos} votos). Importando (job ${res!.job_id}); `
-    + "en un minuto desaparece de la lista.");
+  backActas(undefined, `Acta ${acta}: CSV recibido (${res!.votos} votos), importación en cola (job ${res!.job_id}). `
+    + "Cuando termine, el acta sale de la lista.");
 }
