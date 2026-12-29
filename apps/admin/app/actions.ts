@@ -8,7 +8,7 @@ import { fullName, normalizeFicha, slugify } from "@/lib/names";
 import { PERIOD } from "@/lib/queries";
 import { normalizeForQuote, quoteProblem } from "@/lib/quotes";
 import { topicBySlug } from "@/lib/topics";
-import { enqueue, uploadPortrait as putPortrait } from "@/lib/worker";
+import { enqueue, uploadActaCsv, uploadPortrait as putPortrait } from "@/lib/worker";
 import { clashes, storyProblems, type Story } from "@/lib/story-format";
 import { scheduled } from "@/lib/stories";
 
@@ -366,4 +366,32 @@ export async function uploadPortrait(form: FormData): Promise<void> {
   }
   revalidatePath("/");
   back(from, undefined, `Retrato ${name} subido.`);
+}
+
+// ── Actas sin CSV oficial (regla 16): se bajan a mano de votaciones.hcdn.gob.ar y se suben acá ──
+
+function backActas(msg?: string, ok?: string): never {
+  const q = new URLSearchParams({ tab: "actas" });
+  if (msg) q.set("error", msg);
+  if (ok) q.set("ok", ok);
+  redirect(`/?${q.toString()}`);
+}
+
+/** Sube el CSV oficial de un acta: el worker lo valida contra lo cargado, lo guarda y encola import_votos. */
+export async function uploadActa(form: FormData): Promise<void> {
+  await currentUser();
+  const acta = Number(form.get("acta"));
+  if (!Number.isInteger(acta) || acta <= 0) backActas("Número de acta inválido.");
+  const file = form.get("file");
+  if (!(file instanceof File) || file.size === 0) backActas("Elegí el archivo CSV del acta.");
+  if (file.size > 1024 * 1024) backActas("El CSV pesa más de 1 MB: no parece el de un acta.");
+  let res: { votos: number; job_id: number } | undefined;
+  try {
+    res = await uploadActaCsv(acta, await file.arrayBuffer());
+  } catch (e) {
+    backActas((e as Error).message);
+  }
+  revalidatePath("/");
+  backActas(undefined, `Acta ${acta}: CSV recibido (${res!.votos} votos). Importando (job ${res!.job_id}); `
+    + "en un minuto desaparece de la lista.");
 }

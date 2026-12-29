@@ -1,9 +1,10 @@
 import {
-  approvePublish, discardStory, generateStory, rerender, retryStep, saveStory, uploadPortrait, verifyStory,
+  approvePublish, discardStory, generateStory, rerender, retryStep, saveStory, uploadActa, uploadPortrait, verifyStory,
 } from "./actions";
 import { STORY_STATUSES, storyCounts, storyList, type StoryStatus } from "@/lib/stories";
 import { currentStep, estimatedSeconds, portraitsOf, storyProblems, type Progress } from "@/lib/story-format";
 import { portraitStatus } from "@/lib/worker";
+import { actaUrl, pendingActas } from "@/lib/actas";
 import {
   acceptQuote, addMember, addQuote, assignSpeaker, confirmProposal, discardQuote, markNotDeputy,
   rejectProposal, removeQuote, reviewCase,
@@ -40,7 +41,7 @@ type Props = {
 export default async function Page({ searchParams }: Props) {
   const params = await searchParams;
   const period = PERIOD.test(params.period ?? "") ? params.period! : "p144";
-  const tabs = ["propuestos", "nomina", "citas", "casos", "shorts", "metricas"] as const;
+  const tabs = ["propuestos", "nomina", "citas", "casos", "shorts", "actas", "metricas"] as const;
   const tab = tabs.find((t) => t === params.tab) ?? "pendientes";
   const c = await counts(period);
   const total = Object.values(c).reduce((a, b) => a + b, 0);
@@ -73,6 +74,9 @@ export default async function Page({ searchParams }: Props) {
           <a className={tab === "shorts" ? "on" : ""} href="/?tab=shorts">
             Shorts
           </a>
+          <a className={tab === "actas" ? "on" : ""} href="/?tab=actas">
+            Actas
+          </a>
           <a className={tab === "metricas" ? "on" : ""} href="/?tab=metricas">
             Métricas
           </a>
@@ -83,13 +87,21 @@ export default async function Page({ searchParams }: Props) {
       </header>
       {tab === "pendientes" && <Pending period={period} />}
       {tab === "propuestos" && <Proposed period={period} />}
-      {params.error && <p className="alert error">{params.error}</p>}
+      {params.error && (
+        <p className="alert error">
+          {params.error}
+          {tab !== "actas" && params.error.includes("Actas sin CSV oficial") && (
+            <> <a href="/?tab=actas">Subí los CSV en la pestaña Actas.</a></>
+          )}
+        </p>
+      )}
       {params.ok && (
-        <p className="alert ok">{tab === "shorts" ? params.ok : `Agregado a la nómina: ${params.ok}`}</p>
+        <p className="alert ok">{tab === "shorts" || tab === "actas" ? params.ok : `Agregado a la nómina: ${params.ok}`}</p>
       )}
       {tab === "nomina" && <Nomina period={period} />}
       {tab === "citas" && <Citas topicSlug={params.topic} />}
       {tab === "metricas" && <Metricas />}
+      {tab === "actas" && <Actas />}
       {tab === "shorts" && (
         <Shorts status={STORY_STATUSES.find((x) => x === params.status) ?? "en_guion"} />
       )}
@@ -763,6 +775,48 @@ async function Shorts({ status }: { status: StoryStatus }) {
           );
         })}
       </ul>
+    </>
+  );
+}
+
+async function Actas() {
+  const rows = await pendingActas();
+  const form = (acta?: number) => (
+    <form action={uploadActa} className="row">
+      {acta ? <input type="hidden" name="acta" value={acta} />
+        : <input type="number" name="acta" min={1} placeholder="N.º de acta" required />}
+      <input type="file" name="file" accept=".csv,text/csv" required />
+      <button type="submit">Subir CSV</button>
+    </form>
+  );
+  return (
+    <>
+      <p className="rule">
+        La HCDN rechaza los pedidos automáticos (regla 16): el CSV oficial se baja a mano. Abrí el acta, descargá el
+        CSV y subilo acá sin modificarlo. El worker controla que los totales coincidan con el acta y lo importa;
+        recién ahí el acta puede ir a pantalla.
+      </p>
+      {!rows.length && <p className="empty">No hay actas pendientes: todas las que usan los Shorts y los casos tienen su CSV oficial.</p>}
+      <ul className="cards">
+        {rows.map((r) => (
+          <li key={r.acta} className="card">
+            <div className="head">
+              <b>{r.short ? "🎬 " : ""}Acta {r.acta}</b>
+              <span>{r.fecha}</span>
+            </div>
+            <p className="note">{r.descripcion}</p>
+            <p className="where">{r.motivos.join(" · ")}</p>
+            <div className="row">
+              <a className="src" href={actaUrl(r.acta)} target="_blank" rel="noreferrer">
+                Abrir en votaciones.hcdn.gob.ar ↗
+              </a>
+              {form(r.acta)}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <h3>Otra acta</h3>
+      {form()}
     </>
   );
 }

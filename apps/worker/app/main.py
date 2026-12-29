@@ -8,6 +8,7 @@ from pathlib import Path
 import asyncpg
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 
+from .acta_csv import tally_csv, totals_problem
 from .config import load_settings
 from .queue import enqueue
 from .retratos import MAX_RETRATO, image_kind, valid_name
@@ -86,3 +87,35 @@ async def retrato_upload(name: str, request: Request):
     await asyncio.to_thread(tmp.write_bytes, data)
     tmp.replace(p)  # atómico: el render nunca ve un archivo a medio escribir
     return {"name": name, "bytes": len(data)}
+
+
+# ── CSV oficial de actas (regla 16): la persona lo baja de votaciones.hcdn.gob.ar y lo sube desde el panel ──
+
+
+@app.put("/import/actas/{acta_id}", dependencies=[Depends(require_token)])
+async def acta_csv_upload(acta_id: int, request: Request):
+    data = await request.body()
+    try:
+        counts = tally_csv(data)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    async with app.state.pool.acquire() as conn:
+        v = await conn.fetchrow("""SELECT id, period, reunion, acta_number FROM votes WHERE hcdn_acta_id = $1""", acta_id)
+        if not v:
+            raise HTTPException(404, f"El acta {acta_id} no está en el listado: correr ingest de actas primero")
+        if v["period"] is None or v["reunion"] is None or v["acta_number"] is None:
+            raise HTTPException(422, f"El acta {acta_id} no tiene período, reunión y número en el listado")
+        db = dict(await conn.fetch("""SELECT value::text, count(*)::int FROM vote_records WHERE vote_id = $1
+                                      GROUP BY value""", v["id"]))
+        problem = totals_problem(counts, db)
+        if problem:
+            raise HTTPException(422, problem)
+        name = f"{v['period']}-{v['reunion']}-{v['acta_number']}.csv"
+        p = Path(settings.data_dir) / "import" / "actas" / "votos" / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_suffix(".tmp")
+        await asyncio.to_thread(tmp.write_bytes, data)
+        tmp.replace(p)  # atómico: import_votos nunca lee un archivo a medio escribir
+        job_id = await enqueue(conn, "import_votos", {"acta": acta_id})
+    wake_runner(Path(settings.data_dir))
+    return {"acta": acta_id, "archivo": name, "votos": sum(counts.values()), "job_id": job_id}

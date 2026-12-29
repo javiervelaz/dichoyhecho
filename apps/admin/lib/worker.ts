@@ -48,3 +48,17 @@ export async function uploadPortrait(name: string, data: ArrayBuffer): Promise<v
     throw new Error(`El worker rechazó el retrato (${r.status})${detail ? `: ${detail}` : ""}`);
   }
 }
+
+/** Sube el CSV oficial de un acta (bajado a mano de votaciones.hcdn.gob.ar). El worker lo valida y encola import_votos. */
+export async function uploadActaCsv(acta: number, data: ArrayBuffer): Promise<{ votos: number; job_id: number }> {
+  const b = base();
+  const r = await fetch(`${b.url}/import/actas/${acta}`, {
+    method: "PUT", body: data, cache: "no-store",
+    headers: { Authorization: `Bearer ${b.token}`, "Content-Type": "text/csv" },
+  });
+  if (!r.ok) {
+    const detail = await r.json().then((j: { detail?: string }) => j.detail).catch(() => "");
+    throw new Error(`El worker rechazó el CSV del acta ${acta} (${r.status})${detail ? `: ${detail}` : ""}`);
+  }
+  return (await r.json()) as { votos: number; job_id: number };
+}
