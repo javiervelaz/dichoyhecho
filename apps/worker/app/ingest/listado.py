@@ -108,12 +108,28 @@ def read_votos_csv(path: Path, acta_id: int) -> list[VoteRow]:
     return rows
 
 
-async def import_votos(conn: asyncpg.Connection, folder: Path) -> dict[str, object]:
-    """CSV de data/import/actas/votos/{periodo}-{reunion}-{numero}.csv → vote_records."""
+def _key(path: Path) -> tuple[int, ...] | None:
+    try:
+        return tuple(int(x) for x in path.stem.split("-"))
+    except ValueError:
+        return None
+
+
+async def import_votos(conn: asyncpg.Connection, folder: Path, only_acta: int | None = None) -> dict[str, object]:
+    """CSV de data/import/actas/votos/{periodo}-{reunion}-{numero}.csv → vote_records.
+
+    `only_acta`: importa solo el CSV de esa acta (el que acaba de subir el panel) en lugar de toda la carpeta.
+    """
     keys = {(r["period"], r["reunion"], r["acta_number"]): (r["hcdn_acta_id"], r["id"]) for r in await conn.fetch(
         "SELECT id, hcdn_acta_id, period, reunion, acta_number FROM votes WHERE period IS NOT NULL")}
     done, unknown, total, mismatched = [], [], 0, []
-    for path in sorted((folder / "votos").glob("*.csv")):
+    paths = sorted((folder / "votos").glob("*.csv"))
+    if only_acta is not None:
+        wanted = {k for k, (a, _) in keys.items() if a == only_acta}
+        paths = [p for p in paths if _key(p) in wanted]
+        if not paths:
+            raise FileNotFoundError(f"No está el CSV del acta {only_acta} en {folder / 'votos'}")
+    for path in paths:
         try:
             key = tuple(int(x) for x in path.stem.split("-"))
         except ValueError:

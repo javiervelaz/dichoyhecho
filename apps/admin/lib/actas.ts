@@ -6,6 +6,9 @@ export const actaUrl = (acta: number) => `https://votaciones.hcdn.gob.ar/votacio
 
 export type PendingActa = {
   acta: number; fecha: string; descripcion: string; motivos: string[]; short: boolean;
+  /** Estado de la última importación pedida desde el panel (el worker hace un trabajo por vez). */
+  importacion: "queued" | "running" | "failed" | null;
+  error: string | null;
 };
 
 /**
@@ -32,9 +35,15 @@ export async function pendingActas(): Promise<PendingActa[]> {
            to_char(v.voted_at AT TIME ZONE 'America/Argentina/Buenos_Aires', 'DD/MM/YYYY') AS fecha,
            left(v.description, 140) AS descripcion,
            array_agg(DISTINCT n.why) AS motivos,
-           bool_or(n.why LIKE 'Short %') AS short
+           bool_or(n.why LIKE 'Short %') AS short,
+           j.status AS importacion, CASE WHEN j.status = 'failed' THEN left(j.error, 300) END AS error
     FROM needed n JOIN votes v ON v.id = n.id
-    GROUP BY v.id, v.hcdn_acta_id, v.voted_at, v.description
+    LEFT JOIN LATERAL (
+      SELECT status, error FROM jobs
+      WHERE type = 'import_votos' AND payload->>'acta' = v.hcdn_acta_id::text AND status <> 'done'
+      ORDER BY id DESC LIMIT 1
+    ) j ON true
+    GROUP BY v.id, v.hcdn_acta_id, v.voted_at, v.description, j.status, j.error
     ORDER BY short DESC, v.voted_at DESC
     LIMIT 50`) as PendingActa[];
 }
