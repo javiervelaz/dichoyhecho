@@ -10,7 +10,6 @@ from app.stories.generate import (
     first_quote,
     order_del_dia,
     same_bill_problem,
-    topic,
 )
 from app.stories.pipeline import NotReady, synthesize, tts_cost
 from app.stories.publish import VOICE_NOTE, metadata
@@ -26,7 +25,6 @@ CASE = {"id": 19, "kind": "acta_recinto", "title": "CISNEROS, CARLOS: el acta di
 
 def test_helpers():
     assert display_name("PICHETTO, MIGUEL ANGEL") == "Miguel Angel Pichetto"
-    assert topic(ACTA["descripcion"]) == "Presupuesto general de la administración…"
     assert first_quote(SPEECH["texto"]) == "quiero corregir el sentido de mi voto: es negativo"
     assert first_quote("x", "vamos a acompañar") == "vamos a acompañar"
 
@@ -190,3 +188,33 @@ def test_plantilla_margen_y_general_particular():
         A, A | {"acta": 2, "valor": "negativo", "descripcion": "O.D. 6 - LEY. ART. 12. VOT. EN PART."}]}),
         {"full_name": "PEREZ, ANA"})
     assert g["beats"][0]["versus"] == "Art. 12: EN CONTRA"
+
+
+def test_la_voz_y_el_titulo_dicen_que_ley_se_voto():
+    a = A | {"descripcion": "O.D. 350 - MODIFICACIONES A LA LEY NACIONAL DE DISCAPACIDAD. VOT. EN GRAL.",
+             "valor": "negativo"}
+    ev = {"actas": [a], "ley": "x", "bloque": {"nombre": "UxP", "mayoria": "afirmativo", "a_favor": 90,
+                                                "en_contra": 1, "rompieron": ["PEREZ, ANA"]}}
+    s = build_story(_bloc_case("rompio_bloque", ev), {"full_name": "PEREZ, ANA"})
+    ley = "Cambios a la ley nacional de discapacidad"
+    assert s["beats"][0]["narration"] == f"{ley}. Su bloque votó a favor. Ana Perez votó en contra."
+    assert s["publish"]["youtube"]["title"] == f"Su bloque: A FAVOR. Votó: EN CONTRA. {ley}"
+    assert "…" not in json.dumps(s, ensure_ascii=False)
+
+
+def test_cambio_propuesto_en_el_recinto_no_es_la_parte_de_la_ley():
+    cambio = A | {"acta": 6076, "valor": "negativo", "descripcion":
+                  "MODIFICACIÓN PROPUESTA POR EL DIP. MARTINEZ, GERMÁN AL CAPÍTULO IV. OD 661- PRESUPUESTO GENERAL"}
+    s = build_story(_bloc_case("general_particular", {"od": "661", "actas": [ACTA, cambio]}),
+                    {"full_name": "PEREZ, ANA"})
+    assert s["beats"][0]["versus"] == "Cambio al cap. IV: EN CONTRA"
+    assert "un cambio propuesto al capítulo 4" in s["beats"][0]["narration"]
+    assert any("descartar el caso" in p for p in s["_pendiente"])
+
+
+def test_nombre_largo_queda_entero_y_pide_uno_corto():
+    a = A | {"descripcion": "O.D. 9 - " + "RÉGIMEN DE PROMOCIÓN DE ACTIVIDADES " * 3 + "VOT. EN GRAL."}
+    s = build_story(_bloc_case("margen_ajustado", {"actas": [a], "totales": {
+        "afirmativos": 124, "negativos": 119, "ausentes": 7, "abstenciones": 6}}), None)
+    assert "…" not in s["beats"][0]["top"] and any("más corto" in p for p in s["_pendiente"])
+    assert len(s["publish"]["youtube"]["title"]) <= 100

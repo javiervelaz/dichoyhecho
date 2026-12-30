@@ -20,6 +20,8 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 
+from ..laws import part_name
+
 ACTA_URL = "https://votaciones.hcdn.gob.ar/votacion/{}"
 RECENT_SINCE = date(2025, 12, 10)       # composición actual de la Cámara
 MIN_BLOC = 5                            # bloques chicos: el "mayoritario" no dice nada
@@ -208,11 +210,10 @@ def detect_general_vs_article(votes: list[dict], names: dict[int, str]) -> list[
                     continue  # todo el bloque hizo lo mismo: no es un caso individual
                 seen.add(pid)
                 law = law_title(general["description"])
-                art = re.sub(r"^.*?(ART[IÍ]CULO|ART\.|CAP[IÍ]TULO|T[IÍ]TULO)", r"\1", part["description"],
-                             flags=re.IGNORECASE)[:60]
+                art = part_name(part["description"])[0]
                 out.append(BlocCandidate(
                     "general_particular", f"general_particular:{pid}:{od}:{part['acta']}", pid,
-                    f"{names.get(pid, pid)}: en general {LABEL[g['value']]}; en {art.lower()} {LABEL[r['value']]}",
+                    f"{names.get(pid, pid)}: en general {LABEL[g['value']]}; en {art[:1].lower() + art[1:]} {LABEL[r['value']]}",
                     f"O.D. {od}, {law}. Revisar qué decía ese artículo antes de armar el gancho; "
                     f"su bloque votó {LABEL[g_maj]} en general y {LABEL[p_maj]} en ese artículo.",
                     0.6,
