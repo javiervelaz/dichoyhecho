@@ -33,6 +33,26 @@ async def progress(conn: asyncpg.Connection, story_id: int, paso: str, actual: i
                                                'at', now())) WHERE id = $1""", story_id, paso, actual, total)
 
 
+KEEPALIVE_S = 120  # Neon se suspende a los 5 min sin consultas y corta las conexiones abiertas
+
+
+@contextlib.asynccontextmanager
+async def keep_awake(conn: asyncpg.Connection, every: float = KEEPALIVE_S):
+    """Consulta mínima cada 2 min mientras dura una espera larga, para no perder la conexión."""
+    async def ping() -> None:
+        while True:
+            await asyncio.sleep(every)
+            await conn.execute("SELECT 1")
+
+    task = asyncio.create_task(ping())
+    try:
+        yield
+    finally:
+        task.cancel()
+        # si un ping falló, el error aparece en la próxima consulta real
+        await asyncio.gather(task, return_exceptions=True)
+
+
 class TTSRejected(NotReady):
     """ElevenLabs rechaza el pedido por cuenta, cuota o permisos: reintentar no sirve."""
 
@@ -130,7 +150,7 @@ async def render(conn: asyncpg.Connection, story_id: int, *, data_dir: Path, ren
     story = drop_missing_background({k: v for k, v in story.items() if not k.startswith("_")} | {"draft": False},
                                     data_dir)
     await asyncio.to_thread((d / "story.json").write_text, json.dumps(story, ensure_ascii=False, indent=2))
-    async with httpx.AsyncClient(timeout=1800, transport=transport) as client:
+    async with keep_awake(conn), httpx.AsyncClient(timeout=1800, transport=transport) as client:
         r = await client.post(f"{render_url}/render", headers={"Authorization": f"Bearer {token}"},
                               json={"story": str(d / "story.json"), "audioDir": str(d / "audio"),
                                     "outBase": str(d / row["slug"])})
