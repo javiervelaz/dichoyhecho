@@ -472,6 +472,49 @@ def detect_topic_changes(rows: Iterable[dict], names: dict[int, str]) -> list[Ca
     return out
 
 
+# --- votos corregidos en el recinto -------------------------------------------------------------
+
+def corrected_votes(cands: Iterable[Candidate], canonical: dict[int, int]) -> dict[int, set[int]]:
+    """Votos que la persona corrigió en voz alta y el acta no refleja: vote_id → personas."""
+    out: dict[int, set[int]] = defaultdict(set)
+    for c in cands:
+        if c.kind == "acta_recinto" and c.status == "nuevo":
+            for a in c.evidence.get("actas", []):
+                out[a["vote_id"]].add(canonical.get(c.person_id, c.person_id))
+    return out
+
+
+def drop_corrected(cands: list, corrected: dict[int, set[int]], canonical: dict[int, int],
+                   names: dict[int, str]) -> tuple[list, int]:
+    """Saca los casos de una persona que se apoyan en un voto que ella misma corrigió en el recinto.
+
+    Caso real: Cisneros figura a favor del Presupuesto 2027 (acta 6068), pero pidió corregirlo a negativo;
+    "Rompió con su bloque" lo presentaba como un voto a favor. Ese contraste es de Acta / Recinto.
+    Los demás casos sobre esa acta siguen con los números oficiales; si nombran a quien corrigió (o cuentan
+    los votos totales), queda el aviso en la evidencia.
+    """
+    kept, dropped = [], 0
+    for c in cands:
+        if c.kind == "acta_recinto":
+            kept.append(c)
+            continue
+        pids: set[int] = set()
+        for a in c.evidence.get("actas", []):
+            pids |= corrected.get(a["vote_id"], set())
+        if c.person_id is not None and canonical.get(c.person_id, c.person_id) in pids:
+            dropped += 1
+            continue
+        # Solo donde cambia lo que se muestra: el caso nombra a esa persona o cuenta los votos totales.
+        shown = json.dumps(c.evidence.get("bloque", {}), ensure_ascii=False)
+        who = sorted(n for n in (names.get(p, str(p)) for p in pids)
+                     if c.kind == "margen_ajustado" or json.dumps(n, ensure_ascii=False) in shown)
+        if who:
+            c.evidence["corrigieron"] = who
+            c.detail += f" Ojo: pidieron corregir su voto en el recinto: {'; '.join(who)}."
+        kept.append(c)
+    return kept, dropped
+
+
 # --- orquestación ------------------------------------------------------------------------------
 
 UPSERT = """
@@ -535,7 +578,9 @@ async def load_recent_votes(conn: asyncpg.Connection) -> list[dict]:
 
 async def detect_cases(conn: asyncpg.Connection) -> dict[str, object]:
     sessions = await load_sessions(conn)
-    names = {r["id"]: r["full_name"] for r in await conn.fetch("SELECT id, full_name FROM persons")}
+    persons = await conn.fetch("SELECT id, full_name, canonical_id FROM persons")
+    names = {r["id"]: r["full_name"] for r in persons}
+    canonical = {r["id"]: r["canonical_id"] for r in persons if r["canonical_id"]}
     records = {(r["vote_id"], r["person_id"]): dict(r) for r in await conn.fetch(
         "SELECT vote_id, person_id, value::text AS value, bloc FROM vote_records WHERE person_id IS NOT NULL")}
     speeches = [dict(r) for r in await conn.fetch("""
@@ -559,6 +604,7 @@ async def detect_cases(conn: asyncpg.Connection) -> dict[str, object]:
              + [c for c in detect_vote_changes(rows, names) if c.kind != "voto_voto"]
              + detect_bloc_breaks(recent, names) + detect_bloc_splits(recent, names)
              + detect_tight_margins(recent) + detect_general_vs_article(recent, names))
+    cands, corrected = drop_corrected(cands, corrected_votes(cands, canonical), canonical, names)
     async with conn.transaction():
         before = await conn.fetchval("SELECT count(*) FROM case_candidates")
         await conn.executemany(UPSERT, [
@@ -584,6 +630,7 @@ async def detect_cases(conn: asyncpg.Connection) -> dict[str, object]:
             gaps[a] += 1
     return {
         "candidatos": len(cands), "nuevos": new, "retirados": stale, "por_tipo": dict(by_kind),
+        "descartados_por_voto_corregido": corrected,
         "resultados_leidos": len(results), "resultados_atados_a_acta": anchored, "atados_con_csv": with_csv,
         "actas_que_faltan": sorted(gaps, key=lambda a: -gaps[a])[:20],
     }
