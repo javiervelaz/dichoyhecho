@@ -15,6 +15,7 @@ from datetime import date
 import asyncpg
 
 from ..ingest.votes import slugify
+from ..laws import is_proposed_change, law_name, law_name_problem, part_name
 
 VALOR = {"afirmativo": "A FAVOR", "negativo": "EN CONTRA", "abstencion": "ABSTENCIÓN",
          "ausente": "AUSENTE", "sin_votar": "SIN VOTAR"}
@@ -53,13 +54,11 @@ def display_name(full_name: str) -> str:
     return full_name.title()
 
 
-def topic(desc: str) -> str:
-    """'O.D. 661 - PRESUPUESTO GENERAL ... DICT. DE MAY. VOT. EN GRAL.' -> 'Presupuesto general…'."""
-    t = re.sub(r"^\s*O\.?\s*D\.?\s*\d+\s*-\s*", "", desc or "")
-    t = re.split(r"\.\s*(?:DICT|VOT|MODIF)\b|\. DE LEY|\n", t, maxsplit=1)[0]
-    words = t.strip(" .").split()
-    short = " ".join(words[:5]) + ("…" if len(words) > 5 else "")
-    return short[:1].upper() + short[1:].lower() if short.isupper() else short
+def clip(text: str, limit: int) -> str:
+    """Recorta en un límite de palabra (los títulos de YouTube admiten 100 caracteres)."""
+    if len(text) <= limit:
+        return text
+    return text[:limit - 1].rsplit(" ", 1)[0].rstrip(" ,.;:") + "…"
 
 
 def fecha(iso: str) -> str:
@@ -98,11 +97,12 @@ def build_bloc_story(case: dict, person: dict | None) -> dict:
     kind, ev = case["kind"], case["evidence"]
     actas = ev.get("actas") or []
     a0 = actas[0]
-    ley = topic(ev.get("ley") or a0["descripcion"])
-    ley = ley[:1].upper() + ley[1:]
+    ley = law_name(a0["descripcion"])
     src = " · ".join(f"Acta {a['acta']}" for a in actas) + " (votaciones.hcdn.gob.ar)"
     pending = ["Revisar el guion completo contra las fuentes antes de verificar.",
                "Explicar en una línea de qué trata la ley (orden del día), sin calificativos."]
+    if problem := law_name_problem(ley):
+        pending.append(problem)
     if ev.get("corrigieron"):
         pending.append(f"Pidieron corregir su voto en el recinto: {'; '.join(ev['corrigieron'])}. "
                        "El acta no lo refleja: aclararlo o no nombrarlos.")
@@ -119,7 +119,7 @@ def build_bloc_story(case: dict, person: dict | None) -> dict:
         beats.append({"kind": "hook", "photo": photo, "top": f"{ley} · {fecha(a0['fecha'])}",
                       "big": f"Su bloque: {VALOR[maj]}", "versus": f"Votó: {VALOR[val]}",
                       "foot": f"{name} · {b['nombre']}",
-                      "narration": f"Su bloque votó {VALOR_TXT[maj]}. {name} votó {VALOR_TXT[val]}.", "source": src})
+                      "narration": f"{ley}. Su bloque votó {VALOR_TXT[maj]}. {name} votó {VALOR_TXT[val]}.", "source": src})
         beats.append({"kind": "stat", "big": n_maj, "suffix": f" a {len(others) + 1}",
                       "caption": f"así votó **{b['nombre']}** · {ley}",
                       "narration": f"En su bloque, {n_maj} votaron {VALOR_TXT[maj]} y {len(others) + 1} "
@@ -134,23 +134,26 @@ def build_bloc_story(case: dict, person: dict | None) -> dict:
                        "en el video, sin especular motivos.")
     elif kind == "general_particular":
         g, p_ = actas[0], actas[1]
-        part = re.sub(r"^.*?(ART[IÍ]CULO|ART\.|CAP[IÍ]TULO|T[IÍ]TULO)", r"\1", p_["descripcion"], flags=re.IGNORECASE)
-        part = re.split(r"\.\s*VOT", part, maxsplit=1)[0].strip(" .").capitalize()[:24]
+        part, part_spoken = part_name(p_["descripcion"])
         beats.append({"kind": "hook", "photo": photo, "top": f"{ley} · {fecha(g['fecha'])}",
                       "big": f"En general: {VALOR[g['valor']]}", "versus": f"{part}: {VALOR[p_['valor']]}",
                       "foot": f"{name} · {g.get('bloque') or ''}".strip(" ·"),
-                      "narration": f"{name} votó {VALOR_TXT[g['valor']]} de la ley en general. "
-                                   f"En {part.lower()}, {VALOR_TXT[p_['valor']]}.", "source": src})
+                      "narration": f"{ley}. En general, {name} votó {VALOR_TXT[g['valor']]}. "
+                                   f"En {part_spoken}, {VALOR_TXT[p_['valor']]}.", "source": src})
         beats.append({"kind": "record", "person": name, "bloc": g.get("bloque"),
                       "votes": [{"acta": a["acta"], "value": a["valor"], "bloc": a.get("bloque")} for a in actas],
                       "summary": f"misma ley, mismo día · O.D. {ev.get('od', '')}",
                       "narration": "La misma ley, el mismo día: dos votos distintos.", "source": src})
-        pending.append(f"Decir qué establecía {part.lower()} (O.D. {ev.get('od', '')}) y cómo votó su bloque.")
+        pending.append(f"Decir qué establecía {part_spoken} (O.D. {ev.get('od', '')}) y cómo votó su bloque.")
+        if is_proposed_change(p_["descripcion"]):
+            pending.append("La segunda votación fue sobre un cambio propuesto en el recinto, no sobre esa parte de la "
+                           "ley: apoyar la ley y rechazar el cambio (o al revés) puede ser coherente. Si no hay "
+                           "contraste, descartar el caso.")
     elif kind == "bloque_partido":
         af, ec = b.get("a_favor", []), b.get("en_contra", [])
         beats.append({"kind": "hook", "top": f"{ley} · {fecha(a0['fecha'])}", "big": f"{len(af)} a favor",
                       "versus": f"{len(ec)} en contra", "foot": b["nombre"],
-                      "narration": f"{b['nombre']} se partió: {len(af)} votaron a favor y {len(ec)} en contra.",
+                      "narration": f"{ley}. {b['nombre']} se partió: {len(af)} votaron a favor y {len(ec)} en contra.",
                       "source": src})
         beats.append({"kind": "headline", "kicker": f"{b['nombre']} · a favor", "text": _names(af, 8),
                       "narration": f"A favor: {_names(af, 8)}.", "source": f"Acta {a0['acta']}"})
@@ -165,7 +168,7 @@ def build_bloc_story(case: dict, person: dict | None) -> dict:
         beats.append({"kind": "hook", "top": f"{ley} · {fecha(a0['fecha'])}",
                       "big": f"{t['afirmativos']} a {t['negativos']}", "versus": f"{idle} no votaron",
                       "foot": "Cámara de Diputados",
-                      "narration": f"{ley}: se votó {t['afirmativos']} a {t['negativos']}. "
+                      "narration": f"{ley}. Se votó {t['afirmativos']} a {t['negativos']}. "
                                    f"Una diferencia de {abs(t['afirmativos'] - t['negativos'])} votos.",
                       "source": src})
         beats.append({"kind": "stat", "big": t["ausentes"], "caption": "**ausentes** en esa votación",
@@ -182,11 +185,11 @@ def build_bloc_story(case: dict, person: dict | None) -> dict:
               + "\n".join(f"• {b_['narration']}" for b_ in beats[1:-1]) + f"\n\n{re.sub(r'[*]', '', CLOSE[kind])}")
     return {
         "slug": f"{PREFIX[kind]}-{who}-{a0['acta']}", "draft": True, "series": SERIES[kind],
-        "question": f"¿Cómo se votó {ley.lower()}?" if not person else f"¿Cómo votó {name} {ley.lower()}?",
+        "question": f"{ley}. ¿Cómo se votó?" if not person else f"{ley}. ¿Cómo votó {name}?",
         **BACKGROUND,
         "thumbnail": {"kicker": SERIES[kind], "big": first.upper(), "stamp": second.upper(), "line": ley},
         "beats": beats,
-        "publish": {"youtube": {"title": f"{first}. {second}. {ley}"[:95], "description": tiktok},
+        "publish": {"youtube": {"title": clip(f"{first}. {second}. {ley}", 100), "description": tiktok},
                     "tiktok": {"text": tiktok, "sources": src + (". Foto: HCDN" if person else ""),
                                "hashtags": [SERIES[kind].replace(" / ", "").replace(" ", ""), "Diputados",
                                             "Congreso", "DichoYHecho"]}},
@@ -249,11 +252,14 @@ def build_story(case: dict, person: dict | None, totals: dict[int, dict] | None 
     pslug = slugify(person["full_name"])
     last = actas[-1] if actas else {}
     bloc = last.get("bloque") or ""
-    tema = ev.get("tema") or topic(last.get("descripcion", ""))
+    tema = ev.get("tema") or law_name(last.get("descripcion", ""))
     tema = tema[:1].upper() + tema[1:]
     photo = f"media/retratos/{pslug}.png"
     sp = speeches[0] if speeches else None
     pending = ["Revisar el guion completo contra las fuentes antes de verificar."]
+
+    if not ev.get("tema") and (problem := law_name_problem(tema)):
+        pending.append(problem)
 
     if kind in ("voto_voto", "cambio_banca") and len(actas) >= 2:
         a, b = actas[0], actas[-1]
@@ -318,14 +324,14 @@ def build_story(case: dict, person: dict | None, totals: dict[int, dict] | None 
         pending.append("El orador de la cita no está verificado en el panel.")
 
     slug = f"{PREFIX[kind]}-{pslug}-{last.get('acta', case['id'])}"
-    title = f"{big}. {versus}. {tema}"[:95]
+    title = clip(f"{big}. {versus}. {tema}", 100)
     tiktok = (f"{big} / {versus} 🗳️\n\n{name} ({bloc}).\n"
               + "\n".join(f"• {fecha(a['fecha'])} (acta {a['acta']}): {VALOR_TXT.get(a['valor'], a['valor'])}."
                           for a in actas)
               + f"\n\n{re.sub(r'[*]', '', CLOSE[kind])}")
     return {
         "slug": slug, "draft": True, "series": SERIES[kind],
-        "question": f"¿Cómo votó {name} en {tema.lower()} y qué había dicho?",
+        "question": f"{tema}. ¿Cómo votó {name} y qué había dicho?",
         **BACKGROUND,
         "thumbnail": {"kicker": SERIES[kind], "big": big.upper(), "stamp": versus.upper(), "line": tema},
         "beats": beats,
