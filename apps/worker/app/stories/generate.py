@@ -103,6 +103,9 @@ def build_bloc_story(case: dict, person: dict | None) -> dict:
     src = " · ".join(f"Acta {a['acta']}" for a in actas) + " (votaciones.hcdn.gob.ar)"
     pending = ["Revisar el guion completo contra las fuentes antes de verificar.",
                "Explicar en una línea de qué trata la ley (orden del día), sin calificativos."]
+    if ev.get("corrigieron"):
+        pending.append(f"Pidieron corregir su voto en el recinto: {'; '.join(ev['corrigieron'])}. "
+                       "El acta no lo refleja: aclararlo o no nombrarlos.")
     beats: list[dict] = []
     name = display_name(person["full_name"]) if person else None
     pslug = slugify(person["full_name"]) if person else None
