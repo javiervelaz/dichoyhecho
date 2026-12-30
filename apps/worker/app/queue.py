@@ -40,6 +40,31 @@ async def complete(conn: asyncpg.Connection, job_id: int, result: Any = None) ->
     )
 
 
+# Un solo runner procesa la cola: si él no está ejecutando nada, todo job en 'running' quedó cortado
+# (reinicio por deploy, proceso caído, conexión perdida antes de guardar el resultado).
+RECOVER_SQL = """
+UPDATE jobs SET
+  status = CASE WHEN type = 'publish_youtube' OR attempts >= $1 THEN 'failed' ELSE 'queued' END,
+  error = CASE WHEN type = 'publish_youtube'
+    THEN 'Subida interrumpida: revisá en YouTube Studio si el video ya está antes de reintentar'
+    ELSE 'Interrumpido: el proceso se cortó antes de terminar' END,
+  finished_at = CASE WHEN type = 'publish_youtube' OR attempts >= $1 THEN now() END,
+  run_at = now() + make_interval(mins => 5),
+  locked_at = NULL
+WHERE status = 'running'
+RETURNING id, type, status
+"""
+
+
+async def recover_interrupted(conn: asyncpg.Connection) -> list[asyncpg.Record]:
+    """Vuelve a encolar los jobs cortados. Llamar solo desde el runner y cuando no ejecuta ninguno.
+
+    La subida a YouTube no se repite sola: pudo haber terminado sin quedar registrada y se duplicaría el video.
+    Los 5 minutos de espera dan tiempo a que termine un render que siga en curso en su contenedor.
+    """
+    return await conn.fetch(RECOVER_SQL, MAX_ATTEMPTS)
+
+
 async def fail(conn: asyncpg.Connection, job_id: int, attempts: int, error: str) -> None:
     """Reintenta con espera creciente; tras MAX_ATTEMPTS queda en failed para alertar."""
     if attempts >= MAX_ATTEMPTS:

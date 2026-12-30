@@ -42,7 +42,10 @@ export async function caseCounts(): Promise<Record<string, number>> {
 export async function caseList(status: CaseStatus, kind: CaseKind | null): Promise<CaseRow[]> {
   return (await sql`
     SELECT c.id::int, c.kind, c.title, c.detail, c.score, c.status, c.missing_actas, c.note,
-           c.reviewed_by, c.story_slug, c.evidence,
+           c.reviewed_by, c.evidence,
+           -- con el guion descartado, el caso puede generar otro
+           CASE WHEN EXISTS (SELECT 1 FROM stories s WHERE s.case_id = c.id AND s.status = 'descartado')
+                THEN NULL ELSE c.story_slug END AS story_slug,
            (SELECT vr.bloc FROM vote_records vr JOIN votes v ON v.id = vr.vote_id
             WHERE vr.person_id = c.person_id ORDER BY v.voted_at DESC LIMIT 1) AS bloc
     FROM case_candidates c
