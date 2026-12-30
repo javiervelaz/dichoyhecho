@@ -22,7 +22,7 @@ from .ingest.youtube import poll_channel
 from .media.audio import SourceBlocked, fetch_audio
 from .media.storage import R2
 from .metrics.youtube import MissingCredentials
-from .queue import MAX_ATTEMPTS, claim, complete, fail
+from .queue import MAX_ATTEMPTS, claim, complete, fail, recover_interrupted
 from .stories.pipeline import NotReady
 from .stories.publish import NotReady as PublishNotReady
 from .wake import WAKE_FILE, take_wake
@@ -250,6 +250,15 @@ async def next_run_at(pool: asyncpg.Pool) -> float | None:
     return float(ts) if ts is not None else None
 
 
+async def drain(pool: asyncpg.Pool, http: PoliteClient) -> None:
+    """Recupera lo que quedó cortado y procesa la cola hasta vaciarla."""
+    async with pool.acquire() as conn:
+        for job in await recover_interrupted(conn):
+            log.warning("job %s %s había quedado cortado: pasa a %s", job["id"], job["type"], job["status"])
+    while await run_once(pool, http):
+        pass
+
+
 async def main() -> None:
     """La cola solo se consulta cuando la API avisa (archivo .wake en /data) o vence un reintento.
 
@@ -267,8 +276,7 @@ async def main() -> None:
         while True:
             if take_wake(wake) or (due is not None and time.time() >= due):
                 try:
-                    while await run_once(pool, http):
-                        pass
+                    await drain(pool, http)
                     due = await next_run_at(pool)
                 except (OSError, asyncpg.PostgresError) as exc:
                     log.error("no se pudo revisar la cola: %s", exc)

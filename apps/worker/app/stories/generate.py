@@ -387,9 +387,9 @@ async def generate_story(conn: asyncpg.Connection, case_id: int) -> dict:
         raise LookupError(f"No existe el caso {case_id}")
     if case["status"] != "elegido":
         raise ValueError(f"El caso {case_id} está en '{case['status']}': solo se generan guiones de casos elegidos")
-    existing = await conn.fetchval("SELECT id FROM stories WHERE case_id = $1", case_id)
-    if existing:
-        return {"story_id": existing, "ya_existia": True}
+    existing = await conn.fetchrow("SELECT id, status FROM stories WHERE case_id = $1 ORDER BY id DESC LIMIT 1", case_id)
+    if existing and existing["status"] != "descartado":
+        return {"story_id": existing["id"], "ya_existia": True}
     ev = json.loads(case["evidence"]) if isinstance(case["evidence"], str) else case["evidence"]
     problem = same_bill_problem(case["kind"], ev)
     if problem:
@@ -410,11 +410,24 @@ async def generate_story(conn: asyncpg.Connection, case_id: int) -> dict:
     story = build_story(dict(case) | {"evidence": ev}, dict(person) if person else None, totals, history)
     acta_ids = sorted(set(acta_ids) | {h["acta"] for h in history})
     async with conn.transaction():
-        sid = await conn.fetchval("""
-            INSERT INTO stories (format, status, script_author, editorial_line, question, slug, case_id, story_json)
-            VALUES ('short', 'en_guion', 'plantilla', $5::editorial_line, $1, $2, $3, $4::jsonb) RETURNING id""",
-            story["question"], story["slug"], case_id, json.dumps(story, ensure_ascii=False),
-            EDITORIAL_LINE.get(case["kind"], "dijo_voto"))
+        if existing:
+            # Guion descartado: se reescribe la misma story (el slug es único) y vuelve a revisión sin verificar.
+            # Las versiones anteriores quedan en story_versions.
+            sid = await conn.fetchval("""
+                UPDATE stories SET status = 'en_guion', script_author = 'plantilla', question = $2, slug = $3,
+                       story_json = $4::jsonb, media = '{}'::jsonb, verified_by = NULL, verified_at = NULL,
+                       publish_at = NULL, updated_at = now()
+                WHERE id = $1 AND status = 'descartado' RETURNING id""",
+                existing["id"], story["question"], story["slug"], json.dumps(story, ensure_ascii=False))
+            if sid is None:
+                return {"story_id": existing["id"], "ya_existia": True}
+            await conn.execute("DELETE FROM story_evidence WHERE story_id = $1", sid)
+        else:
+            sid = await conn.fetchval("""
+                INSERT INTO stories (format, status, script_author, editorial_line, question, slug, case_id, story_json)
+                VALUES ('short', 'en_guion', 'plantilla', $5::editorial_line, $1, $2, $3, $4::jsonb) RETURNING id""",
+                story["question"], story["slug"], case_id, json.dumps(story, ensure_ascii=False),
+                EDITORIAL_LINE.get(case["kind"], "dijo_voto"))
         await conn.execute("""
             INSERT INTO story_evidence (story_id, source_id, shown_as)
             SELECT $1::bigint, v.source_id, 'Acta ' || v.hcdn_acta_id FROM votes v
@@ -424,6 +437,7 @@ async def generate_story(conn: asyncpg.Connection, case_id: int) -> dict:
             SELECT DISTINCT $1::bigint, s.source_id, 'Versión taquigráfica' FROM speeches s WHERE s.id = ANY($2::bigint[])""",
             sid, [sp["speech_id"] for sp in ev.get("speeches") or [] if sp.get("speech_id")])
         await conn.execute("""INSERT INTO story_versions (story_id, version, script_md, author)
-                              VALUES ($1::bigint, 1, $2, 'plantilla')""", sid, json.dumps(story, ensure_ascii=False))
+                              SELECT $1::bigint, COALESCE(max(version), 0) + 1, $2::text, 'plantilla'
+                              FROM story_versions WHERE story_id = $1::bigint""", sid, json.dumps(story, ensure_ascii=False))
         await conn.execute("UPDATE case_candidates SET story_slug = $2 WHERE id = $1", case_id, story["slug"])
     return {"story_id": sid, "slug": story["slug"], "pendiente": story["_pendiente"]}
