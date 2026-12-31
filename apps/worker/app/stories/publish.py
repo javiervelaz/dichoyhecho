@@ -20,7 +20,6 @@ import httpx
 from ..metrics.youtube import TOKEN_URL, MissingCredentials
 
 UPLOAD = "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status"
-THUMBNAIL = "https://www.googleapis.com/upload/youtube/v3/thumbnails/set"
 VOICE_NOTE = ("La narración usa una versión clonada de la voz del creador del canal. "
               "No se generan voces ni imágenes de terceros.")
 
@@ -64,15 +63,6 @@ async def access_token(client: httpx.AsyncClient, client_id: str, secret: str, r
     if r.status_code != 200:
         raise MissingCredentials(f"Google rechazó el token de subida ({r.status_code})")
     return r.json()["access_token"]
-
-
-async def set_thumbnail(client: httpx.AsyncClient, auth: dict, video_id: str, image: Path) -> str | None:
-    """Miniatura propia del largo. Si YouTube la rechaza (cuenta sin verificar), el video queda igual: se avisa."""
-    if not image.is_file():
-        return "No está la miniatura en el volumen: subila en YouTube Studio."
-    r = await client.post(THUMBNAIL, params={"videoId": video_id}, headers=auth | {"Content-Type": "image/png"},
-                          content=await asyncio.to_thread(image.read_bytes))
-    return None if r.status_code == 200 else f"YouTube rechazó la miniatura ({r.status_code}): subila en Studio."
 
 
 async def children_to_publish(conn: asyncpg.Connection, story_id: int) -> list[int]:
@@ -123,13 +113,11 @@ async def publish_youtube(conn: asyncpg.Connection, story_id: int, *, client_id:
                                content=content)
         put.raise_for_status()
         body = put.json()
-        vid = body["id"]
-        url = f"https://www.youtube.com/watch?v={vid}" if long else f"https://www.youtube.com/shorts/{vid}"
-        # se registra antes de la miniatura: si algo falla después, un reintento no duplica el video
-        await _record(conn, story_id, vid, url, row["publish_at"])
-        thumb = await set_thumbnail(client, auth, vid, Path(media["cover"])) if long else None
+    vid = body["id"]
+    url = f"https://www.youtube.com/watch?v={vid}" if long else f"https://www.youtube.com/shorts/{vid}"
+    await _record(conn, story_id, vid, url, row["publish_at"])
     status = body.get("status", {})
     return {"story_id": story_id, "video_id": vid, "privacidad": status.get("privacyStatus"),
-            "programado": status.get("publishAt"), "miniatura": thumb,
+            "programado": status.get("publishAt"),
             "aviso": None if status.get("publishAt") else
             "YouTube no aceptó la programación: el video quedó privado (proyecto sin auditoría). Publicarlo en Studio."}

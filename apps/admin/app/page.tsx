@@ -1,5 +1,5 @@
 import {
-  approvePublish, discardStory, generateStory, rerender, retryStep, saveStory, uploadActa, uploadPortrait, verifyStory,
+  approvePublish, discardStory, generateStory, rerender, retryStep, saveStory, uploadActa, uploadPortrait, uploadThumbnails, verifyStory,
 } from "./actions";
 import { scheduled, STORY_STATUSES, storyCounts, storyList, type StoryRow, type StoryStatus } from "@/lib/stories";
 import {
@@ -675,8 +675,31 @@ async function Shorts({ status }: { status: StoryStatus }) {
         ))}
       </nav>
       {!rows.length && <p className="empty">No hay Shorts en esta lista. Elegí un caso y generá su guion.</p>}
+      {status === "publicado" && rows.some((r) => r.youtube && !thumbnailOf(r)?.ok) && (
+        <form action={uploadThumbnails} className="actions">
+          <button type="submit">Generar y subir las miniaturas que faltan</button>
+        </form>
+      )}
       <StoryCards rows={rows} tab="shorts" />
     </>
+  );
+}
+
+type Thumbnail = { ok: boolean; error?: string | null };
+const thumbnailOf = (r: StoryRow) => (r.media as { miniatura?: Thumbnail }).miniatura;
+
+function ThumbnailStatus({ r, tab }: { r: StoryRow; tab: "shorts" | "largos" }) {
+  const th = thumbnailOf(r);
+  if (th?.ok) return <p className="note">🖼 Miniatura subida a YouTube</p>;
+  return (
+    <div className={`row ${th?.error ? "alert error" : "where"}`}>
+      <span>{th?.error ? `⚠️ Miniatura: ${th.error}` : "🖼 Miniatura sin subir (después de publicar, sale sola en unos 10 minutos)"}</span>
+      <form action={uploadThumbnails}>
+        <input type="hidden" name="id" value={r.id} />
+        <input type="hidden" name="tab" value={tab} />
+        <button type="submit" className="ghost">Subir miniatura</button>
+      </form>
+    </div>
   );
 }
 
@@ -756,6 +779,7 @@ async function StoryCards({ rows, tab }: { rows: StoryRow[]; tab: "shorts" | "la
               {r.verified_by && <p className="note">Verificado por {r.verified_by} ({r.verified_at})</p>}
               {r.publish_at && <p className="note">Programado: {r.publish_at}</p>}
               {r.youtube && <a className="src" href={r.youtube} target="_blank" rel="noreferrer">Ver en YouTube</a>}
+              {r.youtube && <ThumbnailStatus r={r} tab={tab} />}
               {["en_guion", "verificado", "renderizado"].includes(status) && (
                 <details>
                   <summary>Editar guion (JSON)</summary>
