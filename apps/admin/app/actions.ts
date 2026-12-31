@@ -353,6 +353,20 @@ export async function retryStep(form: FormData): Promise<void> {
   back(from, undefined, "Reintento pedido.", tabOf(form));
 }
 
+/** Rehace la miniatura con el diseño vigente y la sube a YouTube: una, o todas las publicadas que no la tienen. */
+export async function uploadThumbnails(form: FormData): Promise<void> {
+  await currentUser();
+  const one = form.get("id") ? intField(form, "id") : null;
+  const rows = (await sql`
+    SELECT s.id::int FROM stories s JOIN publications p ON p.story_id = s.id AND p.platform = 'youtube'
+    WHERE s.status = 'publicado' AND CASE WHEN ${one}::bigint IS NULL
+      THEN s.media->'miniatura'->>'ok' IS DISTINCT FROM 'true' ELSE s.id = ${one} END
+    ORDER BY p.published_at DESC LIMIT 50`) as { id: number }[];
+  for (const r of rows) await enqueue("yt_thumbnail", { story_id: r.id, regenerar: true });
+  revalidatePath("/");
+  back("publicado", undefined, `Miniaturas pedidas: ${rows.length}. Se generan y suben de a una; recargá en unos minutos.`, tabOf(form));
+}
+
 export async function discardStory(form: FormData): Promise<void> {
   await currentUser();
   const id = intField(form, "id");

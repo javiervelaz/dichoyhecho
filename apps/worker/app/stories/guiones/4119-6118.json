@@ -1,0 +1,420 @@
+{
+  "_nota": "Guion escrito a mano (30/12/2026). Lo usa generate_long.py en lugar de la plantilla para este par de actas.",
+  "leads": [
+    "KIRCHNER, MAXIMO CARLOS",
+    "PETRI, LUIS"
+  ],
+  "beats": [
+    {
+      "kind": "hook",
+      "top": "Biocombustibles",
+      "big": "2021: A FAVOR",
+      "versus": "2026: EN CONTRA",
+      "photo": "media/retratos/kirchner-maximo-carlos.png",
+      "name": "Máximo Kirchner",
+      "photo2": "media/retratos/petri-luis.png",
+      "name2": "Luis Petri",
+      "narration": "Máximo Kirchner votó a favor en dos mil veintiuno y en contra en dos mil veintiséis. Luis Petri hizo exactamente lo contrario. El tema era el mismo: los biocombustibles. Y no fueron los únicos.",
+      "source": "Actas 4119 y 6118 (votaciones.hcdn.gob.ar)"
+    },
+    {
+      "kind": "stat",
+      "big": 38,
+      "caption": "diputados en **las dos votaciones** · 2021 y 2026",
+      "narration": "Cruzamos las dos votaciones, nombre por nombre. Treinta y ocho diputados figuran en las dos.",
+      "source": "Actas 4119 y 6118 (votaciones.hcdn.gob.ar)"
+    },
+    {
+      "kind": "stat",
+      "big": 20,
+      "suffix": " de 38",
+      "caption": "**15** pasaron a en contra · **5** pasaron a favor",
+      "narration": "Quince votaron a favor de la primera ley y en contra de la segunda. Cinco hicieron el camino inverso. Son veinte personas en el lado opuesto, cinco años después.",
+      "source": "Actas 4119 y 6118 (votaciones.hcdn.gob.ar)"
+    },
+    {
+      "kind": "headline",
+      "kicker": "Son dos leyes distintas",
+      "text": "**¿Cambiaron ellos** o **cambió la ley?**",
+      "narration": "Son dos leyes distintas. Por eso la pregunta es otra: ¿cambiaron ellos o cambió la ley? Para responderla hay que abrir las dos leyes y leer qué dijo cada uno en el recinto.",
+      "source": "Actas 4119 y 6118 (votaciones.hcdn.gob.ar)"
+    },
+    {
+      "kind": "points",
+      "title": "Qué es el corte",
+      "points": [
+        "Gasoil: una parte es biodiésel",
+        "Nafta: una parte es bioetanol, de caña o de maíz",
+        "El porcentaje obligatorio se llama corte"
+      ],
+      "narration": "Primero, lo básico. Cuando cargás gasoil, una parte es biodiésel. Cuando cargás nafta, una parte es bioetanol, de caña de azúcar o de maíz. Ese porcentaje obligatorio se llama corte, y lo fija una ley.",
+      "source": "Ley 27.640, arts. 8 y 9"
+    },
+    {
+      "kind": "points",
+      "title": "La ley de 2021",
+      "points": [
+        "5 % de biodiésel · 12 % de bioetanol",
+        "El Estado fija el precio",
+        "Sin plantas de petroleras",
+        "Quien exporta biodiésel no abastece el corte"
+      ],
+      "narration": "Madrugada del dos de julio de dos mil veintiuno. Diputados aprueba un marco nuevo: cinco por ciento de biodiésel y doce por ciento de bioetanol. El Estado fija el precio. Las petroleras no pueden tener plantas de biocombustibles. Y las empresas que exportan biodiésel no pueden abastecer ese corte.",
+      "source": "Ley 27.640, arts. 5, 8, 9, 11, 13 y 14"
+    },
+    {
+      "kind": "score",
+      "score": {
+        "label": "02/07/2021",
+        "yes": 135,
+        "no": 110,
+        "abstain": 2
+      },
+      "narration": "La votación: ciento treinta y cinco a favor, ciento diez en contra y dos abstenciones.",
+      "source": "Acta 4119 · 02/07/2021"
+    },
+    {
+      "kind": "blocs",
+      "title": "Cómo votó cada bloque en 2021",
+      "rows": [
+        {
+          "name": "Frente de Todos",
+          "yes": 115,
+          "no": 0,
+          "abstain": 0
+        },
+        {
+          "name": "PRO",
+          "yes": 3,
+          "no": 45,
+          "abstain": 2
+        },
+        {
+          "name": "UCR",
+          "yes": 4,
+          "no": 40,
+          "abstain": 0
+        },
+        {
+          "name": "Coalición Cívica",
+          "yes": 0,
+          "no": 13,
+          "abstain": 0
+        },
+        {
+          "name": "Córdoba Federal",
+          "yes": 0,
+          "no": 4,
+          "abstain": 0
+        },
+        {
+          "name": "Consenso Federal",
+          "yes": 0,
+          "no": 3,
+          "abstain": 0
+        }
+      ],
+      "narration": "El Frente de Todos, que gobernaba, votó a favor. La mayor parte del PRO y de la UCR, y toda la Coalición Cívica presente, votaron en contra.",
+      "source": "Acta 4119, votos por bloque"
+    },
+    {
+      "kind": "quote",
+      "quote": "El Estado tiene que fijar el precio…",
+      "person": "Ariel Rauschenberger",
+      "bloc": "Frente de Todos · La Pampa",
+      "page": 83,
+      "narration": "Ariel Rauschenberger.",
+      "source": "Diario de Sesiones, 01/07/2021, pág. 83"
+    },
+    {
+      "kind": "points",
+      "title": "Por qué a favor en 2021",
+      "points": [
+        "Las pymes necesitan un mercado regulado",
+        "No pueden competir con las grandes aceiteras",
+        "Se abstuvo en el artículo del corte"
+      ],
+      "narration": "Rauschenberger, de La Pampa, explicó su voto así: las pymes necesitan un mercado regulado, porque no pueden competir con las grandes aceiteras. Votó a favor en general y avisó que se abstenía en el artículo del corte, porque la ley permitía bajarlo del cinco por ciento.",
+      "source": "Diario de Sesiones, 01/07/2021, págs. 83, 84 y 130"
+    },
+    {
+      "kind": "quote",
+      "quote": "una ley que va a inclinar la cancha",
+      "person": "Carlos Gutiérrez",
+      "bloc": "Córdoba Federal",
+      "page": 122,
+      "narration": "Carlos Gutiérrez.",
+      "source": "Diario de Sesiones, 01/07/2021, pág. 122"
+    },
+    {
+      "kind": "points",
+      "title": "Por qué en contra en 2021",
+      "points": [
+        "Gutiérrez: atenta contra la inversión ya hecha",
+        "Fregonese: van a cerrar pymes"
+      ],
+      "narration": "Del otro lado, Carlos Gutiérrez, de Córdoba, dijo que la ley atentaba contra las inversiones ya hechas en el sector. Y Alicia Fregonese, del PRO de Entre Ríos, dijo que iba a cerrar pymes. Los dos votaron en contra.",
+      "source": "Diario de Sesiones, 01/07/2021, págs. 104 y 121"
+    },
+    {
+      "kind": "headline",
+      "kicker": "Biodiésel en el gasoil",
+      "text": "5 % en 2021 · 7,5 % en 2022 · **10 % con la ley nueva**",
+      "narration": "Saltamos a diciembre de dos mil veintiséis. Ahora gobierna La Libertad Avanza, y se vota una ley que envió el Poder Ejecutivo. El biodiésel, que un decreto de dos mil veintidós ya había llevado a siete y medio, sube a diez por ciento. El bioetanol, de doce a quince. Los nuevos cortes rigen un año después.",
+      "source": "O.D. 699/2026, art. 12 · Decreto 438/2022 · Diario de Sesiones, 16/12/2026, págs. 265 y 266"
+    },
+    {
+      "kind": "points",
+      "title": "Lo que cambia en 2026",
+      "points": [
+        "El precio deja de fijarlo el Estado",
+        "Las grandes aceiteras entran al mercado interno",
+        "La parte de las pymes de biodiésel se achica con los años"
+      ],
+      "narration": "Pero el porcentaje no es lo único que cambia. El precio deja de fijarlo el Estado. Y las grandes aceiteras, que estaban afuera, entran al mercado interno. La parte reservada para las pymes de biodiésel se achica con los años.",
+      "source": "Diario de Sesiones, 16/12/2026, págs. 268 y 278 · O.D. 699/2026, Título II"
+    },
+    {
+      "kind": "score",
+      "score": {
+        "label": "17/12/2026 · 3:07",
+        "yes": 145,
+        "no": 69,
+        "abstain": 23
+      },
+      "narration": "Tres de la mañana del diecisiete de diciembre: ciento cuarenta y cinco a favor, sesenta y nueve en contra y veintitrés abstenciones. El Congreso la sanciona.",
+      "source": "Acta 6118 · 17/12/2026, 3:07"
+    },
+    {
+      "kind": "blocs",
+      "title": "Cómo votó cada bloque en 2026",
+      "rows": [
+        {
+          "name": "La Libertad Avanza",
+          "yes": 92,
+          "no": 0,
+          "abstain": 0
+        },
+        {
+          "name": "Unión por la Patria",
+          "yes": 11,
+          "no": 61,
+          "abstain": 8
+        },
+        {
+          "name": "Provincias Unidas",
+          "yes": 16,
+          "no": 1,
+          "abstain": 0
+        },
+        {
+          "name": "PRO",
+          "yes": 0,
+          "no": 0,
+          "abstain": 11
+        },
+        {
+          "name": "Argentina Federal",
+          "yes": 8,
+          "no": 0,
+          "abstain": 0
+        },
+        {
+          "name": "UCR",
+          "yes": 5,
+          "no": 0,
+          "abstain": 1
+        }
+      ],
+      "narration": "La Libertad Avanza votó a favor. Unión por la Patria se dividió: once a favor, sesenta y uno en contra y ocho abstenciones. El PRO se abstuvo.",
+      "source": "Acta 6118, votos por bloque"
+    },
+    {
+      "kind": "names",
+      "title": "En contra en 2021 → a favor en 2026 (5)",
+      "names": [
+        "Luis Petri",
+        "Gerardo Cipolini",
+        "Carlos Gutiérrez",
+        "José Núñez",
+        "Gisela Scaglia"
+      ],
+      "tone": "favor",
+      "foot": "Provincias Unidas: 3 · La Libertad Avanza: 1 · UCR: 1",
+      "narration": "Vamos con los cinco que votaron en contra en dos mil veintiuno y a favor ahora. Luis Petri, hoy en La Libertad Avanza. Gerardo Cipolini, de la UCR. Y tres de Provincias Unidas: Carlos Gutiérrez, José Núñez y Gisela Scaglia. Dos de ellos explicaron por qué.",
+      "source": "Actas 4119 y 6118 (votaciones.hcdn.gob.ar)"
+    },
+    {
+      "kind": "quote",
+      "quote": "Hoy sostenemos lo mismo que en 2021",
+      "person": "José Núñez",
+      "bloc": "Provincias Unidas · Santa Fe",
+      "page": 278,
+      "narration": "José Núñez.",
+      "source": "Diario de Sesiones, 16/12/2026, desde pág. 278"
+    },
+    {
+      "kind": "points",
+      "title": "El argumento de Núñez",
+      "points": [
+        "En 2021 el Estado decidía quién vendía, cuánto y a qué precio",
+        "La ley nueva termina con eso",
+        "Según él, su posición no cambió"
+      ],
+      "narration": "Núñez, de Santa Fe, recordó su voto de dos mil veintiuno. Dijo que rechazó aquella ley porque el Estado decidía quién vendía, cuánto y a qué precio. Y que esta termina con eso. Según él, su posición no cambió.",
+      "source": "Diario de Sesiones, 16/12/2026, desde pág. 278"
+    },
+    {
+      "kind": "quote",
+      "quote": "otro profundo retroceso",
+      "person": "Carlos Gutiérrez",
+      "bloc": "Provincias Unidas · Córdoba",
+      "page": 280,
+      "narration": "Carlos Gutiérrez.",
+      "source": "Diario de Sesiones, 16/12/2026, desde pág. 280 (sobre la ley 27.640)"
+    },
+    {
+      "kind": "points",
+      "title": "El argumento de Gutiérrez",
+      "points": [
+        "La ley de 2021 fue un retroceso",
+        "La nueva permite crecer",
+        "Faltó un acuerdo con las empresas que ya estaban"
+      ],
+      "narration": "Gutiérrez dijo que la ley de dos mil veintiuno había sido un retroceso y que la nueva permite crecer. También dijo que se podría haber llegado a un acuerdo con las empresas que ya estaban en el mercado, y que no se logró.",
+      "source": "Diario de Sesiones, 16/12/2026, desde pág. 280"
+    },
+    {
+      "kind": "names",
+      "title": "A favor en 2021 → en contra en 2026 (15)",
+      "names": [
+        "Máximo Kirchner",
+        "Cecilia Moreau",
+        "Vanesa Siley",
+        "Rodolfo Tailhade",
+        "Hugo Yasky",
+        "Hilda Aguirre",
+        "Sergio Casas",
+        "Itai Hagman",
+        "Aldo Leiva",
+        "Jimena López",
+        "Blanca Osuna",
+        "María Graciela Parola",
+        "Paula Penacca",
+        "Ariel Rauschenberger",
+        "Nancy Sand"
+      ],
+      "tone": "contra",
+      "foot": "Unión por la Patria: 15",
+      "narration": "Ahora, los quince que hicieron el camino inverso. Los quince son de Unión por la Patria, que en dos mil veintiuno se llamaba Frente de Todos. Entre ellos, Máximo Kirchner, Cecilia Moreau, Vanesa Siley, Rodolfo Tailhade y Hugo Yasky. En el debate de dos mil veintiséis, ninguno de los quince pidió la palabra para explicar su voto en general.",
+      "source": "Actas 4119 y 6118 (votaciones.hcdn.gob.ar) · Diario de Sesiones, 16/12/2026, págs. 262 a 299"
+    },
+    {
+      "kind": "quote",
+      "quote": "la situación es desequilibrada, es asimétrica",
+      "person": "Abelardo Ferrán",
+      "bloc": "Unión por la Patria · La Pampa",
+      "page": 285,
+      "narration": "Abelardo Ferrán.",
+      "source": "Diario de Sesiones, 16/12/2026, desde pág. 285"
+    },
+    {
+      "kind": "points",
+      "title": "Lo que dijo su bloque",
+      "points": [
+        "Ferrán: el bioetanol quedó equilibrado, el biodiésel no",
+        "Las pymes pierden lugar frente a las grandes",
+        "Rauschenberger propuso un cambio y no se aceptó"
+      ],
+      "narration": "El que sí habló fue Abelardo Ferrán, de su mismo bloque. Dijo que el bioetanol quedó equilibrado, pero el biodiésel no: que las pymes pierden su lugar frente a las grandes empresas del puerto. Rauschenberger, uno de los quince, propuso reservar una parte para las plantas alejadas del puerto. No se aceptó.",
+      "source": "Diario de Sesiones, 16/12/2026, págs. 285, 297 y 298"
+    },
+    {
+      "kind": "names",
+      "title": "A favor de las dos (7)",
+      "names": [
+        "Carlos Cisneros",
+        "Gladys Medina",
+        "Pablo Yedlin",
+        "Pablo Ansaloni",
+        "Gabriela Estévez",
+        "Germán Martínez",
+        "Jorge Rizzotti"
+      ],
+      "narration": "Siete votaron a favor de las dos leyes. Tres son de Tucumán: Carlos Cisneros, Gladys Medina y Pablo Yedlin. Según Yedlin, en esa provincia están catorce de los diecinueve ingenios azucareros del país. Y aclaró a quién acompañaba.",
+      "source": "Actas 4119 y 6118 (votaciones.hcdn.gob.ar) · Diario de Sesiones, 16/12/2026, desde pág. 289"
+    },
+    {
+      "kind": "quote",
+      "quote": "Acompañamos a Tucumán, no acompañamos al gobierno…",
+      "person": "Pablo Yedlin",
+      "bloc": "Unión por la Patria · Tucumán",
+      "page": 289,
+      "narration": "Pablo Yedlin.",
+      "source": "Diario de Sesiones, 16/12/2026, desde pág. 289"
+    },
+    {
+      "kind": "names",
+      "title": "En contra de las dos (1)",
+      "names": [
+        "Juan Carlos Giordano"
+      ],
+      "narration": "Y uno solo votó en contra de las dos: Juan Carlos Giordano, de Izquierda Socialista. En las dos sesiones dio el mismo argumento: que estas leyes benefician a las grandes empresas del sector.",
+      "source": "Diario de Sesiones, 01/07/2021, pág. 106 · Diario de Sesiones, 16/12/2026, pág. 272"
+    },
+    {
+      "kind": "names",
+      "title": "Abstención o ausencia en 2026 (10)",
+      "names": [
+        "Cristian Ritondo",
+        "Alicia Fregonese",
+        "Maximiliano Ferraro",
+        "Ricardo Daives",
+        "Estela Neder",
+        "Karina Banfi",
+        "Mónica Frade",
+        "Álvaro González",
+        "Ramiro Gutiérrez",
+        "Eduardo Valdés"
+      ],
+      "narration": "Los otros diez se abstuvieron o estuvieron ausentes en dos mil veintiséis. Ahí está Cristian Ritondo, que pidió la abstención de todo el PRO.",
+      "source": "Actas 4119 y 6118 (votaciones.hcdn.gob.ar) · Diario de Sesiones, 16/12/2026, pág. 295"
+    },
+    {
+      "kind": "score",
+      "score": {
+        "label": "Título II, biodiésel · 17/12/2026",
+        "yes": 134,
+        "no": 96,
+        "abstain": 2
+      },
+      "narration": "El PRO apoyaba subir el corte, pero pedía más lugar y más plazo para las pymes. Cuando se votó por separado el título del biodiésel, votó en contra. Se aprobó igual: ciento treinta y cuatro a noventa y seis.",
+      "source": "Acta 6119 · Diario de Sesiones, 16/12/2026, págs. 268 y 297"
+    },
+    {
+      "kind": "points",
+      "title": "Lo que cambió entre 2021 y 2026",
+      "points": [
+        "El corte: de 5 % a 10 % de biodiésel",
+        "El precio: ya no lo fija el Estado",
+        "El mercado: entran las grandes"
+      ],
+      "narration": "Entonces, ¿cambiaron ellos o cambió la ley? El porcentaje subió. El precio dejó de fijarlo el Estado. Y las grandes entraron al mercado.",
+      "source": "Actas 4119 y 6118 (votaciones.hcdn.gob.ar) · Ley 27.640 · O.D. 699/2026"
+    },
+    {
+      "kind": "end",
+      "text": "¿Cambiaron ellos o cambió la ley? **Respondé: ellos o la ley**",
+      "minSeconds": 5,
+      "narration": "Veinte de treinta y ocho diputados terminaron en el lado opuesto. Los nombres y las actas están en la descripción. Contanos qué ves vos: ¿cambiaron ellos o cambió la ley?",
+      "source": "Actas 4119 y 6118 (votaciones.hcdn.gob.ar)"
+    }
+  ],
+  "_pendiente": [
+    "O.D. 699/2026, Título II (arts. 35 a 39): confirmar que la parte reservada a las pymes de biodiésel baja con los años. El guion no da cifras porque en el recinto dieron distintas.",
+    "O.D. 699/2026: confirmar el artículo que reemplaza el precio fijado por el Estado.",
+    "Página exacta de las citas de 2026 de Núñez, Gutiérrez, Ferrán y Yedlin: la base guarda dónde empieza cada discurso.",
+    "Los 15 que pasaron a en contra: confirmar que ninguno insertó por escrito su fundamento en el Diario de Sesiones.",
+    "Revisar cada número y cada nombre contra las actas 4119, 6118 y 6119."
+  ]
+}

@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import re
 from datetime import UTC, datetime, timedelta, timezone
+from pathlib import Path
 
 import asyncpg
 
@@ -27,6 +28,16 @@ CLOSE = "¿Cambiaron ellos o cambió la ley? **Respondé: ellos o la ley**"
 CLOSE_SHORT = "¿Cambió el voto o cambió la ley? **Respondé: voto o ley**"
 DISTINCT = "Son dos leyes distintas"
 DECISION = re.compile(r"\b(vot(o|amos|aré|aremos|ar)|acompañ\w+|apoy\w+|rechaz\w+|en contra|a favor|abst\w+)\b", re.IGNORECASE)
+
+
+SCRIPTS = Path(__file__).parent / "guiones"
+
+
+def written_script(acta_a: int, acta_b: int) -> dict | None:
+    """Guion escrito a mano para este par de actas (guiones/<a>-<b>.json). Reemplaza los bloques de la plantilla;
+    título, descripción, Shorts, calendario y verificación siguen igual."""
+    f = SCRIPTS / f"{acta_a}-{acta_b}.json"
+    return json.loads(f.read_text()) if f.is_file() else None
 
 
 # ── Calendario ──
@@ -294,6 +305,10 @@ def build_shorts(topic: dict, votes: list[dict], people: list[dict]) -> list[dic
 
 # ── Base de datos ──
 
+def session_id(v: dict) -> str:
+    return f"p{v['period']}-r{v['reunion'] or 0:02d}"
+
+
 async def find_quotes(conn: asyncpg.Connection, votes: list[dict], people: list[dict]) -> list[dict]:
     """Citas cortas sobre el voto, de quienes cambiaron, en la sesión de cada votación. Una por persona y sesión."""
     flips = {p["person_id"]: p for p in people if {p["a"], p["b"]} == {"afirmativo", "negativo"}}
@@ -306,7 +321,7 @@ async def find_quotes(conn: asyncpg.Connection, votes: list[dict], people: list[
             SELECT COALESCE(p.canonical_id, p.id) AS person_id, p.full_name, sp.page, sp.text, s.external_id AS sesion
             FROM speeches sp JOIN sources s ON s.id = sp.source_id JOIN persons p ON p.id = sp.person_id
             WHERE s.external_id = $1 AND COALESCE(p.canonical_id, p.id) = ANY($2::bigint[]) AND sp.text ILIKE '%' || $3 || '%'
-            ORDER BY sp.seq""", f"p{v['period']}-r{v['reunion']:02d}", list(flips), word)
+            ORDER BY sp.seq""", session_id(v), list(flips), word)
         seen: set[int] = set()
         found = []
         for r in rows:
@@ -365,9 +380,14 @@ async def generate_long(conn: asyncpg.Connection, topic_id: int, now: datetime |
     counts = {r["pid"]: r["n"] for r in await conn.fetch("""
         SELECT COALESCE(p.canonical_id, p.id) AS pid, count(*)::int AS n FROM speeches s JOIN persons p ON p.id = s.person_id
         WHERE COALESCE(p.canonical_id, p.id) = ANY($1::bigint[]) GROUP BY 1""", [p["person_id"] for p in people])}
+    script = written_script(votes[0]["acta"], votes[1]["acta"])
     leads = {topic["lead_contra"], topic["lead_favor"]} - {None}
-    people = [p | {"discursos": counts.get(p["person_id"], 0), "lead": p["person_id"] in leads} for p in people]
-    story = build_long(topic, votes, people, await find_quotes(conn, votes, people))
+    # con guion a mano, abren los Shorts las mismas personas que el largo
+    people = [p | {"discursos": counts.get(p["person_id"], 0),
+                   "lead": p["full_name"] in script["leads"] if script else p["person_id"] in leads} for p in people]
+    story = build_long(topic, votes, people, [] if script else await find_quotes(conn, votes, people))
+    if script:
+        story |= {"beats": script["beats"], "_pendiente": script["_pendiente"]}
     shorts = build_shorts(topic, votes, people)
     dates = next_package(now or datetime.now(UTC), *await busy(conn))
     actas = [v["acta"] for v in votes]
@@ -378,7 +398,12 @@ async def generate_long(conn: asyncpg.Connection, topic_id: int, now: datetime |
             SELECT DISTINCT $1::bigint, s.id, 'Versión taquigráfica ' || s.external_id FROM sources s
             WHERE s.external_id = ANY($2::text[])""", sid,
             sorted({b["source"].split(",")[0].removeprefix("Versión taquigráfica ") for b in story["beats"]
-                    if b["kind"] == "quote"}))
+                    if b["kind"] == "quote" and not script}))
+        if script:  # las citas del guion a mano salen de las dos sesiones
+            await conn.execute("""
+                INSERT INTO story_evidence (story_id, source_id, shown_as)
+                SELECT $1::bigint, s.id, 'Versión taquigráfica ' || s.external_id FROM sources s
+                WHERE s.external_id = ANY($2::text[])""", sid, [session_id(v) for v in votes])
         ids = [await _insert(conn, s, topic_id, dates[i], actas, sid, i) for i, s in enumerate(shorts, 1)]
         await conn.execute("UPDATE long_topics SET status = 'usado' WHERE id = $1", topic_id)
     return {"story_id": sid, "shorts": ids, "fechas": [d.isoformat() for d in dates]}

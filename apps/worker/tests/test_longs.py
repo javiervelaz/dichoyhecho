@@ -150,18 +150,16 @@ def _row(tmp_path, story, **kw):
             "parent_id": None, "long_url": None} | kw
 
 
-async def test_largo_sube_con_enlace_watch_y_miniatura_sin_frenar(tmp_path):
+async def test_largo_sube_con_enlace_watch(tmp_path):
     def handler(req):
         if "token" in str(req.url):
             return httpx.Response(200, json={"access_token": "x"})
-        if "thumbnails" in str(req.url):
-            return httpx.Response(403, json={})
         if req.method == "POST":
             return httpx.Response(200, headers={"Location": "https://up/x"})
         return httpx.Response(200, json={"id": "abc", "status": {}})
     c = Conn(_row(tmp_path, {"question": "q", "format": "largo"}))
     r = await publish_youtube(c, 1, client_id="a", secret="b", refresh="c", transport=httpx.MockTransport(handler))
-    assert c.sql[0][1][2] == "https://www.youtube.com/watch?v=abc" and "403" in r["miniatura"]
+    assert c.sql[0][1][2] == "https://www.youtube.com/watch?v=abc" and r["video_id"] == "abc"
     assert await children_to_publish(c, 1) == [2, 3]
 
 
@@ -169,3 +167,77 @@ async def test_short_de_un_largo_espera_al_largo(tmp_path):
     from app.stories.publish import NotReady
     with pytest.raises(NotReady, match="largo todavía"):
         await publish_youtube(Conn(_row(tmp_path, {"question": "q"}, parent_id=9)), 1, client_id="a", secret="b", refresh="c")
+
+
+def test_guion_a_mano_de_biocombustibles_coincide_con_las_actas():
+    from app.stories.generate_long import written_script
+    s = written_script(4119, 6118)
+    g = split_people(PEOPLE)
+    listed = [len(b["names"]) for b in s["beats"] if b["kind"] == "names"]
+    assert sorted(listed) == sorted(len(v) for v in g.values())
+    assert all(b["narration"] and b["source"] for b in s["beats"])
+    assert all(len(b["quote"].split()) <= 9 and len(b["narration"].split()) <= 5 for b in s["beats"] if b["kind"] == "quote")
+    # cada apellido en pantalla está en el grupo que le corresponde según las actas
+    import unicodedata
+    def key(t):
+        t = "".join(c for c in unicodedata.normalize("NFD", t.lower()) if not unicodedata.combining(c))
+        return t.split(",")[0].split()[-1] if "," in t else t.split()[-1]
+    by_group = sorted(sorted(key(p["full_name"]) for p in v) for v in g.values())
+    assert sorted(sorted(key(n) for n in b["names"]) for b in s["beats"] if b["kind"] == "names") == by_group
+    assert written_script(1, 2) is None
+
+
+class ThumbConn:
+    def __init__(self):
+        self.saved = []
+
+    async def fetchrow(self, *_):
+        return {"slug": "s", "format": "short", "video_id": "abc"}
+
+    async def execute(self, sql, *a):
+        self.saved.append(a)
+
+
+class Yt:
+    def __init__(self, status):
+        self.status = status
+
+    async def get(self, *_):
+        return httpx.Response(200, json={"items": [{"processingDetails": {"processingStatus": self.status}}]},
+                              request=httpx.Request("GET", "https://x"))
+
+
+async def _thumb(tmp_path, status="succeeded", code=200, regenerate=False):
+    from app.stories.thumbnail import upload_thumbnail
+    d = tmp_path / "stories/s"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "s-cover.png").write_bytes(b"png")
+    seen = []
+
+    def handler(req):
+        seen.append(req)
+        if "thumbnails" in str(req.url):
+            return httpx.Response(code, json={"error": {"errors": [{"reason": "forbidden"}]}} if code != 200 else {})
+        return httpx.Response(200, json={"access_token": "x"})
+    c = ThumbConn()
+    r = await upload_thumbnail(c, 1, Yt(status), data_dir=tmp_path, render_url="http://render", token="t", client_id="a",
+                               secret="b", refresh="c", regenerate=regenerate, transport=httpx.MockTransport(handler))
+    return r, c, seen
+
+
+async def test_miniatura_espera_a_que_youtube_procese(tmp_path):
+    r, c, seen = await _thumb(tmp_path, status="processing")
+    assert r["procesando"] and not seen and not c.saved
+
+
+async def test_miniatura_se_rehace_y_sube(tmp_path):
+    r, c, seen = await _thumb(tmp_path, regenerate=True)
+    assert json.loads(seen[0].content)["onlyThumbs"] is True
+    assert seen[-1].content == b"png" and "videoId=abc" in str(seen[-1].url)
+    assert r["miniatura"] == "s-cover.png" and c.saved == [(1, None)]
+
+
+async def test_miniatura_rechazada_dice_por_que(tmp_path):
+    from app.stories.publish import NotReady
+    with pytest.raises(NotReady, match="403: forbidden"):
+        await _thumb(tmp_path, code=403)

@@ -1,5 +1,5 @@
 // Servicio de render para el worker (red interna de Docker, sin puertos publicados).
-// POST /render {story, audioDir, outBase} -> corre scripts/make-beats.mjs y responde cuando termina.
+// POST /render {story, audioDir, outBase, onlyThumbs?} -> corre scripts/make-beats.mjs y responde cuando termina.
 // Un render por vez: el VPS no tiene GPU y dos renders juntos no terminan antes.
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
@@ -29,7 +29,7 @@ createServer(async (req, res) => {
   busy = true;
   const log = [];
   const child = spawn(process.execPath, ["scripts/make-beats.mjs", job.story, job.outBase], {
-    env: { ...process.env, AUDIO_DIR: job.audioDir, REQUIRE_AUDIO: "1" },
+    env: { ...process.env, AUDIO_DIR: job.audioDir, REQUIRE_AUDIO: "1", ...(job.onlyThumbs === true ? { ONLY_THUMBS: "1" } : {}) },
   });
   child.stdout.on("data", (d) => log.push(String(d)));
   child.stderr.on("data", (d) => log.push(String(d)));
