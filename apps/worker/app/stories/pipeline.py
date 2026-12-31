@@ -33,6 +33,8 @@ async def progress(conn: asyncpg.Connection, story_id: int, paso: str, actual: i
                                                'at', now())) WHERE id = $1""", story_id, paso, actual, total)
 
 
+RENDER_TIMEOUT_S, LONG_RENDER_TIMEOUT_S = 1800, 4 * 3600  # el VPS no tiene GPU: un largo tarda mucho más
+TELEGRAM_MAX_BYTES = 49 * 1024 * 1024  # límite de sendVideo para bots: 50 MB
 KEEPALIVE_S = 120  # Neon se suspende a los 5 min sin consultas y corta las conexiones abiertas
 
 
@@ -122,7 +124,7 @@ async def synthesize(conn: asyncpg.Connection, story_id: int, *, data_dir: Path,
 
 def missing_media(story: dict, data_dir: Path) -> list[str]:
     """Retratos que la story usa y no están en el volumen (/data/media, visto por el render como public/media)."""
-    paths = [b.get("photo") for b in story.get("beats", [])]
+    paths = [b.get(k) for b in story.get("beats", []) for k in ("photo", "photo2")]
     return sorted({p for p in paths if p and not (data_dir / p).is_file()})
 
 
@@ -150,7 +152,9 @@ async def render(conn: asyncpg.Connection, story_id: int, *, data_dir: Path, ren
     story = drop_missing_background({k: v for k, v in story.items() if not k.startswith("_")} | {"draft": False},
                                     data_dir)
     await asyncio.to_thread((d / "story.json").write_text, json.dumps(story, ensure_ascii=False, indent=2))
-    async with keep_awake(conn), httpx.AsyncClient(timeout=1800, transport=transport) as client:
+    long = story.get("format") == "largo"
+    timeout = LONG_RENDER_TIMEOUT_S if long else RENDER_TIMEOUT_S
+    async with keep_awake(conn), httpx.AsyncClient(timeout=timeout, transport=transport) as client:
         r = await client.post(f"{render_url}/render", headers={"Authorization": f"Bearer {token}"},
                               json={"story": str(d / "story.json"), "audioDir": str(d / "audio"),
                                     "outBase": str(d / row["slug"])})
@@ -158,7 +162,7 @@ async def render(conn: asyncpg.Connection, story_id: int, *, data_dir: Path, ren
             raise NotReady(r.text[:300])  # problema del guion o de los archivos: reintentar no sirve
         if r.status_code != 200:
             raise RuntimeError(f"Render falló ({r.status_code}): {r.text[-500:]}")
-    video, cover = d / f"{row['slug']}.mp4", d / f"{row['slug']}-cover.png"
+    video, cover = d / f"{row['slug']}.mp4", d / f"{row['slug']}-{'thumb' if long else 'cover'}.png"
     media = {"video": str(video), "cover": str(cover), "progreso": {"paso": "listo"}}
     if r2 is not None:
         for path, ctype in ((video, "video/mp4"), (cover, "image/png")):
@@ -177,6 +181,13 @@ async def render(conn: asyncpg.Connection, story_id: int, *, data_dir: Path, ren
 
 async def send_preview(telegram: tuple[str, str], video: Path, caption: str) -> None:
     token, chat = telegram
+    if video.stat().st_size > TELEGRAM_MAX_BYTES:
+        async with httpx.AsyncClient(timeout=60) as client:
+            r = await client.post(f"https://api.telegram.org/bot{token}/sendMessage", data={
+                "chat_id": chat, "text": f"{caption}\nPesa más de 50 MB y no entra en Telegram. "
+                                         f"Está en el VPS: {video}"})
+            r.raise_for_status()
+        return
     content = await asyncio.to_thread(video.read_bytes)
     async with httpx.AsyncClient(timeout=300) as client:
         r = await client.post(f"https://api.telegram.org/bot{token}/sendVideo",

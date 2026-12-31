@@ -168,6 +168,10 @@ async def track(conn: asyncpg.Connection, yt: YouTubeOwner, now: datetime | None
     await conn.execute("""
         UPDATE yt_videos v SET story_slug = s.slug FROM publications p JOIN stories s ON s.id = p.story_id
         WHERE p.platform = 'youtube' AND p.platform_post_id = v.video_id AND v.story_slug IS NULL""")
+    # Un largo horizontal de menos de 3 minutos no es un Short: no entra en sus medianas
+    await conn.execute("""
+        UPDATE yt_videos v SET is_short = false FROM stories s
+        WHERE s.slug = v.story_slug AND s.format = 'largo' AND v.is_short""")
     return {"videos": len(items), "seguidos": fresh}
 
 

@@ -240,8 +240,13 @@ export async function reviewCase(form: FormData): Promise<void> {
 // ── Shorts (sprint 5): guion de plantilla → verificación → audios + render → publicación ──
 
 
-function back(status: string, msg?: string, ok?: string): never {
-  const q = new URLSearchParams({ tab: "shorts", status });
+/** Los largos usan las mismas acciones que los Shorts: el formulario dice desde qué pestaña vino. */
+function tabOf(form: FormData): "shorts" | "largos" {
+  return form.get("tab") === "largos" ? "largos" : "shorts";
+}
+
+function back(status: string, msg?: string, ok?: string, tab: "shorts" | "largos" = "shorts"): never {
+  const q = new URLSearchParams({ tab, status });
   if (msg) q.set("error", msg);
   if (ok) q.set("ok", ok);
   redirect(`/?${q.toString()}`);
@@ -268,8 +273,11 @@ export async function saveStory(form: FormData): Promise<void> {
   try {
     story = JSON.parse(field(form, "json")) as Story;
   } catch {
-    back(from, "El guion no es JSON válido.");
+    back(from, "El guion no es JSON válido.", undefined, tabOf(form));
   }
+  // El formato lo define la base: un largo no puede volverse Short (ni al revés) editando el JSON
+  const [cur] = (await sql`SELECT format FROM stories WHERE id = ${id}`) as { format: string }[];
+  if (cur?.format === "largo") story.format = "largo"; else delete story.format;
   const version = ((await sql`SELECT COALESCE(max(version), 0)::int + 1 AS v FROM story_versions WHERE story_id = ${id}`) as
     { v: number }[])[0]!.v;
   await sql`UPDATE stories SET story_json = ${JSON.stringify(story)}::jsonb, status = 'en_guion', verified_by = NULL,
@@ -278,7 +286,7 @@ export async function saveStory(form: FormData): Promise<void> {
   await sql`INSERT INTO story_versions (story_id, version, script_md, author)
             VALUES (${id}, ${version}, ${JSON.stringify(story)}, ${user})`;
   revalidatePath("/");
-  back("en_guion", undefined, `Guardado (versión ${version}).`);
+  back("en_guion", undefined, `Guardado (versión ${version}).`, tabOf(form));
 }
 
 /** Verificación humana (reglas 5 y 11) → audios de ElevenLabs → render, en ese orden. */
@@ -287,20 +295,20 @@ export async function verifyStory(form: FormData): Promise<void> {
   const id = intField(form, "id");
   const row = ((await sql`SELECT story_json FROM stories WHERE id = ${id} AND status = 'en_guion'`) as
     { story_json: Story }[])[0];
-  if (!row) back("en_guion", "La story ya no está en guion.");
+  if (!row) back("en_guion", "La story ya no está en guion.", undefined, tabOf(form));
   const problems = storyProblems(row.story_json);
-  if (problems.length) back("en_guion", `No se puede verificar: ${problems.join("; ")}`);
-  if (form.get("checked") !== "on") back("en_guion", "Marcá que revisaste cada dato contra su fuente.");
+  if (problems.length) back("en_guion", `No se puede verificar: ${problems.join("; ")}`, undefined, tabOf(form));
+  if (form.get("checked") !== "on") back("en_guion", "Marcá que revisaste cada dato contra su fuente.", undefined, tabOf(form));
   try {
     await sql`UPDATE stories SET status = 'verificado', verified_by = ${user}, verified_at = now(), updated_at = now()
               WHERE id = ${id}`;
   } catch (e) {
     // trigger stories_official_actas: actas sin CSV oficial
-    back("en_guion", (e as Error).message);
+    back("en_guion", (e as Error).message, undefined, tabOf(form));
   }
   await enqueue("tts", { story_id: id });
   revalidatePath("/");
-  back("verificado", undefined, "Verificado. Audios y render en curso: el video llega por Telegram.");
+  back("verificado", undefined, "Verificado. Audios y render en curso: el video llega por Telegram.", tabOf(form));
 }
 
 /** Aprueba la publicación programada en YouTube (un Short cada 24 h). */
@@ -312,8 +320,12 @@ export async function approvePublish(form: FormData): Promise<void> {
   if (Number.isNaN(at.getTime()) || at.getTime() < Date.now() + 15 * 60 * 1000) {
     back("renderizado", "La fecha tiene que ser al menos 15 minutos en el futuro.");
   }
+  const [own] = (await sql`SELECT format, parent_id::int FROM stories WHERE id = ${id}`) as { format: string; parent_id: number | null }[];
+  if (!own || own.format !== "short" || own.parent_id) {
+    back("renderizado", "Este video se programa junto con su largo, en la pestaña Videos largos.");
+  }
   const near = clashes(at, await scheduled(id));
-  if (near.length) back("renderizado", "Ya hay un Short a menos de 24 h de esa fecha: elegí otra.");
+  if (near.length) back("renderizado", "Ya hay un Short a menos de 24 h de esa fecha (o reservada por un video largo): elegí otra.");
   const updated = (await sql`UPDATE stories SET publish_at = ${at.toISOString()}, updated_at = now()
                              WHERE id = ${id} AND status = 'renderizado' AND publish_at IS NULL RETURNING id`) as { id: number }[];
   if (!updated.length) back("renderizado", "Este Short ya tiene una publicación aprobada.");
@@ -326,7 +338,7 @@ export async function rerender(form: FormData): Promise<void> {
   await currentUser();
   const id = intField(form, "id");
   await enqueue("render", { story_id: id });
-  back("verificado", undefined, "Render pedido.");
+  back("verificado", undefined, "Render pedido.", tabOf(form));
 }
 
 /** Reintenta el paso que falló (audios, render o subida), sin repetir los anteriores. */
@@ -334,21 +346,22 @@ export async function retryStep(form: FormData): Promise<void> {
   await currentUser();
   const id = intField(form, "id");
   const type = String(form.get("type"));
-  if (!["tts", "render", "publish_youtube"].includes(type)) back("verificado", "Paso desconocido.");
+  if (!["tts", "render", "publish_youtube"].includes(type)) back("verificado", "Paso desconocido.", undefined, tabOf(form));
   const from = String(form.get("from") ?? "verificado");
   await enqueue(type, { story_id: id });
   revalidatePath("/");
-  back(from, undefined, "Reintento pedido.");
+  back(from, undefined, "Reintento pedido.", tabOf(form));
 }
 
 export async function discardStory(form: FormData): Promise<void> {
   await currentUser();
   const id = intField(form, "id");
   const from = String(form.get("from") ?? "en_guion");
+  // Descartar un largo descarta también sus Shorts: sin él no tienen a dónde llevar
   await sql`UPDATE stories SET status = 'descartado', updated_at = now()
-            WHERE id = ${id} AND status IN ('en_guion', 'verificado', 'renderizado')`;
+            WHERE (id = ${id} OR parent_id = ${id}) AND status IN ('en_guion', 'verificado', 'renderizado')`;
   revalidatePath("/");
-  back(from);
+  back(from, undefined, undefined, tabOf(form));
 }
 
 /** Sube el retrato oficial (bajado a mano de la HCDN) al volumen del VPS, con el nombre que espera el guion. */
@@ -357,15 +370,15 @@ export async function uploadPortrait(form: FormData): Promise<void> {
   const name = field(form, "name");
   const from = String(form.get("from") ?? "en_guion");
   const file = form.get("file");
-  if (!(file instanceof File) || file.size === 0) back(from, "Elegí un archivo de imagen.");
-  if (file.size > 5 * 1024 * 1024) back(from, "El retrato tiene que pesar menos de 5 MB.");
+  if (!(file instanceof File) || file.size === 0) back(from, "Elegí un archivo de imagen.", undefined, tabOf(form));
+  if (file.size > 5 * 1024 * 1024) back(from, "El retrato tiene que pesar menos de 5 MB.", undefined, tabOf(form));
   try {
     await putPortrait(name, await file.arrayBuffer());
   } catch (e) {
-    back(from, (e as Error).message);
+    back(from, (e as Error).message, undefined, tabOf(form));
   }
   revalidatePath("/");
-  back(from, undefined, `Retrato ${name} subido.`);
+  back(from, undefined, `Retrato ${name} subido.`, tabOf(form));
 }
 
 // ── Actas sin CSV oficial (regla 16): se bajan a mano de votaciones.hcdn.gob.ar y se suben acá ──

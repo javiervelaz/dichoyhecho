@@ -20,7 +20,8 @@ Dominio: `dichoyhecho.ar`. Plan técnico completo: documento "Plan técnico: can
 7. **Topes de gasto que abortan.** Toda llamada paga pasa por `budget.guard()`. Si falta la
    variable de tope, el proceso no arranca. Nunca avisar y seguir.
 8. **Sin texto hardcodeado** en componentes Remotion: todo por props o `i18n.json`.
-9. **Guiones de videos largos escritos por humanos.** Los Shorts usan plantillas sobre datos.
+9. **Guiones de plantilla sobre datos, en Shorts y en largos** (los largos, desde el 30/12/2026: antes los escribía una
+   persona). Qué establece cada ley lo carga una persona, con su fuente. Ninguno se publica sin verificación humana (regla 5).
 10. **Repo público: cero secretos.** Credenciales solo en `.env` del VPS (ver `.env.example`).
 11. **La confianza de la IA no es verificación.** `ai_confidence` solo ordena la cola de revisión.
     Una afirmación o enlace es `verificado` únicamente con `verified_by` y `verified_at` (CHECK en la base).
@@ -61,6 +62,14 @@ Dominio: `dichoyhecho.ar`. Plan técnico completo: documento "Plan técnico: can
   tarjetas. Citas de 3 s como máximo; preferir el clip oficial de la HCDN del diputado diciendo la frase.
 - Publicación: un Short cada 24 h, nunca dos juntos. Un formato nuevo se prueba con un caso nuevo, no resubiendo.
 - Detalle: documentos "linea-editorial-dijo-voto" y "aprendizajes-metricas" del proyecto.
+
+## Videos largos (desde el 30/12/2026)
+
+- Un tema (`long_topics`) compara dos votaciones de años distintos. De cada tema salen **un largo y sus 3 Shorts**
+  (`stories.parent_id`): una persona que cambió en cada sentido y el dato.
+- Son dos leyes distintas y el video lo dice siempre: un voto distinto no se presenta como un cambio de opinión.
+- Calendario: largo el martes 19:00; Shorts los días +1, +3 y +5 a las 13:30. Se aprueban juntos, y los Shorts se
+  suben después del largo para llevar su enlace.
 
 ## Stack
 

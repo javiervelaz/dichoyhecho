@@ -15,6 +15,7 @@ date -Is
 post import_argentinadatos
 post link_persons
 post detect_cases
+post detect_longs
 post yt_track
 post yt_analytics
 post daily_digest

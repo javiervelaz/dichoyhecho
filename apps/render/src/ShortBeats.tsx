@@ -19,7 +19,7 @@ export const C = {
 export const SANS = "Inter, sans-serif";
 const SERIF = "'Source Serif 4', serif";
 const tone = (t?: Tone) => (t ? C[t] : C.ink);
-const SHADOW = "0 6px 30px rgba(0,0,0,.85), 0 2px 4px rgba(0,0,0,.9)";
+export const SHADOW = "0 6px 30px rgba(0,0,0,.85), 0 2px 4px rgba(0,0,0,.9)";
 
 // Entrada con rebote: da sensación de "golpe" en cada corte.
 function usePop(delay = 0, stiff = false) {
@@ -30,9 +30,9 @@ function usePop(delay = 0, stiff = false) {
 
 // El primer bloque se dibuja sin animación: el cuadro 0 es la vista previa del feed y tiene que
 // mostrar el gancho completo (aprendizaje del 13/12: la mitad desliza en el primer segundo).
-const Instant = createContext(false);
+export const Instant = createContext(false);
 
-const Pop: React.FC<{ children: React.ReactNode; delay?: number; from?: number }> = ({ children, delay = 0, from = 0.6 }) => {
+export const Pop: React.FC<{ children: React.ReactNode; delay?: number; from?: number }> = ({ children, delay = 0, from = 0.6 }) => {
   const instant = useContext(Instant);
   const p = usePop(instant ? -1000 : delay);
   return (
@@ -42,12 +42,12 @@ const Pop: React.FC<{ children: React.ReactNode; delay?: number; from?: number }
 };
 
 // **resaltado** en amarillo
-const Rich: React.FC<{ text: string }> = ({ text }) => (
+export const Rich: React.FC<{ text: string }> = ({ text }) => (
   <>{text.split(/(\*\*[^*]+\*\*)/).map((p, i) =>
     p.startsWith("**") ? <span key={i} style={{ color: C.accent }}>{p.slice(2, -2)}</span> : <span key={i}>{p}</span>)}</>
 );
 
-const Count: React.FC<{ to: number; start?: number; dur?: number }> = ({ to, start = 2, dur = 16 }) => {
+export const Count: React.FC<{ to: number; start?: number; dur?: number }> = ({ to, start = 2, dur = 16 }) => {
   const f = useCurrentFrame();
   const v = interpolate(f, [start, start + dur], [0, to], { extrapolateLeft: "clamp", extrapolateRight: "clamp",
     easing: (x) => 1 - Math.pow(1 - x, 3) });
@@ -267,6 +267,8 @@ function Visual({ b, t, story }: { b: TimedBeat; t: typeof i18n.es; story: Beats
           <Pop delay={10}><Img src={staticFile("brand/logo-blanco.svg")} alt={t.brand} style={{ height: 110, marginTop: 60 }} /></Pop>
         </Center>
       );
+    default:
+      return null; // bloques que solo existen en el largo (LongBeats)
   }
 }
 

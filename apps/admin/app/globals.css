@@ -55,3 +55,10 @@ nav.sub a { font-size: 13px; padding: 4px 10px; }
 .metrics tfoot td { font-weight: 600; background: #f3f1ec; }
 textarea.code { width: 100%; font: 12px/1.4 ui-monospace, monospace; margin: 8px 0; }
 button:disabled { opacity: .45; cursor: not-allowed; }
+.topic { display: grid; gap: 10px; margin-top: 10px; }
+.topic label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.topic input, .topic select, .topic textarea { padding: 6px; font: inherit; font-size: 14px; color: var(--ink); border: 1px solid var(--line); border-radius: 4px; }
+.topic button { justify-self: start; }
+.pairfields { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; align-items: start; }
+.package { border-top: 2px solid var(--line); margin-top: 24px; }
+.package details { margin-top: 12px; }

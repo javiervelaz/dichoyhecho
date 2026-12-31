@@ -1,0 +1,382 @@
+[
+{
+"person_id": 996,
+"full_name": "ESTEVEZ, GABRIELA BEATRIZ",
+"a": "afirmativo",
+"b": "afirmativo",
+"bloc_a": "Frente De Todos",
+"bloc_b": "Union Por La Patria",
+"district": "Córdoba",
+"discursos": 11
+},
+{
+"person_id": 1007,
+"full_name": "FREGONESE, ALICIA",
+"a": "negativo",
+"b": "abstencion",
+"bloc_a": "Pro",
+"bloc_b": "Pro",
+"district": "Entre Ríos",
+"discursos": 4
+},
+{
+"person_id": 1035,
+"full_name": "KIRCHNER, MAXIMO CARLOS",
+"a": "afirmativo",
+"b": "negativo",
+"bloc_a": "Frente De Todos",
+"bloc_b": "Union Por La Patria",
+"district": "Buenos Aires",
+"discursos": 21
+},
+{
+"person_id": 1064,
+"full_name": "MEDINA, GLADYS",
+"a": "afirmativo",
+"b": "afirmativo",
+"bloc_a": "Frente De Todos",
+"bloc_b": "Independencia",
+"district": "Tucumán",
+"discursos": 5
+},
+{
+"person_id": 1080,
+"full_name": "MOREAU, CECILIA",
+"a": "afirmativo",
+"b": "negativo",
+"bloc_a": "Frente De Todos",
+"bloc_b": "Union Por La Patria",
+"district": "Buenos Aires",
+"discursos": 30
+},
+{
+"person_id": 1115,
+"full_name": "RAUSCHENBERGER, ARIEL",
+"a": "afirmativo",
+"b": "negativo",
+"bloc_a": "Frente De Todos",
+"bloc_b": "Union Por La Patria",
+"district": "La Pampa",
+"discursos": 10
+},
+{
+"person_id": 1136,
+"full_name": "SCAGLIA, GISELA",
+"a": "negativo",
+"b": "afirmativo",
+"bloc_a": "Pro",
+"bloc_b": "Provincias Unidas",
+"district": "Santa Fe",
+"discursos": 8
+},
+{
+"person_id": 1171,
+"full_name": "YASKY, HUGO",
+"a": "afirmativo",
+"b": "negativo",
+"bloc_a": "Frente De Todos",
+"bloc_b": "Union Por La Patria",
+"district": "Buenos Aires",
+"discursos": 4
+},
+{
+"person_id": 1172,
+"full_name": "YEDLIN, PABLO RAUL",
+"a": "afirmativo",
+"b": "afirmativo",
+"bloc_a": "Frente De Todos",
+"bloc_b": "Union Por La Patria",
+"district": "Tucumán",
+"discursos": 18
+},
+{
+"person_id": 3250,
+"full_name": "CASAS, SERGIO GUILLERMO",
+"a": "afirmativo",
+"b": "negativo",
+"bloc_a": "Frente De Todos",
+"bloc_b": "Union Por La Patria",
+"district": "La Rioja",
+"discursos": 13
+},
+{
+"person_id": 3252,
+"full_name": "CIPOLINI, GERARDO",
+"a": "negativo",
+"b": "afirmativo",
+"bloc_a": "Unión Cívica Radical",
+"bloc_b": "Ucr - Union Civica Radical",
+"district": "Chaco",
+"discursos": 33
+},
+{
+"person_id": 3270,
+"full_name": "FRADE, MONICA",
+"a": "negativo",
+"b": "ausente",
+"bloc_a": "Coalicion Civica",
+"bloc_b": "Coalicion Civica",
+"district": "Buenos Aires",
+"discursos": 21
+},
+{
+"person_id": 3280,
+"full_name": "HAGMAN, ITAI",
+"a": "afirmativo",
+"b": "negativo",
+"bloc_a": "Frente De Todos",
+"bloc_b": "Union Por La Patria",
+"district": "C.A.B.A.",
+"discursos": 45
+},
+{
+"person_id": 3292,
+"full_name": "LEIVA, ALDO",
+"a": "afirmativo",
+"b": "negativo",
+"bloc_a": "Frente De Todos",
+"bloc_b": "Union Por La Patria",
+"district": "Chaco",
+"discursos": 96
+},
+{
+"person_id": 3294,
+"full_name": "LOPEZ, JIMENA",
+"a": "afirmativo",
+"b": "negativo",
+"bloc_a": "Frente De Todos",
+"bloc_b": "Union Por La Patria",
+"district": "Buenos Aires",
+"discursos": 14
+},
+{
+"person_id": 3299,
+"full_name": "MARTINEZ, GERMAN PEDRO",
+"a": "afirmativo",
+"b": "afirmativo",
+"bloc_a": "Frente De Todos",
+"bloc_b": "Union Por La Patria",
+"district": "Santa Fe",
+"discursos": 180
+},
+{
+"person_id": 3309,
+"full_name": "OSUNA, BLANCA INES",
+"a": "afirmativo",
+"b": "negativo",
+"bloc_a": "Frente De Todos",
+"bloc_b": "Union Por La Patria",
+"district": "Entre Ríos",
+"discursos": 20
+},
+{
+"person_id": 3310,
+"full_name": "PAROLA, MARIA GRACIELA",
+"a": "afirmativo",
+"b": "negativo",
+"bloc_a": "Frente De Todos",
+"bloc_b": "Union Por La Patria",
+"district": "Formosa",
+"discursos": 0
+},
+{
+"person_id": 3311,
+"full_name": "PENACCA, PAULA ANDREA",
+"a": "afirmativo",
+"b": "negativo",
+"bloc_a": "Frente De Todos",
+"bloc_b": "Union Por La Patria",
+"district": "C.A.B.A.",
+"discursos": 14
+},
+{
+"person_id": 3317,
+"full_name": "RIZZOTTI, JORGE",
+"a": "afirmativo",
+"b": "afirmativo",
+"bloc_a": "Unión Cívica Radical",
+"bloc_b": "Provincias Unidas",
+"district": "Jujuy",
+"discursos": 3
+},
+{
+"person_id": 3334,
+"full_name": "VALDES, EDUARDO FELIX",
+"a": "afirmativo",
+"b": "ausente",
+"bloc_a": "Frente De Todos",
+"bloc_b": "Union Por La Patria",
+"district": "C.A.B.A.",
+"discursos": 17
+},
+{
+"person_id": 8011,
+"full_name": "GIORDANO, JUAN CARLOS",
+"a": "negativo",
+"b": "negativo",
+"bloc_a": "Izquierda Socialista - Frente de Izquierda",
+"bloc_b": "Izquierda Socialista - Frente De Izquierda Unidad",
+"district": "Buenos Aires",
+"discursos": 57
+},
+{
+"person_id": 34685,
+"full_name": "AGUIRRE, HILDA",
+"a": "afirmativo",
+"b": "negativo",
+"bloc_a": "Frente De Todos",
+"bloc_b": "Union Por La Patria",
+"district": "La Rioja",
+"discursos": 22
+},
+{
+"person_id": 34689,
+"full_name": "FERRARO, MAXIMILIANO",
+"a": "negativo",
+"b": "abstencion",
+"bloc_a": "Coalicion Civica",
+"bloc_b": "Coalicion Civica",
+"district": "C.A.B.A.",
+"discursos": 95
+},
+{
+"person_id": 34712,
+"full_name": "ANSALONI, PABLO",
+"a": "afirmativo",
+"b": "afirmativo",
+"bloc_a": "Unidad y Equidad Federal",
+"bloc_b": "La Libertad Avanza",
+"district": "Buenos Aires",
+"discursos": 1
+},
+{
+"person_id": 34723,
+"full_name": "NEDER, ESTELA MARY",
+"a": "afirmativo",
+"b": "abstencion",
+"bloc_a": "Frente De Todos",
+"bloc_b": "Union Por La Patria",
+"district": "Santiago del Estero",
+"discursos": 2
+},
+{
+"person_id": 34738,
+"full_name": "NUÑEZ, JOSE",
+"a": "negativo",
+"b": "afirmativo",
+"bloc_a": "Pro",
+"bloc_b": "Provincias Unidas",
+"district": "Santa Fe",
+"discursos": 4
+},
+{
+"person_id": 34742,
+"full_name": "BANFI, KARINA",
+"a": "negativo",
+"b": "ausente",
+"bloc_a": "Unión Cívica Radical",
+"bloc_b": "Adelante Buenos Aires",
+"district": "Buenos Aires",
+"discursos": 11
+},
+{
+"person_id": 34758,
+"full_name": "GONZALEZ, ALVARO",
+"a": "negativo",
+"b": "ausente",
+"bloc_a": "Pro",
+"bloc_b": "Pro",
+"district": "C.A.B.A.",
+"discursos": 7
+},
+{
+"person_id": 34770,
+"full_name": "GUTIERREZ, CARLOS",
+"a": "negativo",
+"b": "afirmativo",
+"bloc_a": "Cordoba Federal",
+"bloc_b": "Provincias Unidas",
+"district": "Córdoba",
+"discursos": 8
+},
+{
+"person_id": 34773,
+"full_name": "GUTIERREZ, RAMIRO",
+"a": "afirmativo",
+"b": "ausente",
+"bloc_a": "Frente De Todos",
+"bloc_b": "Union Por La Patria",
+"district": "Buenos Aires",
+"discursos": 3
+},
+{
+"person_id": 34792,
+"full_name": "PETRI, LUIS",
+"a": "negativo",
+"b": "afirmativo",
+"bloc_a": "Unión Cívica Radical",
+"bloc_b": "La Libertad Avanza",
+"district": "Mendoza",
+"discursos": 68
+},
+{
+"person_id": 34838,
+"full_name": "CISNEROS, CARLOS",
+"a": "afirmativo",
+"b": "afirmativo",
+"bloc_a": "Frente De Todos",
+"bloc_b": "Union Por La Patria",
+"district": "Tucumán",
+"discursos": 5
+},
+{
+"person_id": 34847,
+"full_name": "DAIVES, RICARDO",
+"a": "afirmativo",
+"b": "abstencion",
+"bloc_a": "Frente De Todos",
+"bloc_b": "Union Por La Patria",
+"district": "Santiago del Estero",
+"discursos": 2
+},
+{
+"person_id": 34876,
+"full_name": "SAND, NANCY",
+"a": "afirmativo",
+"b": "negativo",
+"bloc_a": "Frente De Todos",
+"bloc_b": "Union Por La Patria",
+"district": "Corrientes",
+"discursos": 2
+},
+{
+"person_id": 34898,
+"full_name": "SILEY, VANESA RAQUEL",
+"a": "afirmativo",
+"b": "negativo",
+"bloc_a": "Frente De Todos",
+"bloc_b": "Union Por La Patria",
+"district": "Buenos Aires",
+"discursos": 17
+},
+{
+"person_id": 34912,
+"full_name": "TAILHADE, RODOLFO",
+"a": "afirmativo",
+"b": "negativo",
+"bloc_a": "Frente De Todos",
+"bloc_b": "Union Por La Patria",
+"district": "Buenos Aires",
+"discursos": 20
+},
+{
+"person_id": 45261,
+"full_name": "RITONDO, CRISTIAN A.",
+"a": "negativo",
+"b": "abstencion",
+"bloc_a": "Pro",
+"bloc_b": "Pro",
+"district": "Buenos Aires",
+"discursos": 14
+}
+]

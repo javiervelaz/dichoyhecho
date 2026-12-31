@@ -26,7 +26,8 @@ mkdirSync(path.dirname(path.resolve(outBase)), { recursive: true });
 const AUDIO_DIR = process.env.AUDIO_DIR;
 const VOICE = process.env.ESPEAK_VOICE ?? "mb-es2";
 const SPEED = process.env.ESPEAK_SPEED ?? "172";
-const PAD = Number(process.env.BEAT_PAD ?? 0.12); // aire entre beats: poco, para que no haya baches
+const LONG = story.format === "largo"; // horizontal 16:9
+const PAD = Number(process.env.BEAT_PAD ?? (LONG ? 0.4 : 0.12)); // aire entre beats: poco, para que no haya baches
 const QUOTE_MAX_S = 3; // regla editorial (9/12/2026): las citas duran como máximo 3 s
 const dur = (f) => Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]).toString().trim());
 
@@ -56,6 +57,10 @@ const gen = (name, lavfi, af) => existsSync(path.join(sfx, name)) ||
 gen("tick.wav", "sine=frequency=1800:duration=0.04", "afade=t=out:st=0.005:d=0.035,volume=0.8");
 gen("thump.wav", "sine=frequency=70:duration=0.35", "afade=t=out:st=0.02:d=0.33,volume=2.5");
 
+const LONG_KINDS = ["hook", "stat", "headline", "points", "score", "names", "blocs", "quote", "record", "end"];
+if (LONG) story.beats.forEach((b, i) => LONG_KINDS.includes(b.kind) || fail(`Bloque ${i + 1}: "${b.kind}" no tiene versión horizontal (usar ${LONG_KINDS.join(", ")})`));
+else story.beats.forEach((b, i) => ["points", "names", "blocs"].includes(b.kind) && fail(`Bloque ${i + 1}: "${b.kind}" es solo para videos largos`));
+
 let cursor = 0;
 const beats = story.beats.map((b, i) => {
   const v = voice(String(i + 1), b.narration);
@@ -79,7 +84,7 @@ console.log(`Duración: ${(cursor / FPS).toFixed(1)} s · ${beats.length} beats 
 // Texto para publicar en TikTok (out/<slug>-tiktok.txt): el de la story + fuentes + aviso de voz sintética.
 const t = JSON.parse(readFileSync(path.join(root, "src", "i18n.json"), "utf8")).es;
 const pub = story.publish?.tiktok;
-if (pub) {
+if (pub && !LONG) { // el largo no va a TikTok
   const lines = [
     ...(story.draft ? [t.pub_borrador, ""] : []),
     pub.text, "",
@@ -99,14 +104,14 @@ const serveUrl = await bundle({ entryPoint: path.join(root, "src", "index.ts"), 
 const browserExecutable = process.env.CHROME_PATH ?? null;
 
 const thumbProps = { story, lang: "es" };
-for (const [id, suffix] of [["Thumb16x9", "thumb"], ["Cover9x16", "cover"]]) {
+for (const [id, suffix] of LONG ? [["LongThumb", "thumb"]] : [["Thumb16x9", "thumb"], ["Cover9x16", "cover"]]) {
   const c = await selectComposition({ serveUrl, id, inputProps: thumbProps, browserExecutable });
   await renderStill({ composition: c, serveUrl, output: `${outBase}-${suffix}.png`, inputProps: thumbProps, browserExecutable });
   console.log(`Miniatura: ${outBase}-${suffix}.png`);
 }
 if (process.env.ONLY_THUMBS) process.exit(0);
 
-const composition = await selectComposition({ serveUrl, id: "ShortBeats", inputProps, browserExecutable });
+const composition = await selectComposition({ serveUrl, id: LONG ? "LongBeats" : "ShortBeats", inputProps, browserExecutable });
 await renderMedia({
   composition, serveUrl, codec: "h264", outputLocation: `${outBase}.raw.mp4`, inputProps, browserExecutable,
   crf: 20, audioCodec: "aac", concurrency: Number(process.env.RENDER_CONCURRENCY ?? 2),

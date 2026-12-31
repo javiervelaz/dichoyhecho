@@ -25,6 +25,7 @@ TOPICS: dict[str, str] = {
     "dnu": r"decreto de necesidad|\bdnu\b",
     "bcra": r"banco central|\bbcra\b|carta organica",
     "codigo_penal": r"codigo penal",
+    "biocombustibles": r"biocombustible|biodiesel|bioetanol",
 }
 _COMPILED = {k: re.compile(v) for k, v in TOPICS.items()}
 

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { clashes, currentStep, portraitsOf, estimatedSeconds, storyProblems, type JobStatus, type Story } from "../lib/story-format";
+import {
+  clashes, currentStep, estimatedSeconds, packageDates, packageProblems, portraitsOf, storyProblems, toLocalInput, type JobStatus, type Story,
+} from "../lib/story-format";
 
 const ok: Story = {
   slug: "acta-recinto-x-1",
@@ -71,5 +73,30 @@ describe("narración de la cita", () => {
     const st: Story = { ...ok, beats: [ok.beats[0]!, { ...ok.beats[1]!, narration: "Victoria Tolosa Paz, Unión por la Patria." }, ok.beats[2]!] };
     expect(storyProblems(st).some((x) => x.includes("narración de la cita"))).toBe(true);
     expect(storyProblems(ok)).toEqual([]);
+  });
+});
+
+describe("video largo", () => {
+  const long: Story = { ...ok, format: "largo", beats: [{ ...ok.beats[0]!, photo: "media/retratos/a.png", photo2: "media/retratos/b.png" },
+    { kind: "names", narration: "palabra ".repeat(400), source: "Acta 1" }, ok.beats[2]!] };
+  it("admite más duración y sus bloques propios; el Short no", () => {
+    expect(storyProblems(long)).toEqual([]);
+    expect(storyProblems({ ...long, format: undefined }).some((p) => p.includes('"names" no existe en los Shorts'))).toBe(true);
+    expect(portraitsOf(long)).toEqual(["a.png", "b.png"]);
+  });
+  it("calendario: Shorts a +1, +3 y +5 días, 13:30 de Argentina", () => {
+    const d = packageDates("2027-01-05T19:00")!;
+    expect(d.map(toLocalInput)).toEqual(["2027-01-05T19:00", "2027-01-06T13:30", "2027-01-08T13:30", "2027-01-10T13:30"]);
+    expect(packageDates("cualquiera")).toBeNull();
+  });
+  it("se aprueba solo con todo renderizado y sin choques", () => {
+    const d = packageDates("2027-01-05T19:00")!;
+    const shorts = [1, 2, 3].map((n) => ({ short_order: n, status: "renderizado" }));
+    const now = new Date("2027-01-02T12:00:00Z");
+    expect(packageProblems({ status: "renderizado" }, shorts, d, [], now)).toEqual([]);
+    expect(packageProblems({ status: "verificado" }, shorts, d, [], now)).toHaveLength(1);
+    expect(packageProblems({ status: "renderizado" }, shorts, d, [new Date("2027-01-08T20:00:00Z")], now)[0]).toContain("Short 2");
+    expect(packageProblems({ status: "renderizado" }, [{ short_order: 1, status: "descartado" }], d, [], now)).toEqual([]);
+    expect(packageProblems({ status: "renderizado" }, shorts, d, [], new Date("2027-01-06T00:00:00Z"))[0]).toContain("futura");
   });
 });

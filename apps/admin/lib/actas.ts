@@ -30,19 +30,19 @@ export async function pendingActas(): Promise<PendingActa[]> {
       JOIN votes v ON v.hcdn_acta_id = m.acta
       WHERE c.status = 'falta_datos' AND v.official_verified_at IS NULL
       GROUP BY v.id
+      UNION ALL
+      SELECT v.id, 'Tema de video largo: ' || t.title
+      FROM long_topics t JOIN votes v ON v.hcdn_acta_id IN (t.acta_a, t.acta_b)
+      WHERE t.status = 'nuevo' AND v.official_verified_at IS NULL
     )
     SELECT v.hcdn_acta_id AS acta,
            to_char(v.voted_at AT TIME ZONE 'America/Argentina/Buenos_Aires', 'DD/MM/YYYY') AS fecha,
            left(v.description, 140) AS descripcion,
            array_agg(DISTINCT n.why) AS motivos,
            bool_or(n.why LIKE 'Short %') AS short,
-           j.status AS importacion, CASE WHEN j.status = 'failed' THEN left(j.error, 300) END AS error
+           j.status AS importacion, CASE WHEN j.status = 'failed' THEN j.error END AS error
     FROM needed n JOIN votes v ON v.id = n.id
-    LEFT JOIN LATERAL (
-      SELECT status, error FROM jobs
-      WHERE type = 'import_votos' AND payload->>'acta' = v.hcdn_acta_id::text AND status <> 'done'
-      ORDER BY id DESC LIMIT 1
-    ) j ON true
+    LEFT JOIN acta_import_status j ON j.acta = v.hcdn_acta_id
     GROUP BY v.id, v.hcdn_acta_id, v.voted_at, v.description, j.status, j.error
     ORDER BY short DESC, v.voted_at DESC
     LIMIT 50`) as PendingActa[];
