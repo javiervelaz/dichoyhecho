@@ -71,6 +71,14 @@ Dominio: `dichoyhecho.ar`. Plan técnico completo: documento "Plan técnico: can
 - Calendario: largo el martes 19:00; Shorts los días +1, +3 y +5 a las 13:30. Se aprueban juntos, y los Shorts se
   suben después del largo para llevar su enlace.
 
+- Un par de actas puede tener guion escrito a mano en `apps/worker/app/stories/guiones/<acta_a>-<acta_b>.json`: reemplaza los
+  bloques de la plantilla; Shorts, calendario y verificación siguen igual.
+
+## Miniaturas
+
+- Todo video lleva miniatura propia: 9:16 en Shorts (`ShortCover`), 16:9 en largos (`LongThumb`). La sube el job
+  `yt_thumbnail` 10 minutos después de publicar, cuando YouTube terminó de procesar. El estado se ve en cada tarjeta.
+
 ## Stack
 
 - Orquestación: n8n (instancia existente), llama a los servicios por webhooks HTTPS con token.
