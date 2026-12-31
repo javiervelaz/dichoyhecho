@@ -2,6 +2,7 @@ import { Composition, Still } from "remotion";
 import { ShortDecision } from "./ShortDecision";
 import { ShortBeats } from "./ShortBeats";
 import { LongBeats, LongThumb } from "./LongBeats";
+import { ShortCover } from "./ShortCover";
 import { Thumbnail } from "./Thumbnail";
 import type { ShortProps } from "./types";
 import type { BeatsProps, BeatsStory } from "./beats";
@@ -35,7 +36,7 @@ export const Root = () => (
   />
   <Still id="Thumb16x9" component={Thumbnail} width={1280} height={720} defaultProps={{} as ThumbProps} />
   <Still id="LongThumb" component={LongThumb} width={1280} height={720} defaultProps={{} as ThumbProps} />
-  <Still id="Cover9x16" component={Thumbnail} width={1080} height={1920} defaultProps={{} as ThumbProps} />
+  <Still id="Cover9x16" component={ShortCover} width={1080} height={1920} defaultProps={{} as ThumbProps} />
   <Composition
     id="ShortDecision"
     component={ShortDecision}
