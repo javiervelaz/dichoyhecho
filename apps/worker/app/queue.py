@@ -8,10 +8,10 @@ import asyncpg
 MAX_ATTEMPTS = 3
 
 
-async def enqueue(conn: asyncpg.Connection, job_type: str, payload: dict[str, Any]) -> int:
+async def enqueue(conn: asyncpg.Connection, job_type: str, payload: dict[str, Any], delay_min: int = 0) -> int:
     return await conn.fetchval(
-        "INSERT INTO jobs (type, payload) VALUES ($1, $2::jsonb) RETURNING id",
-        job_type, json.dumps(payload),
+        "INSERT INTO jobs (type, payload, run_at) VALUES ($1, $2::jsonb, now() + make_interval(mins => $3)) RETURNING id",
+        job_type, json.dumps(payload), delay_min,
     )
 
 

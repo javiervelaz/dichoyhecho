@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 import asyncpg
+import httpx
 
 from .config import load_settings
 from .detect.cases import detect_cases
@@ -30,6 +31,7 @@ from .wake import WAKE_FILE, take_wake
 
 log = logging.getLogger("runner")
 settings = load_settings()
+THUMBNAIL_DELAY_MIN = 10
 
 
 async def handle_poll_youtube(conn, http, payload):
@@ -198,13 +200,42 @@ async def handle_publish_youtube(conn, http, payload):
     result = await publish_youtube(conn, story_id, client_id=settings.youtube_oauth_client_id,
                                    secret=settings.youtube_oauth_client_secret,
                                    refresh=settings.yt_upload_refresh_token)
+    # La miniatura va después: YouTube la ignora en un Short que todavía está procesando.
+    if not result.get("ya_publicada"):
+        await enqueue(conn, "yt_thumbnail", {"story_id": story_id}, delay_min=THUMBNAIL_DELAY_MIN)
     # Los Shorts de un largo se suben después de él: su descripción lleva el enlace.
     for child in await children_to_publish(conn, story_id):
         await enqueue(conn, "publish_youtube", {"story_id": child})
     return result
 
 
+async def handle_yt_thumbnail(conn, http, payload):
+    from .queue import enqueue
+    from .stories.thumbnail import MAX_WAITS, save_status, upload_thumbnail
+    story_id, waits = int(payload["story_id"]), int(payload.get("esperas", 0))
+    yt = _yt_owner()
+    try:
+        result = await upload_thumbnail(
+            conn, story_id, yt, data_dir=Path(settings.data_dir), render_url=settings.render_url,
+            token=settings.service_token, regenerate=bool(payload.get("regenerar")),
+            client_id=settings.youtube_oauth_client_id, secret=settings.youtube_oauth_client_secret,
+            refresh=settings.yt_upload_refresh_token)
+    except (PublishNotReady, MissingCredentials, RuntimeError, httpx.HTTPError) as exc:  # se ve en el panel aunque reintente
+        await save_status(conn, story_id, error=str(exc))
+        raise
+    finally:
+        await yt.aclose()
+    if result.get("procesando"):
+        if waits >= MAX_WAITS:
+            await save_status(conn, story_id, error="YouTube no terminó de procesar el video: reintentá más tarde.")
+        else:
+            await enqueue(conn, "yt_thumbnail", {"story_id": story_id, "esperas": waits + 1},
+                          delay_min=THUMBNAIL_DELAY_MIN)
+    return result
+
+
 HANDLERS = {
+    "yt_thumbnail": handle_yt_thumbnail,
     "daily_digest": handle_daily_digest,
     "generate_story": handle_generate_story,
     "generate_long": handle_generate_long,
