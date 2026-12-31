@@ -1,12 +1,16 @@
 // Validación del guion antes de verificar (sin dependencias de servidor: se prueba con vitest).
 
 export type Beat = { kind: string; narration?: string; source?: string; big?: string | number; versus?: string;
-  quote?: string; text?: string; photo?: string };
-export type Story = { slug: string; question?: string; beats: Beat[]; _pendiente?: string[];
+  quote?: string; text?: string; photo?: string; photo2?: string };
+export type Story = { slug: string; format?: "largo"; question?: string; beats: Beat[]; _pendiente?: string[];
   publish?: { youtube?: { title?: string } } };
 
 const WORDS_PER_SECOND = 2.8; // ritmo de la voz clonada
 export const MAX_SECONDS = 30;
+export const MAX_LONG_SECONDS = 12 * 60;
+// Bloques que el render horizontal sabe dibujar (apps/render/scripts/make-beats.mjs)
+const LONG_KINDS = ["hook", "stat", "headline", "points", "score", "names", "blocs", "quote", "record", "end"];
+const ONLY_LONG = ["points", "names", "blocs"];
 const QUOTE_MAX_WORDS = 9;
 const QUOTE_NARRATION_MAX_WORDS = 5;
 
@@ -38,8 +42,15 @@ export function storyProblems(story: Story): string[] {
       p.push(`bloque ${i + 1}: la narración de la cita tiene ${words(b.narration)} palabras; dejá solo el nombre (máx. ${QUOTE_NARRATION_MAX_WORDS})`);
     }
   });
+  const long = story.format === "largo";
+  beats.forEach((b, i) => {
+    if (long ? !LONG_KINDS.includes(b.kind) : ONLY_LONG.includes(b.kind)) {
+      p.push(`bloque ${i + 1}: "${b.kind}" no existe en ${long ? "el video largo" : "los Shorts"}`);
+    }
+  });
   const s = estimatedSeconds(story);
-  if (s > MAX_SECONDS) p.push(`dura ~${Math.round(s)} s: el máximo es ${MAX_SECONDS} s`);
+  const max = long ? MAX_LONG_SECONDS : MAX_SECONDS;
+  if (s > max) p.push(`dura ~${Math.round(s)} s: el máximo es ${max} s`);
   if ((story._pendiente ?? []).length) p.push("quedan tareas en _pendiente: resolverlas y borrar la lista");
   return p;
 }
@@ -82,6 +93,39 @@ export function currentStep(job: JobStatus | null, progress: Progress | undefine
 
 /** Retratos que usa el guion: media/retratos/x.png -> x.png */
 export function portraitsOf(story: Story): string[] {
-  const names = story.beats.map((b) => b.photo).filter((p): p is string => !!p && p.startsWith("media/retratos/"));
+  const names = story.beats.flatMap((b) => [b.photo, b.photo2]).filter((p): p is string => !!p && p.startsWith("media/retratos/"));
   return [...new Set(names.map((p) => p.slice("media/retratos/".length)))];
+}
+
+// ── Calendario de un video largo: día 0 el largo; días +1, +3 y +5, a las 13:30, sus Shorts ──
+// La primera propuesta la calcula el worker (generate_long.py, next_package): mantener los mismos valores.
+export const SHORT_DAYS = [1, 3, 5] as const;
+const DAY = 24 * 3600 * 1000;
+
+/** "2027-01-05T19:00" (hora de Argentina) → fechas del largo y de sus Shorts. null si la fecha no es válida. */
+export function packageDates(local: string): Date[] | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local)) return null;
+  const start = new Date(`${local}:00-03:00`);
+  const noon = new Date(`${local.slice(0, 10)}T13:30:00-03:00`);
+  if (Number.isNaN(start.getTime())) return null;
+  return [start, ...SHORT_DAYS.map((d) => new Date(noon.getTime() + d * DAY))];
+}
+
+/** Fecha → valor de un campo datetime-local en hora de Argentina. */
+export function toLocalInput(d: Date): string {
+  return new Date(d.getTime() - 3 * 3600 * 1000).toISOString().slice(0, 16);
+}
+
+/** Qué falta para aprobar juntos el largo y sus Shorts. Vacío = se puede. */
+export function packageProblems(long: { status: string }, shorts: { short_order: number; status: string }[],
+  dates: Date[], busy: Date[], now: Date): string[] {
+  const p: string[] = [];
+  const live = shorts.filter((s) => s.status !== "descartado");
+  if (long.status !== "renderizado") p.push("el video largo todavía no está renderizado");
+  for (const s of live) if (s.status !== "renderizado") p.push(`el Short ${s.short_order} todavía no está renderizado`);
+  if (dates[0]!.getTime() < now.getTime() + 15 * 60 * 1000) p.push("la fecha del largo tiene que ser futura");
+  for (const s of live) {
+    if (clashes(dates[s.short_order]!, busy).length) p.push(`el Short ${s.short_order} queda a menos de 24 h de otro Short`);
+  }
+  return p;
 }

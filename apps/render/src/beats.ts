@@ -19,7 +19,15 @@ export type Beat =
   | { kind: "contrast"; acta: string; vote: VoteValue; said: string; person?: string; bloc?: string; page?: number;
       claimId?: number; voteLabel?: string; photo?: string }
   // portada del segundo 0: 2–4 palabras enormes contra 2–4 palabras en rojo, ya dibujadas en el primer cuadro
-  | { kind: "hook"; top: string; big: string; versus: string; foot?: string; photo?: string };
+  // En el largo admite dos personas (photo/name y photo2/name2) con recorridos inversos
+  | { kind: "hook"; top: string; big: string; versus: string; foot?: string; photo?: string; name?: string;
+      photo2?: string; name2?: string }
+  // Solo en videos largos:
+  | { kind: "points"; title: string; points: string[] }                                              // qué dice la ley
+  | { kind: "names"; title: string; names: string[]; more?: number; foot?: string; tone?: Tone }     // lista de nombres
+  | { kind: "blocs"; title: string; rows: BlocRow[] };                                               // voto por bloque
+
+export type BlocRow = { name: string; yes: number; no: number; abstain: number };
 
 export type VoteValue = "afirmativo" | "negativo" | "abstencion" | "ausente" | "sin_votar" | "presidente";
 export type RecordVote = { acta: number; value: VoteValue; bloc?: string };
@@ -36,6 +44,7 @@ export type BeatSpec = Beat & {
 
 export type BeatsStory = {
   slug: string; draft: boolean; series: string; question: string;
+  format?: "largo";   // horizontal 16:9; sin este campo, Short vertical
   background?: string; backgroundCredit?: string;
   beats: BeatSpec[];
   votesKey?: VoteKey[];

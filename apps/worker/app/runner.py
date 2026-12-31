@@ -13,6 +13,7 @@ import asyncpg
 
 from .config import load_settings
 from .detect.cases import detect_cases
+from .detect.longs import detect_longs
 from .detect.persons import link_persons
 from .detect.topics import tag_topics
 from .http import PermanentFetchError, PoliteClient
@@ -103,6 +104,10 @@ async def handle_detect_cases(conn, http, payload):
     return await detect_cases(conn)
 
 
+async def handle_detect_longs(conn, http, payload):
+    return await detect_longs(conn)
+
+
 async def handle_link_persons(conn, http, payload):
     return await link_persons(conn)
 
@@ -157,6 +162,11 @@ async def handle_generate_story(conn, http, payload):
     return await generate_story(conn, int(payload["case_id"]))
 
 
+async def handle_generate_long(conn, http, payload):
+    from .stories.generate_long import generate_long
+    return await generate_long(conn, int(payload["topic_id"]))
+
+
 async def handle_tts(conn, http, payload):
     from .queue import enqueue
     from .stories.pipeline import synthesize
@@ -182,15 +192,23 @@ async def handle_render(conn, http, payload):
 
 
 async def handle_publish_youtube(conn, http, payload):
-    from .stories.publish import publish_youtube
-    return await publish_youtube(conn, int(payload["story_id"]), client_id=settings.youtube_oauth_client_id,
-                                 secret=settings.youtube_oauth_client_secret,
-                                 refresh=settings.yt_upload_refresh_token)
+    from .queue import enqueue
+    from .stories.publish import children_to_publish, publish_youtube
+    story_id = int(payload["story_id"])
+    result = await publish_youtube(conn, story_id, client_id=settings.youtube_oauth_client_id,
+                                   secret=settings.youtube_oauth_client_secret,
+                                   refresh=settings.yt_upload_refresh_token)
+    # Los Shorts de un largo se suben después de él: su descripción lleva el enlace.
+    for child in await children_to_publish(conn, story_id):
+        await enqueue(conn, "publish_youtube", {"story_id": child})
+    return result
 
 
 HANDLERS = {
     "daily_digest": handle_daily_digest,
     "generate_story": handle_generate_story,
+    "generate_long": handle_generate_long,
+    "detect_longs": handle_detect_longs,
     "tts": handle_tts,
     "render": handle_render,
     "publish_youtube": handle_publish_youtube,
