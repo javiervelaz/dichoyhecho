@@ -62,7 +62,8 @@ if (LONG) story.beats.forEach((b, i) => LONG_KINDS.includes(b.kind) || fail(`Blo
 else story.beats.forEach((b, i) => ["points", "names", "blocs"].includes(b.kind) && fail(`Bloque ${i + 1}: "${b.kind}" es solo para videos largos`));
 
 let cursor = 0;
-const beats = story.beats.map((b, i) => {
+const ONLY_THUMBS = !!process.env.ONLY_THUMBS; // rehacer miniaturas: no hacen falta los audios
+const beats = (ONLY_THUMBS ? [] : story.beats).map((b, i) => {
   const v = voice(String(i + 1), b.narration);
   let frames = Math.max(Math.ceil((b.minSeconds ?? 1.6) * FPS), v.audioFrames + Math.ceil(PAD * FPS));
   // Citas: nunca más de 3 s en pantalla (un silencio largo corta el ritmo). La narración debe entrar.
@@ -79,7 +80,7 @@ const beats = story.beats.map((b, i) => {
 const backgroundFrames = story.background ? Math.floor(dur(path.join(root, "public", story.background)) * FPS) : undefined;
 const inputProps = { story, beats, totalFrames: cursor, backgroundFrames, lang: "es" };
 writeFileSync(path.join(root, "out-props.json"), JSON.stringify(inputProps, null, 2));
-console.log(`Duración: ${(cursor / FPS).toFixed(1)} s · ${beats.length} beats · promedio ${(cursor / FPS / beats.length).toFixed(1)} s/beat`);
+if (!ONLY_THUMBS) console.log(`Duración: ${(cursor / FPS).toFixed(1)} s · ${beats.length} beats · promedio ${(cursor / FPS / beats.length).toFixed(1)} s/beat`);
 
 // Texto para publicar en TikTok (out/<slug>-tiktok.txt): el de la story + fuentes + aviso de voz sintética.
 const t = JSON.parse(readFileSync(path.join(root, "src", "i18n.json"), "utf8")).es;
@@ -109,7 +110,7 @@ for (const [id, suffix] of LONG ? [["LongThumb", "thumb"]] : [["Thumb16x9", "thu
   await renderStill({ composition: c, serveUrl, output: `${outBase}-${suffix}.png`, inputProps: thumbProps, browserExecutable });
   console.log(`Miniatura: ${outBase}-${suffix}.png`);
 }
-if (process.env.ONLY_THUMBS) process.exit(0);
+if (ONLY_THUMBS) process.exit(0);
 
 const composition = await selectComposition({ serveUrl, id: LONG ? "LongBeats" : "ShortBeats", inputProps, browserExecutable });
 await renderMedia({
